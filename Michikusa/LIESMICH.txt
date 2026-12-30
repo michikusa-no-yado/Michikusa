@@ -1,0 +1,87 @@
+MICHIKUSA 1.9.2
+Das kostenlose Gilden-Addon von Michikusa no Yado für WoW Forever (1.60.1).
+Oberfläche auf Deutsch.
+
+VORHER SICHERN
+Kopiere den Ordner _forever_/WTF an einen anderen Ort. Dort liegen deine
+Einstellungen. Geht etwas schief, legst du ihn einfach zurück.
+
+EINBAUEN AUF WINDOWS
+1. Spiel ganz beenden.
+2. ZIP entpacken (Rechtsklick, "Alle extrahieren").
+3. Den Ordner Michikusa hierhin kopieren:
+   C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns
+4. Spiel starten. In der Charakterauswahl unter "AddOns" den Haken setzen.
+
+EINBAUEN AUF DEM MAC
+1. Spiel ganz beenden.
+2. ZIP doppelklicken.
+3. Im Finder "Gehe zu", "Gehe zum Ordner" wählen und eingeben:
+   /Applications/World of Warcraft/_forever_/Interface/AddOns
+4. Den Ordner Michikusa dort hineinziehen.
+5. Spiel starten. In der Charakterauswahl unter "AddOns" den Haken setzen.
+Fehlt der Ordner Interface oder AddOns, lege ihn selbst an.
+
+NEUE FASSUNGEN
+Am einfachsten mit WowUp: "Addons holen", "Von URL installieren" und
+https://github.com/michikusa-no-yado/Michikusa eintragen. Sonst von Hand wie
+oben. Das Addon sagt im Spiel Bescheid, wenn es etwas Neues gibt.
+
+LOS GEHT ES
+Beim ersten Mal fragt dich der Start-Assistent, wie viel Hilfe du möchtest.
+/michi öffnet das Menü mit allen Einstellungen. Oben kannst du suchen.
+Der Fuchs an der Minikarte öffnet links das Handbuch, rechts das Menü.
+Oben im Handbuch: Kalender, Gilde, Menü. /planer öffnet den Kalender.
+
+DU HAST SCHON ONEFORALL, QUEST-FENSTER, BERATER ODER LEISTEN-STANDARD?
+Lass sie zuerst an. Solange ein altes Addon läuft, ruht unser Teil, und
+nichts erscheint doppelt. Zum Wechseln: /michi, Bereich Profile, "Unseren
+nehmen". Deine Einstellungen kommen mit.
+Mach das auf jedem deiner Charaktere einmal. Lösche die alten Ordner erst
+danach, sonst fehlen die Einstellungen der übrigen Charaktere.
+Der Rückweg geht genauso, mit "Altes nehmen".
+
+TASTEN UND SPIELEINSTELLUNGEN
+Das Addon nimmt nur Tasten, die bei dir noch frei sind: eine für den
+Quest-Gegenstand und die mittlere Maustaste mit Strg oder Alt für Marken.
+Die Kamera darf weiter weg, und Beute funkelt. Beides ist im Menü abschaltbar.
+
+DAS IST AB WERK AUS
+Dein Standort: Bist du in einer Gilde, fragt das Addon einmal, ob Mitglieder
+dich auf der Karte sehen dürfen. Ohne dein Ja wird er nicht gesendet.
+Deine Leisten und Tasten: Das Addon stellt daran erst etwas um, wenn du es im
+Menü unter Leisten einschaltest. Der Teil Leisten braucht Bartender4.
+Alles, was ohne deinen Klick handelt: plündern, reparieren, verkaufen,
+nachkaufen, Quests annehmen und abgeben, Einladungen annehmen, Danke sagen.
+Auch Leitfaden, Taschen, Auswertung nach dem Kampf, Auktionshaus und die Hilfe
+fürs Streamen schaltest du selbst ein.
+
+WAS DAS ADDON VON SELBST SENDET
+Nur im Spiel, unsichtbar, an andere mit dem Addon:
+An deine Gilde: welche Rezepte du kannst, deine Zugänge zu Dungeons, die
+Fassung des Addons und ein kurzer Abgleich für Termine im Planer.
+An deine Gruppe: dein Stand bei Quests und die Fassung des Addons. Deine
+Berufe mit Punktzahl nur, wenn jemand im Ratgeber die Seite Berufe öffnet.
+An fremde Server geht nichts.
+
+GUT ZU WISSEN
+Das Addon spielt nicht für dich. Gewürfelt, angelegt, gelernt und gekauft wird
+erst, wenn du klickst. Automatik wie Verkaufen von grauen Gegenständen ist aus
+und fragt nach, bevor sie angeht.
+Einige Angaben stammen aus dem alten Classic und können in Forever abweichen.
+Nach einem Spielpatch kann das Addon kurz veraltet sein.
+
+LIZENZ
+GNU General Public License, Version 3 oder später (Datei LICENSE.txt), ohne
+Gewährleistung. Der Quelltext sind die .lua-Dateien selbst.
+Enthält eine geänderte Fassung von OneForAll 6.22.0 von Smoergi (GPL-3.0).
+Was geändert wurde, steht in AENDERUNGEN.txt. OneForAll ist nicht
+verantwortlich für diese Fassung, bitte melde Fehler bei uns.
+Quests, Orte, Händler und Waren stammen aus QuestieDB vom Questie-Team
+(github.com/Questie/QuestieDB). Das Team erlaubt das Kopieren unter der GPL
+Version 3, kann das aber nicht für alle früheren Mitwirkenden zusagen. Wir
+gehören nicht zu Questie. Fragen, Fehler und Einwände bitte im Discord der
+Gilde melden: https://discord.gg/HFdZaYVEfE
+Geht es um deine Daten, nehmen wir sie dann heraus.
+Kein Produkt von Blizzard Entertainment und nicht mit Blizzard verbunden.
+World of Warcraft ist eine Marke von Blizzard Entertainment, Inc.

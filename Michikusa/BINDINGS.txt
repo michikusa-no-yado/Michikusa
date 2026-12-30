@@ -1,0 +1,1 @@
+Die Tastennamen (ONEFORALL_...) sind absichtlich dieselben wie früher, damit belegte Tasten bleiben.

@@ -1,0 +1,8 @@
+if not MichikusaKern.an("OneForAll") then return end --[[ geändert für Michikusa, Original: OneForAll 6.22.0 von Smoergi ]] local _, FLT = MichikusaKern.modul("OneForAll")
+
+-- Dungeon registry. Every dungeon has its own file in Data\Dungeons\ and adds
+-- itself here:
+--   FLT.DUNGEON_REGISTRY["Name"] = { level=..., quests={...}, bosses={...} }
+-- DungeonData.lua turns these tables into FLT.DUNGEONS once all dungeon files
+-- are loaded (see the .toc order) and then frees them.
+FLT.DUNGEON_REGISTRY = FLT.DUNGEON_REGISTRY or {}

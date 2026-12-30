@@ -1,0 +1,50 @@
+Michikusa, das Gilden-Addon von Michikusa no Yado
+Lizenz: GNU GPL 3.0 oder später (LICENSE.txt). Der Quelltext liegt vollständig und lesbar in diesem Ordner.
+
+Dieses Addon enthält eine geänderte Fassung von OneForAll 6.22.0
+Copyright (C) 2026 Smoergi, GPL-3.0-or-later. Original: CurseForge, Projekt "OneForAll".
+OneForAll ist nicht verantwortlich für diese Fassung. Name und Zeichen sind hier andere.
+Alle Urheberhinweise von OneForAll stehen unverändert in OneForAll/THIRD_PARTY_LICENSES.txt und OneForAll/DUNGEON_DATA_SOURCES.txt.
+
+Geändert am 28.12.2026 gegenüber OneForAll 6.22.0:
+- Alle Lua-Dateien: erste Zeile geändert (eigene Tabelle je Teil, ruht, wenn das alte Addon läuft), sichtbarer Name "Michikusa".
+- Zeichen (logo_round_*, logo_card_*, minimap_icon) durch das Wappen der Gilde ersetzt.
+- Minikarten-Knopf: Linksklick öffnet das bisherige Fenster, Rechtsklick das neue Menü.
+- Spendenlink entfernt, Discord-Adresse der Gilde eingesetzt.
+- Hinweis auf neue Fassungen von OneForAll entfernt.
+- Data/DungeonMaps.lua: Die Karten von Tiefschwarze Grotte (Räume), The Drowned City, Blackmaw Hold, Alcaz Prison, Shaper's Terrace
+  und Krol'dok Stronghold sowie die Raumhöhen aller Karten stammten aus Forever Simple World Map mit einer Erlaubnis nur für OneForAll.
+  Sie sind NICHT enthalten. An ihrer Stelle stehen eigene Werte, abgeleitet aus den Spieldateien (WoW Forever 1.60.1.71619):
+  Gebäudegruppen, ihre Lage und die Minikarten-Tabelle des Spiels. In fünf dieser Dungeons fehlen dadurch die Boss-Zeichen auf der Karte.
+  Die übrigen Karten stammen aus Forever Simple World Map 0.30.2 von Tarolg (MIT-Lizenz).
+
+Geändert am 29.12.2026:
+- Deutsche Namen neuer Bosse und eigene deutsche Texte zu Schlüsseln ergänzt (Locales/Names_deDE.lua, Locales/deDE.lua), auch auf der Dungeon-Karte.
+- UI/Dungeons.lua: Entfernung und Kontinent in der Liste, Knöpfe "Zum Questgeber" und "Vorbereiten", eigene Ansicht dazu (Kern/Bereit.lua).
+- UI/Armory, Books, Dungeons, GearPlanner, HunterPets, ProfessionRecipes, QoL, RunHistory, Settings, Widgets und Locales/deDE.lua:
+  längere deutsche Wörter liegen nicht mehr übereinander, einige Texte sind kürzer, Städte heißen wie im Spiel.
+- UI/MainFrame.lua: große Knöpfe für Ratgeber, Heute, Quests, Kalender und Gilde im Kopf des Fensters.
+- UI/VersionCheck.lua sendet nichts mehr. Neue Fassungen von Michikusa meldet Kern/Fassung.lua mit eigener Kennung.
+
+Geändert am 30.12.2026:
+- Core.lua, QoL.lua, UI/Welcome.lua: Ab Werk handelt nichts mehr ohne Klick. Danke sagen (thanksBuff), schneller plündern (quickLoot) und
+  Flugkarte gleich öffnen (flightMapNow) sind für neue Spieler aus und gehören nicht mehr zu den empfohlenen Einstellungen.
+  Wer schon Einstellungen hat, behält sein Verhalten. Im Paket für alle fragt der eigene Start-Assistent statt des Willkommensfensters.
+
+Die Teile Quest-Fenster, Berater und Leisten sind eigene Arbeit der Gilde (GPL-3.0), mit Daten aus QuestieDB (siehe unten),
+CMaNGOS classic-db (GPL-3.0), OneForAll (GPL-3.0) und Azeroth Tripview von Cloverdev (GPL-3.0). Die genauen Quellen stehen am Anfang jeder Datei.
+
+Zu den Daten aus QuestieDB und Questie (gelesen am 29.12.2026 in deren LICENSE.md):
+Quests, Orte, Händler und Waren beruhen auf Angaben aus QuestieDB vom Questie-Team, github.com/Questie/Questie und github.com/Questie/QuestieDB.
+Beide Projekte hatten lange keine Lizenz. Das Questie-Team erlaubt das Kopieren unter den Bedingungen der GPL 3, kann das aber nicht für alle
+früheren Mitwirkenden zusagen. Einzelne Mitwirkende haben der GPL 3 ausdrücklich zugestimmt, sie stehen dort in der LICENSE.md.
+Michikusa ist kein Teil von Questie und nicht mit dem Questie-Team verbunden. Name und Logo von Questie werden nicht verwendet, nur als Herkunft genannt.
+Hast du an Questie mitgearbeitet und möchtest nicht, dass deine Arbeit hier steckt? Schreib uns im Discord der Gilde: https://discord.gg/HFdZaYVEfE
+Wir nehmen die betroffenen Daten dann heraus.
+
+World of Warcraft und seine Bilder gehören Blizzard Entertainment.
+
+Dieses Paket für alle, zusätzlich geändert:
+- Der Standort in der Gilde (guildMap) ist ab Werk aus. Das Addon fragt einmal, bevor es ihn sendet.
+- Der Teil Leisten stellt erst etwas um, wenn du es im Menü oder mit /leisten an einschaltest.
+- Große Bilder liegen als BLP statt TGA bei, damit der Download klein bleibt.
