@@ -6,9 +6,9 @@ Das kostenlose Gilden-Addon von **Michikusa no Yado** für World of Warcraft For
 - **Quests:** Stand der Gruppe, Teilen, Hinweise auf fehlende Vorquests
 - **Dungeons:** Karten mit Bossen, Beute, Quests und Schlüsseln, dazu ein Lauf-Fenster
 - **Vorbereiten:** Schritt für Schritt zeigt dir jede Dungeonseite, welche Aufgaben du dir vorher holst und wie du hinfindest
-- **Ratgeber:** Schatzkammer mit großen Taschen, Berufe, die sich in der Gruppe ergänzen, Vermächtnispunkte je Ziel
-- **Steckbrief:** Bild, Platz und alle Aufgaben einer Figur, dazu deine eigene Notiz
-- **Start-Assistent:** Einsteiger, Ausgewogen oder Schlank. Nichts handelt von selbst, was du nicht angehakt hast
+- **Ratgeber:** Schatzkammer mit großen Taschen, Berufe, die sich in der Gruppe ergänzen
+- **Steckbrief:** Platz und Aufgaben einer Figur, dazu deine eigene Notiz
+- **Start-Assistent:** Einsteiger, Ausgewogen oder Schlank. Bist du neu dabei, nimmt das Addon keine Quests an, plündert, repariert und verkauft nichts, solange du das nicht einschaltest. Steigst du von OneForAll um, gelten deine alten Einstellungen weiter
 - **Berater:** Talente, Ausrüstung, Hilfe beim Würfeln, Jägertiere
 - **Gilde:** Planer mit Kalender, Beitrittswünsche, Einladen
 - **Leisten:** gemeinsame Tasten für alle Charaktere, freiwillig, braucht Bartender4
@@ -24,7 +24,9 @@ Im Spiel öffnet `/michi` das Menü.
 
 ## Gut zu wissen
 
-Leisten und Tasten stellt das Addon erst um, wenn du es einschaltest. Deinen Standort sieht die Gilde erst, wenn du zustimmst. Was das Addon im Spiel an Gilde und Gruppe sendet, steht in `Michikusa/LIESMICH.txt`. An fremde Server sendet es nichts.
+Das Addon ist noch jung. Vieles ist bisher nur mit Prüfprogrammen getestet, noch nicht im Spiel.
+
+Deine Aktionsleisten stellt das Addon erst um, wenn du es einschaltest. Gleich nach dem Einbau belegt es ein paar freie Tasten und blendet die lange Questliste rechts aus (zurück mit `/qf liste`). Deinen Standort sieht die Gilde erst, wenn du zustimmst. Was das Addon im Spiel an Gilde und Gruppe sendet, steht in `Michikusa/LIESMICH.txt`. An fremde Server sendet es nichts.
 
 Fragen und Fehler: https://discord.gg/HFdZaYVEfE
 
@@ -40,4 +42,4 @@ Kein Produkt von Blizzard Entertainment und nicht mit Blizzard verbunden. World 
 
 ## English
 
-A free guild addon for World of Warcraft Forever by *Michikusa no Yado*. The interface is German. Install it with WowUp ("Install from URL") using this repository's address, or unzip the release into `_forever_/Interface/AddOns`. GPL-3.0-or-later. It contains a modified version of OneForAll 6.22.0 by Smoergi, and quest data from QuestieDB. Not affiliated with OneForAll, Questie or Blizzard Entertainment.
+A free guild addon for World of Warcraft Forever by *Michikusa no Yado*. The interface is German. The addon is still young, many parts have only been tested with test programs, not in the game. Install it with WowUp ("Install from URL") using this repository's address, or unzip the release into `_forever_/Interface/AddOns`. GPL-3.0-or-later. It contains a modified version of OneForAll 6.22.0 by Smoergi, and quest data from QuestieDB. Not affiliated with OneForAll, Questie or Blizzard Entertainment.
