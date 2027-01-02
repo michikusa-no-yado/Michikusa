@@ -655,21 +655,66 @@ function B.beute(link)   -- fuer Wuerfelfenster und Beute: Text, Farbe, Gruppenz
     return t, f, B.gruppenHinweis(link) or klein
 end
 
--- Wuerfel-Ampel: genau eine Farbe und ein Knopf. gruen = Bedarf (hilft dir jetzt oder in hoechstens 2 Stufen), rot = Passen (nichts fuer dich,
--- aber jemand in der Gruppe kann es brauchen), gelb = Gier (alles andere, zum Beispiel fuer Gold). Kann das Addon es nicht beurteilen: "ansehen".
+-- Wuerfel-Ampel (neu am 31.12.2026): genau drei Zustaende, ein Satz. Zweiter Wert: die Begruendung.
+-- gruen "bedarf": du kannst es jetzt tragen UND es verbessert dich. Der Verkaufswert macht nie gruen.
+-- rot "passen":   dir hilft es nicht, aber jemand in der Gruppe kann es nach Klasse und Rolle gebrauchen.
+-- gelb "gier":    alles andere. Braucht es niemand in der Gruppe, steht das dabei.
+local function gruppe()   -- { { name, klassenwort, klasse, stufe } }, zweiter Wert: alle lesbar?
+    local l, alle = {}, true
+    if not hol(IsInGroup) then return l, true end
+    local raid = hol(IsInRaid) and true or false
+    for i = 1, raid and 40 or 4 do
+        local e = (raid and "raid" or "party") .. i
+        if hol(UnitExists, e) and not (raid and hol(UnitIsUnit, e, "player")) then
+            local kn, k = hol(UnitClass, e); local n, st = hol(UnitName, e), hol(UnitLevel, e)
+            if k and n then l[#l + 1] = { n, kn or "", k, st and st > 0 and st or B.stufe() } else alle = false end   -- im Dungeon gibt das Spiel nicht immer alles her
+        end
+    end
+    return l, alle
+end
+function B.wemHilft(link)   -- wer ausser mir kann es gebrauchen? Zweiter Wert: ist das sicher?
+    local r, schon = {}, {}
+    local l, alle = gruppe()
+    for _, m in ipairs(l) do
+        local s = m[3] .. m[4]
+        if schon[s] == nil then schon[s] = B.passtZu(link, m[3], m[4]) end
+        if schon[s] then r[#r + 1] = m end
+    end
+    return r, alle, #l
+end
+local function lass(l)
+    local a = l[1]
+    if #l == 1 then return ("Lass es den anderen: %s%s kann es gebrauchen."):format(a[1], a[2] ~= "" and " (" .. a[2] .. ")" or "") end
+    if #l == 2 then return ("Lass es den anderen: %s und %s können es gebrauchen."):format(a[1], l[2][1]) end
+    return ("Lass es den anderen: %s, %s und %d weitere können es gebrauchen."):format(a[1], l[2][1], #l - 2)
+end
 function B.ampel(link, bedarfGeht)
     local _, loc, c = art(link)
     if not c then return end
     if not (loc and B.PLATZ[loc]) then
-        if c == 7 or c == 5 or c == 0 then return "gier" end   -- Handwerksware, Reagenz, Verbrauchsgut
-        return "ansehen"
+        if c == 9 then return "gier", "Rezept: Bedarf nur, wenn du es selbst lernen willst." end
+        if c == 12 then return "gier", "Gehört zu einer Quest. Bedarf nur, wenn du sie hast." end
+        if c == 1 or c == 11 then return "gier", "Eine Tasche hilft jedem: für alle Gier." end
+        return "gier", "Nichts zum Anlegen: für alle Gier."
     end
     local r = B.urteil(link)
     if not r then return end
-    if r.art == "besser" and not r.leichter and (not r.spaeter or (r.abStufe or 99) <= B.stufe() + 2) then return bedarfGeht == false and "gier" or "bedarf" end
-    if r.sperre == "haltung" and not r.spaeter or r.sonder and r.art ~= "nie" and r.art ~= "an" and not r.spaeter then return "ansehen" end
-    if (r.art == "nie" or r.leichter) and B.gruppenHinweis(link) then return "passen" end
-    return "gier"
+    local andere, sicher_, wieviele = B.wemHilft(link)
+    local besser = r.art == "besser" and not r.spaeter
+    if besser and not (r.leichter and andere[1]) then   -- leichtere Ruestung: erst die, die nichts Schwereres tragen
+        if bedarfGeht == false then return "gier", "Macht dich stärker, aber Bedarf lässt das Spiel hier nicht zu." end
+        return "bedarf", r.leer and "Macht dich stärker: Der Platz ist noch leer." or "Macht dich stärker" .. (r.proz and (r.proz >= 100 and ", mehr als doppelt so gut" or ": " .. B.plus(r.proz)) or "") .. "."
+    end
+    if r.art == "besser" and r.spaeter and (r.abStufe or 0) > 0 and r.abStufe <= B.stufe() + 3 then
+        local n = r.abStufe - B.stufe(); return "gier", ("Erst in %s besser für dich."):format(n == 1 and "einer Stufe" or n .. " Stufen")
+    end
+    if andere[1] then return "passen", lass(andere) end
+    if wieviele > 0 and sicher_ then return "gier", "Niemand in der Gruppe braucht es: ruhig Gier." end
+    if r.art == "nie" then return "gier", "Du kannst es nicht tragen, aber verkaufen." end
+    if r.art == "an" then return "gier", "Das trägst du schon." end
+    if r.art == "besser" and r.spaeter then return "gier", "Noch nicht tragbar: " .. r.spaeter .. "." end
+    if r.sonder then return "gier", "Keine klare Verbesserung. Lies die besondere Wirkung selbst." end
+    return "gier", "Für dich keine Verbesserung."
 end
 
 -- Jaeger: Tier ----------------------------------------------------------------------------------------------

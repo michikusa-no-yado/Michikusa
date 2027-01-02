@@ -197,6 +197,7 @@ local function figurZeig(nr, bild_)   -- bild_: Darstellungsnummer statt Gegnern
             tile = true, tileSize = 16, edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
         figur:SetBackdropColor(0.05, 0.05, 0.08, 0.95); figur:SetBackdropBorderColor(0.6, 0.5, 0.35, 1)
         figur.modell = CreateFrame("PlayerModel", nil, figur)
+        figur.satz = figur.modell:CreateFontString(nil, "OVERLAY"); figur.satz:SetFont(STANDARD_TEXT_FONT, 11, ""); figur.satz:SetTextColor(0.75, 0.72, 0.66); figur.satz:SetPoint("BOTTOM", figur, "BOTTOM", 0, 7); figur.satz:SetWidth(156); figur.satz:SetWordWrap(true)
         figur.modell:SetPoint("TOPLEFT", 5, -5); figur.modell:SetPoint("BOTTOMRIGHT", -5, 5)
         figur.modell:SetScript("OnModelLoaded", function(m)
             if m.SetPortraitZoom then pcall(m.SetPortraitZoom, m, 0) end
@@ -207,20 +208,23 @@ local function figurZeig(nr, bild_)   -- bild_: Darstellungsnummer statt Gegnern
         if GameTooltip.HookScript then pcall(GameTooltip.HookScript, GameTooltip, "OnHide", figurWeg) end
     end
     if figur.nr == nr then return end
-    figur.nr = nr
+    figur.nr = nr; figur.satz:SetText(""); figur:SetHeight(170)
     figur:ClearAllPoints(); figur:SetPoint("TOPLEFT", GameTooltip, "BOTTOMLEFT", 0, -2)
     figur:SetAlpha(0); figur:Show()   -- sichtbar erst, wenn das Modell da ist
     pcall(figur.modell.ClearModel, figur.modell)
     if bild_ then pcall(figur.modell.SetDisplayInfo, figur.modell, bild_) return end
     pcall(figur.modell.SetCreature, figur.modell, nr)
     local function nochmal(rest)
-        if figur.nr ~= nr or figur:GetAlpha() == 1 or rest == 0 then return end
+        if figur.nr ~= nr or figur:GetAlpha() == 1 then return end
+        if rest == 0 then if QF.FigurErklaeren == true then figur.satz:SetText("Neu in Forever: Das Bild zeigt das Spiel erst, wenn du der Figur begegnet bist."); figur:SetHeight(52); figur:SetAlpha(1) end return end
         frager = frager or CreateFrame("GameTooltip", "QuestFensterFrager", nil, "GameTooltipTemplate")
         pcall(frager.SetOwner, frager, WorldFrame or UIParent, "ANCHOR_NONE")
         pcall(frager.SetHyperlink, frager, ("unit:Creature-0-0-0-0-%d-0000000000"):format(nr)); pcall(frager.Hide, frager)
         pcall(figur.modell.SetCreature, figur.modell, nr)
         C_Timer.After(0.4, function() nochmal(rest - 1) end)
     end
+    local fertig = type(QF.FigurBild) == "function" and tonumber((QF.FigurBild(nr))) or nil   -- noch nie begegnet: die bekannte Darstellung, statt gar kein Bild
+    if fertig then C_Timer.After(0.2, function() if figur.nr == nr and figur:GetAlpha() ~= 1 then figur.satz:SetText("Aussehen aus Classic"); pcall(figur.modell.SetDisplayInfo, figur.modell, fertig) end end) return end
     C_Timer.After(0.3, function() nochmal(5) end)
 end
 QF.FigurZeig, QF.FigurWeg = figurZeig, figurWeg   -- auch fuer den Berater (Tierliste); erst GameTooltip:Show(), dann FigurZeig(Nummer)
@@ -232,13 +236,13 @@ local function tipp(f, o)
     if o.questNr then
         QF.QuestTipp(o)
         if o.k then GameTooltip:AddLine(gebiet(o) .. ", " .. meter(o.m), 0.5, 0.8, 1) end
-        GameTooltip:AddLine("Klick: links verfolgen, mit Pfeil", 0.25, 1, 0.25); GameTooltip:Show(); figurZeig(nil)
+        GameTooltip:AddLine("|cffffd166Klick:|r links verfolgen, mit Pfeil", 1, 1, 1); GameTooltip:Show(); figurZeig(nil)
         return
     end
     if o.haendler or o.nichts then
         QF.HaendlerTipp(o)
-        if o.k then GameTooltip:AddLine(gebiet(o) .. ", " .. meter(o.m) .. (QF.EtageText and QF.EtageText(o) and ", " .. QF.EtageText(o) .. QF.EtagePfeil(o, 14) or QF.HoeheKurz and QF.HoeheKurz(o) and ", " .. QF.HoeheKurz(o) or ""), 0.5, 0.8, 1); GameTooltip:AddLine("Klick: als Ziel setzen", 0.25, 1, 0.25) end
-        GameTooltip:Show(); figurZeig(nil, o.ware and o.ware.sorte == "p" and reittierBild(o.ware.nr) or nil)
+        if o.k then GameTooltip:AddLine(gebiet(o) .. ", " .. meter(o.m) .. (QF.EtageText and QF.EtageText(o) and ", " .. QF.EtageText(o) .. QF.EtagePfeil(o, 14) or QF.HoeheKurz and QF.HoeheKurz(o) and ", " .. QF.HoeheKurz(o) or ""), 0.5, 0.8, 1); GameTooltip:AddLine("|cffffd166Klick:|r als Ziel setzen", 1, 1, 1) end
+        GameTooltip:Show(); local reit = o.ware and o.ware.sorte == "p" and reittierBild(o.ware.nr) or nil; figurZeig(not reit and type(o.haendler) == "table" and o.haendler.nr or nil, reit)
         return
     end
     if o.titel ~= "" or o.zusatz ~= "" then GameTooltip:AddLine(o.titel .. (o.titel ~= "" and o.zusatz ~= "" and ", " or "") .. o.zusatz, 1, 1, 1) end
@@ -258,7 +262,7 @@ local function tipp(f, o)
     GameTooltip:AddLine(gebiet(o) .. ", " .. meter(o.m) .. (QF.EtageText and QF.EtageText(o) and ", " .. QF.EtageText(o) .. QF.EtagePfeil(o, 14) or QF.HoeheKurz and QF.HoeheKurz(o) and ", " .. QF.HoeheKurz(o) or ""), 0.5, 0.8, 1)
     GameTooltip:AddLine(o.guid and "Klick: hinführen, der Pfeil geht mit" or "Klick: als Ziel setzen", 0.25, 1, 0.25)
     GameTooltip:Show()
-    figurZeig(o.bild and o.nr or nil)   -- nur seltene Tiere und seltene Gegner
+    figurZeig(o.nr or nil)   -- jede Figur, deren Nummer wir kennen (31.12.2026), bis dahin nur seltene Tiere und Gegner
 end
 local function flugStand(l) for _, o in ipairs(l) do local k = QF.FlugKennt(o.k, o.name); if k == nil then o.stand = nil else o.stand = k and "ja" or "nein" end end return l end
 local fluege
@@ -612,7 +616,7 @@ local function baueLeiste()
             b.bild = b:CreateTexture(nil, "ARTWORK"); b.bild:SetAllPoints(); bild(b.bild, k)
             b.licht = b:CreateTexture(nil, "OVERLAY"); b.licht:SetTexture("Interface\\Buttons\\UI-Common-MouseHilight"); b.licht:SetPoint("CENTER"); b.licht:SetSize(40, 40); b.licht:SetBlendMode("ADD"); b.licht:Hide()
             b:SetScript("OnEnter", function() GameTooltip:SetOwner(b, "ANCHOR_TOP"); GameTooltip:AddLine(k[2], 1, 0.82, 0)
-                GameTooltip:AddLine("Klick: Liste öffnen", 1, 1, 1); GameTooltip:AddLine(fest(k) and "Rechtsklick: nicht mehr auf der Karte zeigen" or "Rechtsklick: immer auf der Karte zeigen", 0.25, 1, 0.25); GameTooltip:Show() end)
+                GameTooltip:AddLine("|cffffd166Klick:|r Liste öffnen", 1, 1, 1); GameTooltip:AddLine(fest(k) and "Rechtsklick: nicht mehr auf der Karte zeigen" or "Rechtsklick: immer auf der Karte zeigen", 0.25, 1, 0.25); GameTooltip:Show() end)
             b:SetScript("OnLeave", function() GameTooltip:Hide() end)
             b.fest = b:CreateTexture(nil, "OVERLAY"); b.fest:SetTexture("Interface\\COMMON\\Indicator-Green"); b.fest:SetSize(14, 14); b.fest:SetPoint("BOTTOMRIGHT", 5, -5); b.fest:Hide()   -- immer auf der Karte
             b:RegisterForClicks("LeftButtonUp", "RightButtonUp")

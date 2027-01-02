@@ -390,6 +390,7 @@ local function placeItemTooltips()
   local s1, s2 = ShoppingTooltip1, ShoppingTooltip2
   local c1 = s1 and s1:IsShown()
   local c2 = c1 and s2 and s2:IsShown()
+  local MV = (MichikusaKern or {}).vergleich; if MV and MV.lege(owner, GameTooltip, c1 and s1, c2 and s2) then return end
   local total = w(GameTooltip) + (c1 and w(s1) or 0) + (c2 and w(s2) or 0)
   local gs = GameTooltip:GetEffectiveScale() / ui
   local right = tipAnchor.xr + total <= UIParent:GetWidth()

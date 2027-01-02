@@ -99,6 +99,7 @@ local function readScan()
   sets()
   token = token + 1
   local my, total, fixed, var, pending, fav = token, A.GetNumReplicateItems() or 0, {}, {}, {}, {}
+  local alle = {} -- cheapest unit price of every item (kern/Preise.lua)
   local me = UnitName and UnitName("player")
   state, progress = "reading", 0; updateButton()
   if AS.onStart then FLT.SafeCall("AHScan", AS.onStart) end -- (also another addon's scan)
@@ -118,6 +119,7 @@ local function readScan()
       OneForAllDB.ahScan = OneForAllDB.ahScan or {}
       OneForAllDB.ahScan[realmKey()] = { t = time(), fixed = fixed, var = var, fav = favOut }
       AS.gen = AS.gen + 1
+      if MichikusaKern and MichikusaKern.preise then FLT.SafeCall("AHScan", MichikusaKern.preise.einlesen, alle) end
       -- a short line in the chat when it is done (user 21.11.)
       if FLT.Msg and not quiet then FLT.Msg(string.format(L["Cheap Upgrade Scan complete: %d items scanned."], total)) end
     end
@@ -165,6 +167,7 @@ local function readScan()
       -- name, texture, count, quality, usable, level, levelType, minBid, minIncrement, buyout, bid, highBidder,
       -- bidder, owner, ownerFull, saleStatus, itemID, hasAllInfo
       local _, _, count, _, _, _, _, _, _, buyout, _, _, _, owner, _, _, id, hasAll = A.GetReplicateItemInfo(i)
+      if id and buyout and buyout > 0 and owner ~= me then local s = math.ceil(buyout / math.max(1, count or 1)); if not alle[id] or s < alle[id] then alle[id] = s end end
       if id and favSet[id] and buyout and buyout > 0 and owner ~= me then
         local n = math.max(1, count or 1)
         local list = fav[id]; if not list then list = {}; fav[id] = list end
@@ -214,6 +217,7 @@ local function start()
   end) end
 end
 AS.Start = start
+function AS.Stand() return state, progress, AS.CooldownLeft() end
 -- a scan is under way (6.9.0-beta4, user 03.12.: "beim scan flackert die anzeige ... erst wenn alles fertig geladen ist, die items anzeigen")
 function AS.Busy() return state ~= "idle" end
 

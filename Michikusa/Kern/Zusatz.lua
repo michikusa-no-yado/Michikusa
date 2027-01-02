@@ -43,7 +43,7 @@ local function baueBalken()
     b:SetScript("OnEnter", function()
         local d = b.daten; if not d then return end GameTooltip:SetOwner(b, "ANCHOR_BOTTOM"); GameTooltip:AddLine("Erfahrung", 0.9, 0.72, 0.32); GameTooltip:AddDoubleLine("Jetzt", d[1] .. " von " .. d[2], 1, 1, 1, 1, 1, 1); GameTooltip:AddDoubleLine("Fehlt noch", d[2] - d[1], 1, 1, 1, 1, 1, 1)
         if d[4] > 0 then GameTooltip:AddDoubleLine("Fertige Quests", d[4], 0.95, 0.76, 0.3, 1, 1, 1) end if d[3] > 0 then GameTooltip:AddDoubleLine("Ausgeruht", d[3], 0.45, 0.65, 0.95, 1, 1, 1) end if d[5] > 0 then GameTooltip:AddDoubleLine("In der Stunde", math.floor(d[5]), 1, 1, 1, 1, 1, 1) end
-        GameTooltip:AddLine("Umschalt und ziehen: verschieben", 0.6, 0.6, 0.6); GameTooltip:Show()
+        GameTooltip:AddLine("|cffffd166Umschalt und ziehen:|r verschieben", 1, 1, 1); GameTooltip:Show()
     end); b:SetScript("OnLeave", function() GameTooltip:Hide() end)
 end
 

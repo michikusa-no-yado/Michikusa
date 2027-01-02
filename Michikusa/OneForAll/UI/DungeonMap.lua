@@ -236,12 +236,21 @@ function UI.CreateDungeonMap(parent, compact)
     local ps = math.max(0.45, math.min(1, math.min(w, h) / 600 * math.sqrt(zoom)))
     pinScale = ps
     f.PlacePath(k, w, h, ps)
+    if MichikusaKern.kartenziel then MichikusaKern.kartenziel.male(f, canvas, vp, function(u, v) return toScreen(u, v, k) end, w, h, ps, pins) end
     for _, p in ipairs(pins) do
       if p:IsShown() then
         local sx, sy = toScreen(p.u, p.v, k)
         p:SetScale(ps); p.label:SetShown(ps >= 0.7)
         p:ClearAllPoints(); p:SetPoint("CENTER", vp, "TOPLEFT", (w / 2 + sx) / ps, (-h / 2 + sy) / ps)
       end
+    end
+    if MichikusaKern.entzerre then
+      local l, wer = {}, {}
+      for _, p in ipairs(pins) do if p:IsShown() then local sx, sy = toScreen(p.u, p.v, k); local text = p.label:GetText(); local an = ps >= 0.7 and text and text ~= ""
+        l[#l + 1] = { sx / ps, sy / ps, (p:GetWidth() or 26) / 2, an and (p.label:GetStringWidth() or 0) or 0, p.label:GetStringHeight() or 12 }; wer[#l] = p end end
+      local lage = MichikusaKern.entzerre(l, { 3 - w / 2 / ps, w / 2 / ps - 3, h / 2 / ps - 3, 3 - h / 2 / ps })
+      for i, p in ipairs(wer) do if l[i][4] > 0 then local o = lage[i]; p.label:SetShown(o ~= nil); p.label:ClearAllPoints()
+        if o == "TOP" then p.label:SetPoint("BOTTOM", p, "TOP", 0, 3) elseif o == "RIGHT" then p.label:SetPoint("LEFT", p, "RIGHT", 3, 0) elseif o == "LEFT" then p.label:SetPoint("RIGHT", p, "LEFT", -3, 0) else p.label:SetPoint("TOP", p, "BOTTOM", 0, -3) end end end
     end
     f.PlaceMe()
   end
@@ -339,9 +348,11 @@ function UI.CreateDungeonMap(parent, compact)
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:AddLine(self.title, 1, 0.82, 0)
       if self.killed then GameTooltip:AddLine(string.format(L["Killed after %s"], FLT.RunTracker.Clock(self.killed)), 0.45, 1, 0.5) end
       if self.tip then GameTooltip:AddLine(self.tip, 1, 1, 1, true) end
+      if MichikusaKern.kartenziel then MichikusaKern.kartenziel.tipp(f, self) end
       GameTooltip:Show()
     end)
     p:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    if MichikusaKern.kartenziel then MichikusaKern.kartenziel.haken(f, p, layout) end
     pins[i] = p
     return p
   end
@@ -475,7 +486,7 @@ function UI.CreateDungeonMap(parent, compact)
       local old = not me.at or (GetTime() - me.at > 3 and not (age and age <= 3))
       if me:IsShown() then me:SetAlpha(old and 0.45 or 1) end
       posNote:SetText((DL.Steep and DL.Steep() and L["Tilt the camera a little flatter to find your position."])
-        or (old and L["Finding your position ..."]) or "")
+        or (old and (me:IsShown() and "Blasser Pfeil: hier warst du zuletzt. Kurz stehen bleiben." or L["Finding your position ..."])) or "")
     end)
   end
   function f.Locate()
@@ -571,6 +582,7 @@ function UI.CreateDungeonMap(parent, compact)
     floorBand = nil
     route = d and FLT.DUNGEON_ROUTES and FLT.DUNGEON_ROUTES[d.name] or nil
     okPath = route and true or false
+    if MichikusaKern.kartenziel then MichikusaKern.kartenziel.karte(f, m, route) end
     for _, p in ipairs(pins) do p:Hide() end
     local n = 0
     -- our boss list decides the numbers (same order as Bosses & Loot)
@@ -581,7 +593,7 @@ function UI.CreateDungeonMap(parent, compact)
       local p = pin(n); p:Show()
       local idx = order[b[1]] or i
       local bn = FLT.Name and FLT.Name(b[1]) or b[1]; p.u, p.v, p.title = b[2], b[3], bn
-      p.tip = L["Click: show its loot in Bosses & Loot."]
+      p.tip = MichikusaKern.kartenziel and "Klick: Weg und Beute" or L["Click: show its loot in Bosses & Loot."]
       p.icon:Hide(); p.label:SetText(bn)
       local boss = d and d.bosses and d.bosses[idx]
       p.bossRec = boss
@@ -592,7 +604,7 @@ function UI.CreateDungeonMap(parent, compact)
         if p.boss then p.boss:Hide() end
         p.disc:Show(); p.ring:Show(); p.num:Show(); p.num:SetText(tostring(idx)); p:SetSize(26, 26)
       end
-      p:SetScript("OnClick", function() if onBoss then onBoss(idx) end end)
+      local beute = function() if onBoss then onBoss(idx) end end; p:SetScript("OnClick", function() if not (MichikusaKern.kartenziel and MichikusaKern.kartenziel.feld(f, p, beute, layout)) then beute() end end)
     end
     if m.entrance then
       n = n + 1

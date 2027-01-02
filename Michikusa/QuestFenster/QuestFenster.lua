@@ -145,6 +145,12 @@ local function zeile(i)
     end
     return zeilen[i]
 end
+local vorne = {}   -- Nummer vor einer Zeile (siebtes Feld), rechtsbuendig in eigener Spalte: ein umgebrochener Name beginnt unter seinem Anfang
+local function vorn(i)
+    if not vorne[i] then local f = QF:CreateFontString(nil, "OVERLAY"); f:SetJustifyH("RIGHT"); f:SetShadowOffset(1, -1); vorne[i] = f end
+    return vorne[i]
+end
+function QF.Spalte(g) return math.ceil(g * 2) end   -- Breite dieser Spalte samt Luft
 local HAKEN = "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t "
 local function zahl(n, m)
     if m <= 0 then return "" end
@@ -264,7 +270,7 @@ local function zielMeter()   -- Entfernung zum selbst gewaehlten Ziel, nil auf e
     if w and x and h == k then return math.sqrt((x - w.x) ^ 2 + (y - w.y) ^ 2) end
 end
 local function kartenName(k) local i = ruf(C_Map.GetMapInfo, k); return i and i.name end
-local function baue()
+local function baueKern()
     local t = {}
     local function neu(text, groesse, einzug, luft) t[#t + 1] = { text, groesse, einzug or 0, luft or 3 } end
     local id = aktiveQuest()
@@ -338,6 +344,13 @@ local function baue()
     return t
 end
 
+local function baue()   -- dazu, was unabhaengig von Ziel und markierter Quest dabeisteht: die angehakten Quests und die Vorbereitung auf einen Dungeon
+    local t = baueKern(); local g = db.schrift - kleiner
+    if cdb.ziel and QF.MehrZeilen then for i, z in ipairs(QF.MehrZeilen(g) or {}) do if i == 1 then z[4] = 10 end t[#t + 1] = z end end
+    if QF.VorZeilen then for i, z in ipairs(QF.VorZeilen(g) or {}) do if i == 1 then z[4] = 10 end t[#t + 1] = z end end
+    return t
+end
+
 -- Knopf mit Buch und Zahl, dazu die aufklappbare Liste aller Quests ----------
 local ZEILEN, knopf, feld = 16, nil, nil
 local zeichne
@@ -358,27 +371,54 @@ local function alleQuests()
 end
 local function hoechstens() return ruf(C_QuestLog.GetMaxNumQuestsCanAccept) or 40 end
 
+local alleKnopf, keineKnopf   -- die zwei Knoepfe ueber der Liste
 local function zeichneFeld()
     if not (feld and feld:IsShown()) then return end
     local l = alleQuests()
     local aktiv, hoch = aktiveQuest(), db.schrift + 7
     feld.ab = math.max(0, math.min(feld.ab or 0, #l - ZEILEN))
+    local M = type(QF.Mehr) == "table" and QF.Mehr.an() and QF.Mehr or nil   -- mehrere Quests zugleich: Haekchen vor jeder Quest, oben zwei Knoepfe (31.12.2026)
+    local kopfH = M and #l > 0 and 28 or 0
+    if M and not alleKnopf then
+        local function knopf2(name, text, x, b2, tu, tipp)
+            local b = CreateFrame("Button", name, feld, "BackdropTemplate"); b:SetSize(b2, 22); b:SetPoint("TOPLEFT", x, -8)
+            b:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true, tileSize = 16, edgeSize = 10, insets = { left = 2, right = 2, top = 2, bottom = 2 } })
+            b:SetBackdropColor(0.25, 0.18, 0.05, 0.9); b:SetBackdropBorderColor(0.9, 0.7, 0.2, 0.9); b.text = b:CreateFontString(nil, "OVERLAY"); b.text:SetFont(STANDARD_TEXT_FONT, 12, ""); b.text:SetPoint("CENTER"); b.text:SetText("|cffffd100" .. text .. "|r"); b:SetScript("OnClick", tu)
+            b:SetScript("OnEnter", function() GameTooltip:SetOwner(b, "ANCHOR_TOP"); GameTooltip:AddLine(text, 1, 0.82, 0); GameTooltip:AddLine(tipp, 1, 1, 1, true); GameTooltip:Show() end); b:SetScript("OnLeave", function() GameTooltip:Hide() end); return b
+        end
+        alleKnopf = knopf2("QuestFensterAlleHier", "Alle in diesem Gebiet", 10, 176, function() QF.Mehr.alleHier() end, "Hakt alle offenen Quests in deinem Gebiet an, die nächste zuerst. Die Nummern stehen auch auf der Karte.")
+        keineKnopf = knopf2("QuestFensterKeine", "Haken weg", 192, 108, function() QF.Mehr.leeren() end, "Wieder nur eine Quest verfolgen.")
+    end
+    if alleKnopf then alleKnopf:SetShown(kopfH > 0); keineKnopf:SetShown(kopfH > 0 and M.gewaehlt() > 0) end
     for i = 1, ZEILEN do
         local z, b = l[i + feld.ab], feld.zeilen[i]
         b:SetHeight(hoch); b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", feld, "TOPLEFT", 10, -10 - (i - 1) * hoch); b:SetWidth(290)
+        b:SetPoint("TOPLEFT", feld, "TOPLEFT", 10, -10 - kopfH - (i - 1) * hoch); b:SetWidth(290)
+        local mitH = M ~= nil and z ~= nil and z.id ~= nil
+        b.text:SetPoint("LEFT", mitH and 20 or 0, 0)
+        if mitH then
+            if not b.haken then
+                local h = CreateFrame("Button", nil, b); b.haken = h; h:SetSize(20, 20); h:SetPoint("LEFT", -2, 0)
+                h.kasten = h:CreateTexture(nil, "ARTWORK"); h.kasten:SetAllPoints(); h.kasten:SetTexture("Interface\\Buttons\\UI-CheckBox-Up"); h.nr = h:CreateFontString(nil, "OVERLAY"); h.nr:SetPoint("CENTER", 0, 0)
+                h:SetScript("OnClick", function() if b.id then QF.Mehr.haekchen(b.id) end end)
+                h:SetScript("OnEnter", function() GameTooltip:SetOwner(h, "ANCHOR_LEFT"); GameTooltip:AddLine(QF.Mehr.dabei(b.id) and "Haken weg" or "Mit verfolgen", 1, 0.82, 0); GameTooltip:AddLine("Angehakte Quests stehen zusammen im Fenster, jede mit eigener Nummer.", 1, 1, 1, true); GameTooltip:Show() end)
+                h:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            end
+            local nr = M.dabei(z.id) and M.nummer(z.id); b.haken.nr:SetFont(STANDARD_TEXT_FONT, 13, "OUTLINE"); b.haken.nr:SetText(nr and "|cff" .. M.FARBE[nr] .. nr .. "|r" or "")
+        end
+        if b.haken then b.haken:SetShown(mitH) end
         b.id = z and z.id
         if z then
             b.text:SetFont(STANDARD_TEXT_FONT, db.schrift, "")
             if z.kopf then b.text:SetText("|cff80c8ff" .. z.kopf .. "|r")
             else
                 local farbe = z.id == aktiv and "|cffffd100" or z.fertig and "|cff40ff40" or "|cffffffff"
-                b.text:SetText("  " .. (z.fertig and HAKEN or "") .. farbe .. "[" .. z.stufe .. "] " .. z.titel .. "|r")
+                b.text:SetText((mitH and "" or "  ") .. (z.fertig and HAKEN or "") .. farbe .. "[" .. z.stufe .. "] " .. z.titel .. "|r")
             end
             b:Show()
         else b:Hide() end
     end
-    feld:SetSize(310, math.min(ZEILEN, math.max(1, #l)) * hoch + 20)
+    feld:SetSize(310, math.min(ZEILEN, math.max(1, #l)) * hoch + 20 + kopfH)
 end
 local function waehle(id)
     if not id then return end
@@ -617,7 +657,7 @@ local function baueKnopf()
     feld:SetScript("OnMouseWheel", function(_, d) feld.ab = (feld.ab or 0) - d * 3; zeichneFeld() end)
     feld.zeilen = {}
     for i = 1, ZEILEN do
-        local b = CreateFrame("Button", nil, feld)
+        local b = CreateFrame("Button", nil, feld); b.haken = false
         b.text = b:CreateFontString(nil, "OVERLAY"); b.text:SetPoint("LEFT"); b.text:SetPoint("RIGHT")
         b.text:SetJustifyH("LEFT"); b.text:SetWordWrap(false)
         b:SetScript("OnClick", function() waehle(b.id) end)
@@ -629,7 +669,7 @@ local function baueKnopf()
             for _, z in ipairs(eigenerStand(b.id).ziele) do
                 GameTooltip:AddLine(z.text .. (z[2] > 0 and (": " .. z[1] .. "/" .. z[2]) or ""), 1, 1, 1, true)
             end
-            GameTooltip:AddLine("Klicken: links verfolgen", 0.5, 0.8, 1)
+            GameTooltip:AddLine("|cffffd166Klick:|r links verfolgen", 1, 1, 1)
             GameTooltip:Show()
         end)
         b:SetScript("OnLeave", function() b.text:SetAlpha(1); GameTooltip:Hide() end)
@@ -769,21 +809,140 @@ local function platz()
     return basis, oben, unten
 end
 
-local function male()
+-- In der Gruppe (31.12.2026): das Fenster steht rechts neben den Gruppenbildern, oben buendig, und endet immer ueber Chat und Leisten.
+-- Reine Rechnung, damit der Pruefstand alle Groessen durchgehen kann. Alles in Einheiten der Oberflaeche, y von unten; Rechteck = { links, rechts, oben, unten }.
+local LUFT, MINDEST = 6, 140
+local beiseite, steht   -- Platz in der Hoehe, solange das Fenster der Gruppe ausweicht; zuletzt gesetzter Ort
+function QF.Boden(x, oben, b, hindernisse)   -- wie tief darf ein Fenster an dieser Stelle gehen? nil: hier steht schon etwas
+    local tief = 4
+    for _, r in ipairs(hindernisse) do
+        if r[1] < x + b and r[2] > x then
+            if r[3] > oben - 1 and r[4] < oben then return end
+            if r[3] <= oben - 1 then tief = math.max(tief, r[3] + LUFT) end
+        end
+    end
+    return tief
+end
+function QF.Lage(heimX, heimOben, b, h, gruppe, hindernisse, W, H, kopf, immer)   -- immer: Platz ab Werk, dann in jeder Gruppe daneben; selbst verschoben: nur wenn es sonst ueberlappt. Liefert x, oben, Platz in der Hoehe und ob ausgewichen wird
+    kopf = kopf or 0   -- Zaehlerzeile ueber dem Fenster
+    local alle = { gruppe }; for _, r in ipairs(hindernisse) do alle[#alle + 1] = r end
+    local tief = QF.Boden(heimX, heimOben, b, alle)
+    local braucht = math.max(MINDEST, math.min(h, 260))
+    local frei = not (gruppe[1] < heimX + b and gruppe[2] > heimX and gruppe[4] < heimOben + kopf and gruppe[3] > heimOben - braucht)
+    if not immer and frei and tief and heimOben - tief >= braucht then return heimX, heimOben, heimOben - tief, false end
+    local bx, bo, bh
+    local function probe(x, oben)
+        if x < 0 or x + b > W or oben > H then return end
+        local t = QF.Boden(x, oben, b, alle); local p = t and oben - t or 0
+        if p > (bh or 0) then bx, bo, bh = x, oben, p end
+        return p >= math.min(braucht, 200)
+    end
+    local x, oben = gruppe[2] + 8, math.min(H - 4, gruppe[3]) - kopf
+    if probe(x, oben) then return bx, bo, bh, true end
+    for dx = 20, W, 20 do if probe(x + dx, oben) then return bx, bo, bh, true end end   -- breiter Schlachtzug oder etwas im Weg: weiter rechts
+    if probe(heimX, gruppe[4] - LUFT - kopf) then return bx, bo, bh, true end   -- sonst darunter
+    if not bx then return heimX, heimOben, math.max(60, tief and heimOben - tief or 60), false end
+    return bx, bo, bh, true   -- so viel Platz, wie es irgendwo gibt; der Rest laesst sich rollen
+end
+local function rechteck(f)
+    if type(f) ~= "table" or not f.GetLeft or not ruf(f.IsVisible, f) then return end
+    local s0, s = ruf(UIParent.GetEffectiveScale, UIParent), ruf(f.GetEffectiveScale, f)
+    local l, r, t, b = ruf(f.GetLeft, f), ruf(f.GetRight, f), ruf(f.GetTop, f), ruf(f.GetBottom, f)
+    if s0 and s and l and r and t and b and r > l and t > b then s = s / s0; return { l * s, r * s, t * s, b * s } end
+end
+local function gruppenbilder()   -- alle sichtbaren Bilder der Mitspieler zusammen, sonst nil
+    local g; local function dazu(f) local r = rechteck(f); if r then if not g then g = r else g[1], g[2], g[3], g[4] = math.min(g[1], r[1]), math.max(g[2], r[2]), math.max(g[3], r[3]), math.min(g[4], r[4]) end end end
+    if not (ruf(IsInGroup) or ruf(IsInRaid)) then return end
+    for i = 1, 5 do
+        dazu(_G["PartyMemberFrame" .. i]); dazu(_G.PartyFrame and _G.PartyFrame["MemberFrame" .. i]); dazu(_G["CompactPartyFrameMember" .. i])
+    end
+    dazu(_G.CompactRaidFrameContainer)
+    return g
+end
+QF.Gruppenbilder = gruppenbilder
+local IMWEG = { "GeneralDockManager", "ChatFrame1EditBox", "MichikusaChatKnoepfe", "MichikusaChatFeld", "MainMenuBar", "MainActionBar", "MultiBarBottomLeft", "MultiBarBottomRight", "MultiBarLeft", "MultiBarRight", "MultiBar5", "MultiBar6", "MultiBar7",
+    "StanceBar", "PetActionBar", "BT4BarPetBar", "BT4BarStanceBar", "BT4BarMicroMenu", "BT4BarBagBar" }
+for i = 1, 10 do IMWEG[#IMWEG + 1] = "ChatFrame" .. i; IMWEG[#IMWEG + 1] = "ChatFrame" .. i .. "Tab"; IMWEG[#IMWEG + 1] = "BT4Bar" .. i end
+local function imWeg()
+    local l = {}
+    for _, n in ipairs(IMWEG) do local r = rechteck(_G[n]); if r then l[#l + 1] = r end end
+    return l
+end
+QF.ImWeg = imWeg
+
+local rolle, rollbar, hinweis = 0, 0, nil   -- passt nicht alles hinein, laesst sich der Rest mit dem Mausrad rollen
+QF:SetScript("OnMouseWheel", function(_, d) local alt = rolle; rolle = math.max(0, math.min(rollbar, rolle - d)); if rolle ~= alt then zeichne() end end)
+QF:EnableMouseWheel(false)
+local function rollEnde() if rollbar > 0 then rolle, rollbar = 0, 0; QF:EnableMouseWheel(false) end end   -- alles passt: wieder von vorn, das Mausrad gehoert der Kamera
+local male
+local function maleGekuerzt(hoechstens)
+    local voll = male()
+    if not hoechstens or voll <= hoechstens then
+        if hinweis then hinweis:Hide() end
+        return voll
+    end
+    return male(hoechstens)
+end
+function male(hoechstens)
     local t, y = baue(), -34; local ruf = (MichikusaKern or {}).ruf; if ruf then ruf.anfang() end
-    for i, z in ipairs(t) do
-        local f = zeile(i)
+    local KOPF, ab, grenze, rest = math.min(2, #t), 0, nil, 0   -- Name und Gebiet bleiben immer stehen
+    if hoechstens then
+        ab = math.min(rolle, math.max(0, #t - KOPF - 1)); grenze = -(hoechstens - 12 - 18 - (teilen and teilen:IsShown() and 32 or 0))
+        for i = KOPF + 1, KOPF + ab do zeile(i):Hide() end
+    end
+    local zu = false
+    for _, v in pairs(vorne) do v:Hide() end
+    for i, z in ipairs(t) do if not hoechstens or i <= KOPF or i > KOPF + ab then
+        local f = zeile(i); local spalte = z[7] and QF.Spalte(z[2]) or 0
+        if zu then f:Hide(); rest = rest + 1 else
         f:SetFont(STANDARD_TEXT_FONT, z[2], ""); f:ClearAllPoints()
         if i > 1 then y = y - z[4] end
-        f:SetPoint("TOPLEFT", QF, "TOPLEFT", 12 + z[3], y)
-        f:SetWidth(breite - 24 - z[3] - ((i <= 3 and pfeil and pfeil:IsShown()) and 46 or 0)); f:SetText(z[1]); f:Show()
-        y = y - ((z.balken or z.vorn) and ruf.male(QF, f, z, y, breite) or f:GetStringHeight())
-    end
+        f:SetPoint("TOPLEFT", QF, "TOPLEFT", 12 + z[3] + spalte, y)
+        f:SetWidth(breite - 24 - z[3] - spalte - ((i <= 3 and pfeil and pfeil:IsShown()) and 46 or 0)); f:SetText(z[1]); f:Show()
+        local hz = (z.balken or z.vorn) and ruf.male(QF, f, z, y, breite) or f:GetStringHeight()
+        y = y - hz
+        if grenze and y < grenze and i > KOPF then y = y + hz + (i > 1 and z[4] or 0); f:Hide(); if ruf then ruf.zurueck(z) end zu = true; rest = rest + 1 end
+        if z[7] and not zu then local v = vorn(i); v:SetFont(STANDARD_TEXT_FONT, z[2], ""); v:ClearAllPoints(); v:SetPoint("TOPRIGHT", f, "TOPLEFT", -math.ceil(z[2] * 0.45), 0); v:SetText(z[7]); v:Show() end
+        end
+    end end
     for i = #t + 1, #zeilen do zeilen[i]:Hide() end if ruf then ruf.ende() end
     QF.texte = t
+    if QF.MehrKnoepfe then QF.MehrKnoepfe(t, zeilen) end
+    if hoechstens then
+        if not hinweis then hinweis = QF:CreateFontString(nil, "OVERLAY"); hinweis:SetFont(STANDARD_TEXT_FONT, 11, ""); hinweis:SetTextColor(0.75, 0.70, 0.60); QF.Rollhinweis = hinweis end
+        hinweis:SetText(rest > 0 and (rest == 1 and "Mausrad: noch 1 Zeile" or "Mausrad: noch " .. rest .. " Zeilen") or "Mausrad: zurück nach oben"); hinweis:ClearAllPoints(); hinweis:SetPoint("TOPLEFT", QF, "TOPLEFT", 12, y - 3); hinweis:Show(); y = y - 17
+        rolle = ab; rollbar = ab + rest; QF:EnableMouseWheel(true)
+    end
     return math.max(50, -zeichneTeilen(y) + 12)
 end
 
+function QF.zeichneGruppe(gruppe)   -- neben die Gruppenbilder, nur wenn es sonst ueberlappt; umgesetzt wird nie im Kampf
+    local kampf = InCombatLockdown()
+    local W, H = ruf(UIParent.GetWidth, UIParent), ruf(UIParent.GetHeight, UIParent)
+    if not (W and H and db.x and db.y) then return end
+    local dort = imWeg()
+    local kopf = QuestFensterZaehler and QuestFensterZaehler:IsVisible() and 22 or 0
+    local x, oben, p, weg_, h
+    local function versuch(k)
+        knapp, kleiner = k, 0
+        if not kampf then breite = k > 0 and BREIT or BREITE end
+        h = maleGekuerzt()
+        if kampf then
+            local l, t = ruf(QF.GetLeft, QF), ruf(QF.GetTop, QF)
+            p = beiseite; if l and t then local tief = QF.Boden(l, t, breite, dort); p = tief and t - tief or p end
+        else x, oben, p, weg_ = QF.Lage(db.x, H + db.y, breite, h, gruppe, dort, W, H, kopf, math.abs(db.x / W - 0.045) < 0.004 and math.abs(db.y / H + 0.29) < 0.01) end
+        return not p or h <= p
+    end
+    if not (versuch(0) or versuch(1) or versuch(2)) then h = maleGekuerzt(math.max(60, p)) else rollEnde() end
+    QF:SetHeight(h); QF:SetWidth(breite)
+    if QF.TitelKnopf then QF.TitelKnopf(zeilen[1], not cdb.ziel and aktiveQuest() or nil) end
+    if kampf then return end
+    beiseite = p
+    local neuX, neuY = x, oben - H
+    if not (steht and steht[1] == neuX and steht[2] == neuY and schub == false) then
+        schub = false; steht = { neuX, neuY }; QF:ClearAllPoints(); QF:SetPoint("TOPLEFT", UIParent, "TOPLEFT", neuX, neuY)
+    end
+end
 function zeichne()
     if not db then return end
     if not knopf then baueKnopf() end
@@ -795,19 +954,24 @@ function zeichne()
         QuestFensterM:SetShown(da); if not da then weg:Hide() end
     end
     zeichneFeld()
+    if ziehend then QF:SetHeight(maleGekuerzt()) return end
+    local gruppe = db.punkt == "TOPLEFT" and gruppenbilder()
+    if gruppe then return QF.zeichneGruppe(gruppe) end
+    if beiseite and InCombatLockdown() then QF:SetHeight(maleGekuerzt(beiseite)) return end   -- Gruppe im Kampf aufgeloest: zurueck erst danach
+    if beiseite then beiseite, steht = nil, nil; schub = 0; QF:ClearAllPoints(); QF:SetPoint(db.punkt, UIParent, db.punkt, db.x, db.y) end
+    rollEnde()
     local basis, oben, unten = platz()
     local h
     local function versuch(k, kl)
         knapp, kleiner = k, kl
         if not InCombatLockdown() then breite = k > 0 and BREIT or BREITE end   -- die Knoepfe daneben koennen im Kampf nicht mitruecken
-        h = male()
+        h = maleGekuerzt()
         return not basis or h <= oben - unten
     end
     local _ = versuch(0, 0) or versuch(1, 0) or versuch(2, 0)
     while basis and h > oben - unten and db.schrift - kleiner > 9 do versuch(2, kleiner + 1) end
     QF:SetHeight(h); QF:SetWidth(breite)
     if QF.TitelKnopf then QF.TitelKnopf(zeilen[1], not cdb.ziel and aktiveQuest() or nil) end   -- Klick auf den Namen: Quest lesen
-    if ziehend then return end
     -- passt es nicht ueber den Chat, rutscht das Fenster hoch, hoechstens bis an die Gruppenfenster
     local neu = basis and (oben < basis and oben - basis or basis - h < unten and math.max(0, math.min(oben, unten + h) - basis)) or 0   -- negativ: Platz fuer die Gruppe darueber
     if math.abs(neu - schub) > 0.5 then
@@ -923,7 +1087,7 @@ end
 function QF.WegPunkte() return ziel.weg end
 local function lage()
     QF:ClearAllPoints()
-    schub = 0
+    schub, steht, beiseite = 0, nil, nil
     QF:SetPoint(db.punkt, UIParent, db.punkt, db.x, db.y)
     QF:SetWidth(BREITE)
 end

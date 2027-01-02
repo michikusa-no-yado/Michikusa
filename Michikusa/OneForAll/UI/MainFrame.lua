@@ -519,7 +519,7 @@ local function decorateWindow()
     if r.GetObjectType and r:GetObjectType() == "Texture" then r:SetAlpha(0) end
   end
   if type(frame.Inset) == "table" and type(frame.Inset.NineSlice) == "table" then frame.Inset.NineSlice:SetAlpha(0) end
-  UI.MarkBG(UI.RoundRect(frame, frame, "BACKGROUND", -8, 8, 1, 0.065, 0.058, 0.048, 0.97), "base")
+  UI.MarkBG(UI.RoundRect(frame, frame, "BACKGROUND", -8, 8, 1, 0.065, 0.058, 0.048, 1), "base")
   if type(frame.Inset) == "table" and type(frame.Inset.Bg) == "table" then UI.MarkBG(frame.Inset.Bg, "base") end
   if type(frame.NineSlice) == "table" then frame.NineSlice:SetAlpha(0) end
   for _, k in ipairs({ "TopLeftCorner", "TopRightCorner", "BotLeftCorner", "BotRightCorner", "TopBorder", "BottomBorder", "LeftBorder", "RightBorder" }) do

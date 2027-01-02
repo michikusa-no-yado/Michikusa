@@ -36,7 +36,7 @@ local function tsm()
   return type(t) == "table" and type(rawget(t, "GetCustomPriceValue")) == "function" and t or nil
 end
 function SU.HasTSM() return tsm() and true or false end
-function SU.HasAHPrices() return SU.HasAuctionator() or SU.HasTSM() end
+function SU.HasAHPrices() if SU.HasAuctionator() or SU.HasTSM() then return true end local S = (MichikusaKern or {}).preise; return S and S.hat() or false end
 local tsmKey = {} -- "i:<id>" built once per item (hot loops: Profit, Skill-Up plan)
 local function tsmPrice(id)
   local t = tsm()
@@ -75,6 +75,11 @@ function SU.AHPriceSrc(id)
   if a and SU.AHAge(id) == 0 and freshAtr() then return a, "auctionator" end
   local p = tsmPrice(id); if p then return p, "tsm" end
   return a, a and "auctionator" or nil
+end
+local fremd = SU.AHPriceSrc
+function SU.AHPriceSrc(id)
+  local S = (MichikusaKern or {}).preise; local p, q = fremd(id); if not S then return p, q end
+  return S.waehle(id, p, q, mode(), q == "auctionator" and SU.AHAge(id) or nil)
 end
 function SU.AHPrice(id) local p = SU.AHPriceSrc(id); return p end
 -- 6.4.0-beta2 (user 27.11.: switching "Auction prices from" with the Crafting List or Professions open changed their button only
@@ -1251,6 +1256,7 @@ function SU.LastScan()
       local v = tonumber(st[k]); if v and (not t or v > t) then t = v end
     end
   end
+  local S = (MichikusaKern or {}).preise; local alt = S and S.stand(); if alt and (not t or time() - alt > t) and not SU.HasAuctionator() then t = time() - alt end
   return t
 end
 local ev = CreateFrame("Frame")

@@ -46,7 +46,7 @@ local function pin(i)
         GameTooltip:SetOwner(p, "ANCHOR_LEFT"); GameTooltip:AddLine(e.o.name, 1, 0.82, 0)
         GameTooltip:AddLine(e.s.name .. (e.o.titel ~= "" and ": " .. e.o.titel or ""), 1, 1, 1)
         if e.o.zusatz ~= "" and e.o.zusatz ~= e.o.titel then GameTooltip:AddLine(e.o.zusatz, 0.8, 0.8, 0.8) end
-        GameTooltip:AddLine(math.floor((e.weit or e.d) / 5 + 0.5) * 5 .. " Meter Luftlinie", 0.5, 0.8, 1); GameTooltip:AddLine("Klick: hinführen", 0.25, 1, 0.25); GameTooltip:Show()
+        GameTooltip:AddLine(math.floor((e.weit or e.d) / 5 + 0.5) * 5 .. " Meter Luftlinie", 0.5, 0.8, 1); GameTooltip:AddLine("|cffffd166Klick:|r hinführen", 1, 1, 1); GameTooltip:Show()
     end)
     p:SetScript("OnLeave", function() GameTooltip:Hide() end)
     p:SetScript("OnClick", function()

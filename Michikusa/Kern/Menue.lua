@@ -46,7 +46,7 @@ local function sicher(fn, ...) if type(fn) ~= "function" then return end local o
 K.sicher = sicher
 
 -- Eigene kleine Rueckfrage (nicht das Fenster des Spiels, damit nichts gesperrt wird)
-function K.frage(text, ja, wort)
+function K.frage(text, ja, wort, neinWort, nein)
     if not frage then
         frage = CreateFrame("Frame", "MichikusaFrage", UIParent, "BackdropTemplate"); rand(frage); frage:SetSize(400, 150); frage:SetPoint("CENTER", 0, 90)
         frage:SetFrameStrata("FULLSCREEN_DIALOG"); frage:EnableMouse(true); frage:Hide()
@@ -56,6 +56,7 @@ function K.frage(text, ja, wort)
         if UISpecialFrames then table.insert(UISpecialFrames, "MichikusaFrage") end
     end
     frage.t:SetText(text); frage.ja:SetText(wort or "Ja"); frage.ja:SetScript("OnClick", function() frage:Hide(); sicher(ja); K.neu() end)
+    frage.nein:SetText(neinWort or "Lieber nicht"); frage.nein:SetScript("OnClick", function() frage:Hide(); if nein then sicher(nein); K.neu() end end)
     frage:SetHeight(math.max(130, (frage.t:GetStringHeight() or 30) + 100)); frage:Show()
 end
 
@@ -113,7 +114,7 @@ local function zeige(r, z, y)
     r.links:SetShown(w); r.rechts:SetShown(w); r.wert:SetShown(w)
     if kopf then r.kopf:SetText(z.t); r:SetHeight(32) return 32 end
     local h = RH
-    r.name:SetText(z.t); r.satz:SetText(z.s or ""); local rechts = z.art == "knopf" and 150 or z.art == "feld" and 280 or z.art == "eingabe" and 340 or w and 230 or 16
+    r.name:SetText(z.t); r.satz:SetText(z.stand and z.stand() or z.s or ""); local rechts = z.art == "knopf" and 150 or z.art == "feld" and 280 or z.art == "eingabe" and 340 or w and 230 or 16
     r.satz:SetWidth(RB - 40 - rechts); r.satz:SetWordWrap(z.art == "text")
     if z.art == "text" then h = math.max(RH, 28 + (r.satz:GetStringHeight() or 12)) end
     r:SetHeight(h)

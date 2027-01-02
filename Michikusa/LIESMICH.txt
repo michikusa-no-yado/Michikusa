@@ -1,6 +1,10 @@
-MICHIKUSA 1.9.2
+﻿MICHIKUSA 1.9.4
 Das kostenlose Gilden-Addon von Michikusa no Yado für WoW Forever (1.60.1).
-Oberfläche auf Deutsch.
+Die eigenen Seiten sind auf Deutsch. Das große Handbuch folgt deiner Spielsprache.
+
+ENGLISH: Our own pages (menu, guides, quests) are in German only. The handbook
+is also available in English, French, Spanish and Portuguese. Everything that
+sends data or acts without a click is off by default or asks you first.
 
 VORHER SICHERN
 Kopiere den Ordner _forever_/WTF an einen anderen Ort. Dort liegen deine
@@ -47,6 +51,7 @@ Quest-Gegenstand und die mittlere Maustaste mit Strg oder Alt für Marken.
 Die Kamera darf weiter weg, und Beute funkelt. Beides ist im Menü abschaltbar.
 
 DAS IST AB WERK AUS
+Auktionspreise mit der Gilde teilen: Das schaltest du selbst ein.
 Dein Standort: Bist du in einer Gilde, fragt das Addon einmal, ob Mitglieder
 dich auf der Karte sehen dürfen. Ohne dein Ja wird er nicht gesendet.
 Deine Leisten und Tasten: Das Addon stellt daran erst etwas um, wenn du es im
@@ -66,7 +71,9 @@ An fremde Server geht nichts.
 
 GUT ZU WISSEN
 Das Addon spielt nicht für dich. Gewürfelt, angelegt, gelernt und gekauft wird
-erst, wenn du klickst. Automatik wie Verkaufen von grauen Gegenständen ist aus
+erst, wenn du klickst. Ziehst du eine neue Tasche auf eine volle alte, räumt das
+Addon den Inhalt in deine anderen Taschen um (Menü, Komfort, Taschen: dort
+abschaltbar). Automatik wie Verkaufen von grauen Gegenständen ist aus
 und fragt nach, bevor sie angeht.
 Einige Angaben stammen aus dem alten Classic und können in Forever abweichen.
 Nach einem Spielpatch kann das Addon kurz veraltet sein.
@@ -80,7 +87,9 @@ verantwortlich für diese Fassung, bitte melde Fehler bei uns.
 Quests, Orte, Händler und Waren stammen aus QuestieDB vom Questie-Team
 (github.com/Questie/QuestieDB). Das Team erlaubt das Kopieren unter der GPL
 Version 3, kann das aber nicht für alle früheren Mitwirkenden zusagen. Wir
-gehören nicht zu Questie. Fragen, Fehler und Einwände bitte im Discord der
+gehören nicht zu Questie. Auch die Fundpunkte für Erze und Kräuter kommen von
+dort. Häutbare Tiere und Werte seltener Tiere stammen aus der CMaNGOS
+classic-db (GPL). Fragen, Fehler und Einwände bitte im Discord der
 Gilde melden: https://discord.gg/HFdZaYVEfE
 Geht es um deine Daten, nehmen wir sie dann heraus.
 Kein Produkt von Blizzard Entertainment und nicht mit Blizzard verbunden.

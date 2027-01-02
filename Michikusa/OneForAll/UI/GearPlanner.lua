@@ -1088,6 +1088,7 @@ function UI.CreateGearPlanner(parent)
   local gsLabel -- the Gear Score line (below): of the character shown
   local shownBase -- the gear set the model was loaded for (GV.Base)
   local function loadModel()
+    f.michiAn = nil
     shownBase = FLT.GearValue and FLT.GearValue.Base and FLT.GearValue.Base() or nil
     local d = Who.Data and Who.Data()
     if gsLabel then gsLabel.Refresh() end
@@ -1146,7 +1147,8 @@ function UI.CreateGearPlanner(parent)
   end
   reset:SetScript("OnEnter", function(self) GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:AddLine(L["Reset"]); GameTooltip:AddLine(L["Shows your own gear again. Right-click an item in the list to try it on, scroll on the character to zoom, drag it to turn it."], 1, 1, 1, true); GameTooltip:Show() end)
   reset:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  f.tryOn = function(id) if model.TryOn then pcall(model.TryOn, model, type(id) == "string" and id or ("item:" .. id)) end end
+  f.michiFigur, f.michiModell, f.michiBasis = left, model, baseItem
+  f.tryOn = function(id) if (MichikusaKern or {}).vergleich then MichikusaKern.vergleich.merke(f, id) end if model.TryOn then pcall(model.TryOn, model, type(id) == "string" and id or ("item:" .. id)) end end
   local slotButtons = {}
   local function slotButton(s, x, y, anchor)
     local b = CreateFrame("Button", nil, left); b:SetSize(38, 38); b:SetPoint(anchor, x, y)
@@ -1419,7 +1421,7 @@ function UI.CreateGearPlanner(parent)
   scanInfo:EnableMouse(true)
   scanInfo:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:AddLine(L["Cheap Upgrade Scan"], 1, 0.82, 0)
-    GameTooltip:AddLine(L["Click \"Cheap Upgrade Scan\" in the auction house for fresh prices. Scans older than 3 days are not used - then the prices come from Auctionator."], 1, 1, 1, true)
+    GameTooltip:AddLine(L["Click \"Cheap Upgrade Scan\" in the auction house for fresh prices. Scans older than 3 days are not used - then the prices come from Auctionator."], 1, 1, 1, true); if (MichikusaKern or {}).preise then GameTooltip:AddLine(MichikusaKern.preise.satz(), 1, 0.82, 0, true) end
     GameTooltip:Show()
   end)
   scanInfo:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -2509,7 +2511,7 @@ function UI.CreateGearPlanner(parent)
     -- the "All slots" button is only on Suggested; the title starts after it there
     -- ... and while searching, on every tab: there it switches the search between the selected slot and all slots (6.11.0)
     local sa = (search ~= "" and tab ~= "bis") or (not enchMode and tab ~= "wish" and search == "")
-    showPrice(tab == "cheap"); showScanInfo(tab == "cheap")
+    showPrice(tab == "cheap"); showScanInfo(tab == "cheap"); if (MichikusaKern or {}).preise then MichikusaKern.preise.knopf("planer") end
     suggestAllBtn:SetShown(sa); title:ClearAllPoints(); if sa then title:SetPoint("LEFT", suggestAllBtn, "RIGHT", 8, 0); title:SetWidth(math.max(60, 168 - (suggestAllBtn:GetWidth() or 70) - 8)) else title:SetPoint("TOPLEFT", 16, -48); title:SetWidth(170) end
     local bis = tab == "bis"
     if not bis then showBis(false) end
@@ -2552,6 +2554,7 @@ function UI.CreateGearPlanner(parent)
     titleHover.head = (search == "" and tab ~= "wish") and string.format(L[tab == "cheap" and N"Cheap Upgrades: %s" or N"Suggested: %s"], allSlots and L["all slots"] or slotName) or title:GetText()
     titleHover.sources = short
     if short then title:SetText(title:GetText() .. "  |cffb0b0b0" .. short .. "|r") end
+    do local a, b = title:GetLeft(), lvLabel:GetLeft(); lvLabel:SetAlpha((a and b and a + math.min(title:GetStringWidth() or 0, title:GetWidth() or 0) + 6 > b) and 0 or 1) end   -- passt "Stufe" nicht neben den Platznamen, bleiben die zwei Zahlenfelder allein
     for _, r in ipairs(rows) do r:Hide() end
     for _, h in ipairs(heads) do h:Hide() end
     local y, nh, lastSlot = -2, 0, nil
@@ -2581,6 +2584,7 @@ function UI.CreateGearPlanner(parent)
       end
       if lv and lv > 0 then parts[#parts + 1] = string.format(L[e.req and N"lvl %d" or N"lvl ~%d"], lv) end
       if search ~= "" then parts[#parts + 1] = SW(SLOT_NAME[(LOC_SLOTS[e.loc] or {})[1]]) or "" end
+      if (MichikusaKern or {}).preise and tab ~= "cheap" and not e.reals then local pr = MichikusaKern.preise.fuerZeile(e.id); if pr then parts[#parts + 1] = "|cffffd27fAuktion|r " .. pr end end
       if e.reals and FLT.Reals then -- "Pix Xizzix: 42 / 75 Reals" (green when you can pay; the price is read at the merchant)
         local cost, have = FLT.Reals.Cost(e.id), FLT.Reals.Count()
         parts[#parts + 1] = e.src .. ": " .. (cost and ((have >= cost and "|cff66dd66" or "|cffffd27f") .. have .. " / " .. string.format(L["%d Reals"], cost) .. "|r")
@@ -2624,6 +2628,7 @@ function UI.CreateGearPlanner(parent)
       local AS = FLT.AHScan
       empty:SetText(not (SU and SU.HasAHPrices and SU.HasAHPrices()) and not (AS and AS.Data()) and L["Needs auction house prices: click \"Cheap Upgrade Scan\" in the auction house (or use Auctionator / TSM)."]
         or string.format(L["No cheap upgrade up to %s for this in your level range.\nClick \"Cheap Upgrade Scan\" in the auction house for fresh prices, or raise the highest price."], money(cheapCopper())))
+      if (MichikusaKern or {}).preistausch and MichikusaKern.preistausch.an() then empty:SetText(empty:GetText() .. "\n" .. MichikusaKern.preistausch.zustand()) end
       empty:Show()
     elseif #list == 0 then
       empty:SetText(short and (tab ~= "wish" and search == "" and FLT.GearValue
@@ -2631,6 +2636,7 @@ function UI.CreateGearPlanner(parent)
           or string.format(L["Nothing here with the source filter \"%s\".\nThe filter button is next to the Wishlist tab."], short)) or search ~= "" and L["No item found."] or L[tab == "wish" and (prefs.wishAll and N"Your wishlist is empty.\nClick the star on an item to add it." or N"Your wishlist has no item for this slot yet.\nClick the star on an item to add it.") or (allSlots and N"No upgrade for any slot in your level range yet." or FLT.GearValue and N"No upgrade for this slot in your level range yet." or N"No item from our data fits this slot and level yet.")])
       empty:Show()
     else empty:Hide() end
+    if (MichikusaKern or {}).preise then MichikusaKern.preise.knopf("planer", right, empty, #list == 0 and tab == "cheap" and search == "" and not MichikusaKern.preistausch.an()) end
   end
 
   -- only while the planner is on screen (beta20, user 01.12. 13:18: "nur solange das fenster offen ist ... das ist WICHTIG"): the hidden
@@ -2643,6 +2649,7 @@ function UI.CreateGearPlanner(parent)
   -- for the auction house's OFA tab (beta12): a view's list without the planner drawing it - cb(list, "loading", n | nil);
   -- o as collect() takes it. Runs in steps like the planner's own passes.
   f.prefs = prefs
+  if FLT.SkillUp and FLT.SkillUp.OnSourceChange then FLT.SkillUp.OnSourceChange(function() if tab == "cheap" then refreshList() else PW.data() end end) end   -- neue Preise: die sichtbare Liste zeichnet sich neu
   if FLT.Reals then FLT.Reals.On(function() refreshList() end) end -- (a Real looted / spent, a price read: the rows' "42 / 75 Reals")
   -- the auction house closed / its OFA tab hidden: a pass of its list still running, queued ones and items being loaded are dropped
   -- (only when the planner itself is not on screen)

@@ -21,3 +21,17 @@ e:SetScript("OnEvent", function(_, ev, a, b)
         C_Timer.After(18, function() if K.planer.gilde() then r.gildentermine = K.planer.spielkalender.frei() else r.gildentermine = "ohne Gilde" end end)
     elseif tostring(a) == "Michikusa" then dazu(ev .. ": " .. tostring(b)) end
 end)
+-- Dungeonpfeil (31.12.2026): woran die Schaetzung scheitert. Rein oertlich, die letzten 30 Male, wird nie verschickt. Es stehen nur Zaehler und Kamerawerte darin.
+do
+    local e = CreateFrame("Frame"); e:RegisterEvent("PLAYER_LOGIN"); e:SetScript("OnEvent", function()
+        local F = MichikusaKern.an("OneForAll") and MichikusaKern.teil("OneForAll").ns; local DL = F and F.DungeonLocator; if not (DL and DL.Stop and DL.Status) then return end
+        local alt = DL.Stop; DL.Stop = function(...)
+            if DL.IsRunning and DL.IsRunning() then local ok, l = pcall(DL.Status); if ok and type(l) == "table" then
+                local z = { um = date("%d.%m. %H:%M:%S"), dauer = math.floor(GetTime() - (DL.startedAt or GetTime())), karte = tostring(DL.InstanceMap and DL.InstanceMap()), steil = DL.Steep and DL.Steep() and true or false }
+                for _, t in ipairs(l) do if t:find("^reads") or t:find("^solves") or t:find("^screen") or t:find("^camera") or t:find("^fix") then z[#z + 1] = t end end
+                MichikusaDB.pfeilmess = MichikusaDB.pfeilmess or {}; table.insert(MichikusaDB.pfeilmess, 1, z); MichikusaDB.pfeilmess[31] = nil
+            end end
+            return alt(...)
+        end
+    end)
+end

@@ -8,6 +8,7 @@ if not MichikusaKern.an("OneForAll") then return end --[[ geändert für Michiku
 --  * Never use L[...] while the files load (in the main chunk of a file): the setting is not known yet then. Translate
 --    when the text is shown (tools/locale/extract.py warns about L[ at the start of a line).
 local ADDON, FLT = MichikusaKern.modul("OneForAll")
+local neu -- frisch installiert: Sprache des Spiels, bis jemand eine andere waehlt
 local active -- the table of the language in use, or nil (English)
 -- 6.2.18-beta3 (Discord refaim_vl 26.11.): the Cyrillic game font has no middle dot "·" (it showed as a box in the Armory);
 -- on a Russian client our separators use "∙" (U+2219) instead - FLT.DOT in the code, and inside translated / English texts
@@ -35,6 +36,7 @@ end
 -- the chosen language ("enUS" when none or not known); beta1/2 saved "game" / "english"
 function FLT.Language()
   local v = type(OneForAllDB) == "table" and OneForAllDB.language
+  if not v then v = neu end
   if v == "game" then v = FLT.ClientLocale() end
   for _, l in ipairs(FLT.LANGUAGES) do if l.key == v then return v end end
   return "enUS"
@@ -50,11 +52,13 @@ end
 -- (6.2.0 step 2b): Locales/Names_<loc>.lua from QuestieDB's translations (tools/locale/names.lua); else the name itself
 local names -- English -> translation, made on ADDON_LOADED when ClientTexts
 function FLT.Name(s)
-  return names and type(s) == "string" and names[s] or s
+  local n = names and type(s) == "string" and names[s]; if n or not names then return n or s end
+  local MD = (MichikusaKern or {}).deutsch; return MD and MD.satz(s) or s
 end
 -- "Gerrig Bonegrip, Ironforge (50.8, 5.6)": the name and the zone translated, the rest as it is
 function FLT.PlaceText(s)
   if not names or type(s) ~= "string" then return s end
+  local MD = (MichikusaKern or {}).deutsch; local fertig = MD and MD.ort(s); if fertig then return fertig end
   local who, rest = s:match("^(.-), (.+)$")
   if not who then return names[s] or FLT.ZoneName(s) end
   local zone, tail = rest:match("^(.-)(%s*%(.*)$")
@@ -156,6 +160,10 @@ f:RegisterEvent("ADDON_LOADED")
 f:SetScript("OnEvent", function(self, _, name)
   if name ~= ADDON then return end
   self:UnregisterEvent("ADDON_LOADED")
+  if type(OneForAllDB) ~= "table" or next(OneForAllDB) == nil then
+    neu = FLT.ClientLocale(); local l = CreateFrame("Frame"); l:RegisterEvent("PLAYER_LOGIN")
+    l:SetScript("OnEvent", function() if type(OneForAllDB) == "table" and OneForAllDB.language == nil then OneForAllDB.language = FLT.Language() end end)
+  end
   local make = FLT.LOCALES[FLT.Language()]
   if type(make) == "function" then active = make() end
   -- the client's own language (when we have it): for FLT.EnglishOf, made only when first needed

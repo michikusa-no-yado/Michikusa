@@ -60,7 +60,8 @@ local function markierung()
     if merk ~= neu then neu, seit = merk, GetTime() return end
     if GetTime() - seit < 1.5 then return end   -- manche Addons setzen sie nur kurz
     neu = nil
-    QF.markeStumm = true; QF.SetzeZiel({ k = k, x = o.x, y = o.y, name = "Markierung auf der Karte", titel = "", zusatz = "", marke = true }); QF.markeStumm = nil
+    QF.markeStumm = true; local von = type(MichikusaKern) == "table" and MichikusaKern.pin; if type(von) ~= "table" or type(von.name) ~= "string" or von.k ~= k or math.abs(von.x - o.x) + math.abs(von.y - o.y) > 0.002 then von = nil end   -- ein Knopf im Handbuch hat sie gesetzt: dann ist der Name bekannt
+    QF.SetzeZiel({ k = k, x = o.x, y = o.y, name = von and von.name or "Markierung auf der Karte", titel = von and von.zweck or "", zusatz = "", marke = true }); QF.markeStumm = nil
 end
 local function angekommen()
     local z = QF.Ziel()

@@ -6518,6 +6518,7 @@ end
 local balken, punkte, nb, np = {}, {}, 0, 0   -- im Questfeld; jede Zeichnung faengt vorn an
 function R.anfang() nb, np = 0, 0 end
 function R.ende() for i = nb + 1, #balken do balken[i]:Hide() end for i = np + 1, #punkte do punkte[i]:Hide() end end
+function R.zurueck(z) if z.balken then balken[nb]:Hide(); nb = nb - 1 elseif z.vorn then punkte[np]:Hide(); np = np - 1 end end   -- die Zeile passte nicht mehr hinein
 function R.male(QF, f, z, y, breite)   -- liefert die Hoehe der Zeile
     if z.balken then f:SetText(""); f:Hide(); nb = nb + 1; balken[nb] = R.balken(QF, balken[nb], 12 + z[3], y - 1, breite - 24 - z[3], z.balken); return 9 end
     if z.vorn then np = np + 1; local p = punkte[np] or QF:CreateFontString(nil, "OVERLAY"); punkte[np] = p; p:SetFont(STANDARD_TEXT_FONT, z[2], ""); p:SetShadowOffset(1, -1); p:ClearAllPoints(); p:SetPoint("TOPLEFT", QF, "TOPLEFT", 12, y); p:SetText(z.vorn); p:Show() end   -- Punkt oder Haken fuer sich, damit der Umbruch am Einzug steht
@@ -6846,6 +6847,104 @@ e:SetScript("OnEvent", function() if f and f:IsShown() and not bald then bald = 
 if K.an("OneForAll") and K.teil("OneForAll").ns.UI then K.teil("OneForAll").ns.UI.RegisterPanel({ key = "michiquests", label = "Quests", order = 99, tabWidth = 27, create = baue }) end
 
 end)(...)
+;(function(...)   -- Kern/Deutsch.lua
+-- Michikusa: deutsche Texte fuer das, was das Handbuch nur auf Englisch mitbringt (31.12.2026).
+-- Reihenfolge: 1. amtlicher Zieltext der Quest aus kern/QuestTexte.lua, 2. eigener kurzer Satz, 3. Muster wie "X, dropped by Y". Amtliche Namen werden nie erfunden:
+-- fehlt einer im deutschen Spiel, bleibt er stehen oder wird beschrieben. FLT.Name und FLT.PlaceText (Locale.lua) fragen hier nach, wenn sie selbst nichts wissen.
+local K = MichikusaKern
+local D = {}
+K.deutsch = D
+local EIGEN = {
+    ["Rare spawn; if he is up, you find him in the tunnel branching off after the first boss."] = "Selten da. Ist er da, steht er im Tunnel, der nach dem ersten Boss abzweigt.",
+    ["His head is needed for The Fury Runs Deep."] = "Seinen Kopf brauchst du für „Tief empfundener Zorn“.",
+    ["His hand is needed for Crime and Punishment."] = "Seine Hand brauchst du für „Verbrechen und Strafe“.",
+    ["Mana elemental needed for the quest Power Overwhelming."] = "Manaelementar für die Quest „Überwältigende Macht“.",
+    ["Source of the Grime-Encrusted Ring. Forever loot table not known yet."] = "Von ihm stammt der schmutzverkrustete Ring. Seine übrige Beute in Forever ist noch nicht bekannt.",
+    ["One of the Lost Dwarves, together with Eric \"The Swift\" and Olaf."] = "Einer der verschollenen Zwerge, zusammen mit Eric „Der Flinke“ und Olaf.",
+    ["Fights you on the temple stairs after the prisoner event."] = "Kämpft auf der Tempeltreppe, nachdem ihr die Gefangenen befreit habt.",
+    ["Summoned at the pool with the Mallet of Zul'Farrak."] = "Erscheint am Becken, wenn jemand den Schlaghammer von Zul'Farrak benutzt.",
+    ["Ring of Law: one of the champions you may face in the arena."] = "Ring des Gesetzes: einer der möglichen Gegner in der Arena.",
+    ["Summoned in the Ring of Law with the Banner of Provocation (Tier 0.5 set quests); the loot is in the Arena Spoils."] = "Erscheint im Ring des Gesetzes durch das Banner der Provokation, für die Quests zum verbesserten Dungeon-Set. Die Beute liegt danach in einer Kiste in der Arena.",
+    ["Optional: his head is wanted for the quest Ribbly Screwspigot (in the Grim Guzzler)."] = "Nicht nötig, um weiterzukommen. Seinen Kopf brauchst du für die Quest „Ribbly Schraubstutz“. Er steht in der Taverne.",
+    ["Leader of the Seven; the Chest of The Seven opens after the fight."] = "Anführer der Sieben. Nach dem Kampf öffnet sich ihre Truhe.",
+    ["Summoned with a brazier from the Tier 0.5 set quests."] = "Erscheint nur durch ein Räuchergefäß aus den Quests zum verbesserten Dungeon-Set.",
+    ["Summoned with the Brazier of Beckoning (Tier 0.5 set quests)."] = "Erscheint nur durch das Räuchergefäß der Beschwörung, aus den Quests zum verbesserten Dungeon-Set.",
+    ["Summoned with the quest Urok Doomhowl."] = "Erscheint durch die Quest „Urok Schreckensbote“.",
+    ["The chest Mizzle the Crafty hands out after King Gordok falls; the more guards are still alive, the better its loot."] = "Diese Truhe gibt es, wenn König Gordok besiegt ist. Je mehr seiner Wachen noch leben, desto besser ist die Beute.",
+    ["Summoned by warlocks with the Dreadsteed quest."] = "Erscheint nur für Hexenmeister, durch die Quest zum Schreckensross.",
+    ["Summoned in the Great Ossuary for the paladin and shaman class quests."] = "Erscheint im großen Ossuarium, für die Klassenquests von Paladin und Schamane.",
+    ["Grand Crusader Dathrohan turns into the dreadlord Balnazzar during the fight."] = "Oberster Kreuzzügler Dathrohan verwandelt sich im Kampf in den Schreckenslord Balnazzar.",
+    ["Summoned in the Rookery when an egg hatches."] = "Erscheint im Horst, wenn ein Ei schlüpft.",
+    ["Crystals all over Un'Goro Crater"] = "Kristalle überall im Krater von Un'Goro",
+    ["Fight through Scarlet Monastery: Library to Arcanist Doan."] = "Kämpft euch durch die Bibliothek im Scharlachroten Kloster bis zu Arkanist Doan.",
+    ["Loot The Scarlet Key from the strongbox behind Arcanist Doan. It stays in your keyring."] = "Öffnet die Truhe hinter Arkanist Doan und nehmt den scharlachroten Schlüssel. Er bleibt an deinem Schlüsselbund.",
+    ["Furen Longbeard finishes your armor: take it from him."] = "Furen Longbeard macht deine Rüstung fertig. Hol sie bei ihm ab.",
+    ["Thun'grim Firegaze finishes your armor: take it from him."] = "Thun'grim Firegaze macht deine Rüstung fertig. Hol sie bei ihm ab.",
+    ["Talvash del Kissel restores the necklace: take it from him."] = "Talvash del Kissel stellt die Halskette wieder her. Hol sie bei ihm ab.",
+    ["Bring 2 Star Rubies, 20 Gold Bars and 10 Truesilver Bars to the Spectral Chalice."] = "Bring 2 Sternrubine, 20 Goldbarren und 10 Echtsilberbarren zum spektralen Kelch.",
+    ["Recover 5 Blackmaw Pouches in Blackmaw Hold for Ekkal in Azshara. Repeatable."] = "Hol in der Blackmaw-Feste 5 Beutel für Ekkal in Azshara. Du kannst das wiederholen.",
+    ["Feed Fel-Tainted Flesh to the Flesh-Eating Lasher. Repeatable."] = "Füttere die fleischfressende Pflanze mit teufelsverseuchtem Fleisch. Du kannst das wiederholen.",
+    ["Find a Gordok Shackle Key on the ogres and free Knot Thimblejack."] = "Hol dir von den Ogern den Schlüssel für die Fesseln und befreie Knot Thimblejack.",
+    ["Get the Medallion of Faith from Malor's Strongbox in the Scarlet Bastion and bring it to Aurius."] = "Nimm das Medaillon des Glaubens aus Malors Truhe in der Scharlachroten Bastion und bring es Aurius.",
+    ["Give Aurius the Medallion of Faith; after Baron Rivendare has died, speak to him again."] = "Gib Aurius das Medaillon des Glaubens. Ist Baron Rivendare besiegt, sprich noch einmal mit ihm.",
+    ["Pillar of Assimilation, inside Shaper's Terrace"] = "Säule auf der Terrasse des Formers", ["Gortek the Apprentice"] = "Gortek, der Lehrling",
+    ["Rare. Does not always spawn."] = "Selten. Er ist nicht immer da.", ["Not known yet"] = "Noch nicht bekannt", ["Inside Blackrock Depths"] = "In den Blackrocktiefen", ["The Seven"] = "Die Sieben",
+    ["KILL ON SIGHT poster (inn in Kargath), Badlands"] = "Aushang „SOFORT TÖTEN“ im Gasthaus von Kargath, Ödland",
+    ["The Great Fras Siabi"] = "Der große Ezra Grimm", ["Finkle Einhorn, At Your Service!"] = "Pip Quickwit, zu Euren Diensten!",
+    ["Elixir of Ogre Strength"] = "Elixier der Ogerstärke", ["Molten Heart of the Mountain"] = "Geschmolzenes Herz des Berges",
+    ["Brotherhood of the Horse"] = "Bruderschaft des Pferds", ["Inside Dire Maul East"] = "In Düsterbruch Ost",
+    ["Return to Mokvar in Orgimmar with a set of  Shadowcraft Boots, Shadowcraft Pants and Shadowcraft Spaulders."] = "Bring Stiefel der Schattenkunst, Hose der Schattenkunst und Schiftung der Schattenkunst zu Mokvar in Orgrimmar.",
+    ["Tome of Valor"] = "Foliant der Ehre", ["Krol'dok Mould"] = "Abguss von Krol'Dok", ["Damp Note"] = "Feuchte Notiz",
+}
+local WER = {   -- Gegner ohne Namen in unseren deutschen Tabellen: beschreiben statt erfinden. Die Namen der Bosse kommen aus der Kampftabelle des Spiels
+    ["Blackfathom Tide Priestess"] = "Priesterinnen in der Blackfathom-Tiefe", ["Blackfathom Tide Priestesses"] = "Priesterinnen in der Blackfathom-Tiefe", ["Scarshield Quartermaster"] = "Rüstmeister der Schmetterschilde",
+    ["Dark Iron Spies"] = "Spione der Dunkeleisenzwerge", ["Charlga Razorflank"] = "Charlga Klingenflanke", ["Rugged Traveler"] = "Zerlumpter Reisender",
+}
+local function ns() local t = K.teil and K.teil("OneForAll"); return t and t.ns or nil end
+local zuId
+local function karte()   -- englischer Zieltext -> Questnummer, einmal beim ersten Bedarf
+    if zuId then return zuId end local F = ns(); zuId = {}; if not F then return zuId end
+    local function dazu(id, t) if type(t) == "string" and tonumber(id) then zuId[t] = tonumber(id) end end
+    for _, d in ipairs(F.DUNGEONS or {}) do for _, q in ipairs(d.quests or {}) do dazu(q.id, q.objective) end end
+    for _, l in pairs(F.QUEST_PREREQ_CHAINS or {}) do for _, s in ipairs(l) do local e = s.id and F.QuestStepDetail and F.QuestStepDetail(s.id); if e then dazu(s.id, e.objective) end end end
+    local function tief(t, n) if type(t) ~= "table" or n > 7 then return end dazu(t.id or t.quest, t.objective); for _, v in pairs(t) do if type(v) == "table" then tief(v, n + 1) end end end
+    tief(F.DUNGEON_KEYS, 0); tief(F.RAID_ATTUNEMENTS, 0)
+    for id, t in pairs(F.SPECIAL_QUESTS and F.SPECIAL_QUESTS.info or {}) do dazu(id, type(t) == "string" and t:match("^[^|]*|(.*)$")) end
+    return zuId
+end
+local ding
+local function dinge()   -- englischer Name der Beute -> Nummer
+    if ding then return ding end local F = ns(); ding = {}; if not F then return ding end local war = {}
+    local function tief(t, n) if type(t) ~= "table" or n > 8 or war[t] then return end war[t] = true; if type(t.id) == "number" and type(t.name) == "string" and not t.objective then ding[t.name] = t.id end for _, v in pairs(t) do if type(v) == "table" then tief(v, n + 1) end end end
+    for _, d in ipairs(F.DUNGEONS or {}) do tief(d, 0) end return ding
+end
+function D.ziel(id)   -- amtlicher deutscher Zieltext
+    local t = id and K.questbuch and K.questbuch.text and K.questbuch.text(id); if t and t.text and not t.art:find("E", 1, true) then return t.text end
+end
+function D.satz(s)   -- ganzer Text; nil: weiss ich auch nicht
+    if type(s) ~= "string" or #s < 4 then return end if EIGEN[s] then return EIGEN[s] end
+    if #s > 20 then local z = D.ziel(karte()[s]); if z then return z end end
+    local id = dinge()[s]; if id and C_Item and C_Item.GetItemNameByID then local n = K.sicher(C_Item.GetItemNameByID, id); if type(n) == "string" and n ~= "" and not (issecretvalue and issecretvalue(n)) and n ~= s then return n end end   -- neue Beute: der Name, den das Spiel selbst nennt
+end
+local function name(n) local F = ns(); return WER[n] or EIGEN[n] or F and F.Name and F.Name(n) or n end
+local function dungeon(n) local F = ns(); return F and F.DungeonName and F.DungeonName(n) or n end
+function D.ort(s)   -- "Glowing Shard, dropped by Mutanus the Devourer" -> "Leuchtender Splitter (Beute: Mutanus der Verschlinger)"
+    if type(s) ~= "string" then return end if EIGEN[s] then return EIGEN[s] end
+    local a, b, c = s:match("^(.-), dropped by (.-) inside (.+)$"); if a then return name(a) .. " (Beute: " .. name(b) .. ", " .. dungeon(c) .. ")" end
+    a, b = s:match("^(.-), dropped by (.+)$"); if a then return name(a) .. " (Beute: " .. name(b) .. ")" end
+    a = s:match("^(.-), inside the Sunken Temple$"); if a then return name(a) .. " (" .. dungeon("Sunken Temple") .. ")" end
+    a, b = s:match("^(.-), a drop inside (.+)$"); if a then return name(a) .. " (Beute: Gegner in " .. dungeon(b) .. ")" end
+    a = s:match("^(.-), a drop$"); if a then return name(a) .. " (Beute von Gegnern)" end
+    a, b, c = s:match("^(.-) from ([^,]+), (.+)$"); if a and WER[b] then return name(a) .. " (Beute: " .. WER[b] .. "), " .. dungeon(name(c)) end
+    a = s:match("^Altar at the top of Jintha'Alor, (.+)$"); if a then local z, k = a:match("^(.-)(%s*%(.*)$"); return "Altar ganz oben in Jintha'Alor, " .. dungeon(name(z or a)) .. (k or "") end
+    a, b, c = s:match("^(.-), (.-) %((.-)%)$")
+    if not a then local innen = s:match("^Inside (.+)$"); return innen and "Drinnen: " .. dungeon(innen) or nil end
+    if c == "a hidden ledge above the lava" then return name(a) .. ", " .. dungeon((b:gsub("^inside ", ""))) .. " (versteckter Vorsprung über der Lava)" end
+    if c == "his ghost is only visible while you are dead" then return name(a) .. ", " .. dungeon(name(b)) .. " (seinen Geist siehst du nur, während du tot bist)" end
+    if c == "as a ghost" then return name(a) .. ", " .. dungeon(name(b)) .. " (als Geist)" end
+end
+
+end)(...)
 ;(function(...)   -- Kern/Dungeonliste.lua
 -- Michikusa: Dungeonliste im Handbuch (Wuensche vom 29.12.2026). Statt "0 / 5" je Quest ein Zeichen mit ihrem Stand, dazu ob der Dungeon hier, auf diesem Kontinent oder auf der
 -- anderen Seite liegt und was zum Hineingehen noch fehlt. Zeichen, Farben und Woerter wie auf der Quests-Seite.
@@ -6922,24 +7021,197 @@ if K.an("QuestFenster") and _G.QuestFenster then _G.QuestFenster.QuestNachlesen 
 local e = CreateFrame("Frame"); pcall(e.RegisterEvent, e, "GLOBAL_MOUSE_UP"); e:SetScript("OnEvent", function(_, _, taste) if taste == "RightButton" and IsAltKeyDown() then local id = L.questUnterMaus(); if id then L.nachlesen(id) end end end)
 -- Hinweis dazu in einem eigenen Rahmen am Kaestchen. Der Tooltip des Spiels bleibt unberuehrt: es baut ihn an diesen Zeichen laufend neu auf, eine angehaengte Zeile
 -- faellt dabei jedes Mal weg und das Kaestchen flackert (Aufnahme vom 29.12.2026, 17:42). Feste Groesse, faengt keine Maus, ueberbrueckt die Luecken beim Neuaufbau.
+-- Baustein: eine Zeile mit Tastenfeld in Gold, Maussymbol und Text, die wie die letzte Zeile eines Infofensters aussieht. texte: vom langen zum kurzen, genommen wird der laengste, der passt
+function K.tastenZeile(eltern, name, taste, texte, linke)
+    local h = CreateFrame("Frame", name, eltern, "BackdropTemplate"); h:SetSize(200, 32); h:SetFrameStrata("TOOLTIP"); h:SetFrameLevel(200); h:EnableMouse(false); h:SetClampedToScreen(true)
+    local rahmen = { bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } }; h:SetBackdrop(rahmen); h:SetBackdropColor(0.05, 0.05, 0.09, 1); h:SetBackdropBorderColor(0.75, 0.75, 0.75, 1)
+    h.deck = h:CreateTexture(nil, "OVERLAY"); h.deck:SetColorTexture(0.05, 0.05, 0.09, 1); h.deck:SetHeight(7)   -- deckt die Naht zum Infofenster ab
+    h.strich = h:CreateTexture(nil, "OVERLAY", nil, 2); h.strich:SetColorTexture(0.78, 0.62, 0.28, 0.8); h.strich:SetHeight(1)
+    h.feld = CreateFrame("Frame", nil, h, "BackdropTemplate"); h.feld:SetHeight(19); h.feld:SetPoint("LEFT", 9, 0); h.feld:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 }); h.feld:SetBackdropColor(0.86, 0.68, 0.26, 1); h.feld:SetBackdropBorderColor(1, 0.92, 0.62, 1)
+    h.taste = K.schrift(h.feld, "GameFontHighlight", { 0.10, 0.07, 0.02 }); h.taste:SetShadowOffset(0, 0); h.taste:SetShadowColor(0, 0, 0, 0); h.taste:SetPoint("CENTER"); h.taste:SetText(taste); h.feld:SetWidth(math.ceil((h.taste:GetStringWidth() or 20) + 12))
+    h.plus = K.schrift(h, "GameFontHighlight", K.GOLD); h.plus:SetPoint("LEFT", h.feld, "RIGHT", 4, 0); h.plus:SetText("+")
+    h.maus = h:CreateTexture(nil, "ARTWORK"); h.maus:SetAtlas(linke and "newplayertutorial-icon-mouse-leftbutton" or "newplayertutorial-icon-mouse-rightbutton"); h.maus:SetSize(17, 22); h.maus:SetPoint("LEFT", h.plus, "RIGHT", 4, 0)
+    h.t = K.schrift(h, "GameFontHighlight", { 1, 1, 1 }); h.t:SetPoint("LEFT", h.maus, "RIGHT", 6, 0); h.t:SetWordWrap(false)
+    local davor = 9 + h.feld:GetWidth() + 4 + math.ceil(h.plus:GetStringWidth() or 8) + 4 + 17 + 6
+    function h.passe(breite) local b; for _, t in ipairs(texte) do h.t:SetText(t); b = davor + math.ceil(h.t:GetStringWidth() or 60) + 12; if b <= breite then break end end b = math.max(b, breite); h:SetWidth(b); return b end
+    function h.seite(unten) local a = unten and "TOP" or "BOTTOM"; local v = unten and 1 or -1; h.deck:ClearAllPoints(); h.deck:SetPoint(a .. "LEFT", 3, v); h.deck:SetPoint(a .. "RIGHT", -3, v); h.strich:ClearAllPoints(); h.strich:SetPoint(a .. "LEFT", 8, -4 * v); h.strich:SetPoint(a .. "RIGHT", -8, -4 * v) end
+    -- Ist die Zeile breiter als das Infofenster, waechst der Kasten mit: rechts davon erscheint der fehlende Teil desselben Rahmens. Das Infofenster selbst bleibt unberuehrt und wird nirgends verdeckt
+    function h.wachse(breitTipp, hochTipp, unten)
+        if h:GetWidth() <= breitTipp + 1 then if h.rest then h.rest:Hide() end return end
+        if not h.rest then
+            local r = CreateFrame("Frame", nil, h); h.rest = r; r:SetFrameLevel(202); r:EnableMouse(false); if r.SetClipsChildren then r:SetClipsChildren(true) end
+            r.k = CreateFrame("Frame", nil, r, "BackdropTemplate"); r.k:SetBackdrop(rahmen); r.k:SetBackdropColor(0.05, 0.05, 0.09, 1); r.k:SetBackdropBorderColor(0.75, 0.75, 0.75, 1); r.k:EnableMouse(false)
+            r.s = r.k:CreateTexture(nil, "OVERLAY"); r.s:SetColorTexture(0.78, 0.62, 0.28, 0.8); r.s:SetHeight(1)
+        end
+        local r = h.rest; local a, b, v = unten and "TOP" or "BOTTOM", unten and "BOTTOM" or "TOP", unten and 1 or -1; local ganz = h:GetHeight() + hochTipp - 5
+        r:ClearAllPoints(); r:SetPoint(b .. "RIGHT", h, a .. "RIGHT", 0, -8 * v); r:SetSize(h:GetWidth() - breitTipp + 6, hochTipp + 3)
+        r.k:ClearAllPoints(); r.k:SetPoint(b .. "RIGHT", h, b .. "RIGHT"); r.k:SetSize(h:GetWidth(), ganz)
+        r.s:ClearAllPoints(); r.s:SetPoint(b .. "LEFT", r.k, b .. "LEFT", 8, (h:GetHeight() - 5) * v); r.s:SetPoint(b .. "RIGHT", r.k, b .. "RIGHT", -8, (h:GetHeight() - 5) * v); r:Show()
+    end
+    h.seite(true); return h
+end
+function K.tasteText(t) return "|cffffd166" .. t .. "|r" end   -- dieselbe Goldfarbe fuer Tasten in Infofenstern
 local hinweis, wofuer, zuletzt, ox, oy
 local function zahl(v) v = rein(v); return type(v) == "number" and v or nil end
 function L.hinweis()
-    local id = L.questUnterMaus()
+    local id, zeichen_ = L.questUnterMaus()
     if id and GameTooltip:IsShown() and (GameTooltip:GetAlpha() or 1) > 0.5 then
         local s = (zahl(GameTooltip:GetEffectiveScale()) or 1) / UIParent:GetEffectiveScale(); local l, b, o = zahl(GameTooltip:GetLeft()), zahl(GameTooltip:GetBottom()), zahl(GameTooltip:GetTop())
         if l and b and o then
-            if not hinweis then hinweis = CreateFrame("Frame", "MichikusaKartenHinweis", UIParent, "BackdropTemplate"); hinweis:SetSize(268, 24); hinweis:SetFrameStrata("TOOLTIP"); hinweis:EnableMouse(false); hinweis:SetClampedToScreen(true)
-                hinweis:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 2, right = 2, top = 2, bottom = 2 } }); hinweis:SetBackdropColor(0.05, 0.045, 0.055, 0.96); hinweis:SetBackdropBorderColor(0.55, 0.45, 0.3, 1)
-                hinweis.t = K.schrift(hinweis, "GameFontHighlightSmall", { 0.55, 0.78, 1 }); hinweis.t:SetPoint("CENTER"); hinweis.t:SetText("Alt und Rechtsklick: im Handbuch nachlesen") end
-            local x, unten = l * s, b * s > 30; local y = unten and b * s - 1 or o * s + 1
-            if wofuer ~= id or not hinweis:IsShown() or math.abs(x - ox) > 3 or math.abs(y - oy) > 3 then wofuer, ox, oy = id, x, y; hinweis:ClearAllPoints(); hinweis:SetPoint(unten and "TOPLEFT" or "BOTTOMLEFT", UIParent, "BOTTOMLEFT", x, y) end
+            local r = zahl(GameTooltip:GetRight()) or l + 200
+            if not hinweis then hinweis = K.tastenZeile(UIParent, "MichikusaKartenHinweis", IsMacClient and IsMacClient() == true and "Wahltaste" or "Alt", { "Im Handbuch nachlesen", "Handbuch" }) end
+            -- Verdeckt die Zeile unten das Zeichen oder den Mauszeiger, kommt sie an die Oberkante. Beides Mal waechst sie mit dem Infofenster zusammen und ist genauso breit.
+            local breit = hinweis.passe((r - l) * s); local HOCH = hinweis:GetHeight(); local x, unten = l * s, b * s - HOCH > 6
+            local function imWeg(px, py, rand) return px and py and px > x - rand and px < x + breit + rand and py > b * s - HOCH - rand and py < b * s end
+            local us = UIParent:GetEffectiveScale(); local mx, my = GetCursorPosition(); mx, my = zahl(mx), zahl(my); if mx and my and imWeg(mx / us, my / us, 14) then unten = false end
+            local zs = zeichen_ and zeichen_.GetEffectiveScale and zahl(zeichen_:GetEffectiveScale()); local zx, zy = nil, nil; if zs then zx, zy = zeichen_:GetCenter() end; zx, zy = zahl(zx), zahl(zy); if zx and zy and imWeg(zx * zs / us, zy * zs / us, 12) then unten = false end
+            if not unten and o * s + HOCH > UIParent:GetHeight() then unten = true end
+            local y = unten and b * s + 5 or o * s - 5
+            if wofuer ~= id or not hinweis:IsShown() or math.abs(x - ox) > 3 or math.abs(y - oy) > 3 then wofuer, ox, oy = id, x, y; hinweis.seite(unten); hinweis.wachse((r - l) * s, (o - b) * s, unten); hinweis:ClearAllPoints(); hinweis:SetPoint(unten and "TOPLEFT" or "BOTTOMLEFT", UIParent, "BOTTOMLEFT", x, y) end
             zuletzt = GetTime(); if not hinweis:IsShown() then hinweis:Show() end return
         end
     end
     if hinweis and hinweis:IsShown() and (not (WorldMapFrame and WorldMapFrame:IsShown()) or GetTime() - (zuletzt or 0) > 0.35) then hinweis:Hide() end
 end
 C_Timer.NewTicker(0.1, function() if WorldMapFrame and WorldMapFrame:IsShown() or hinweis and hinweis:IsShown() then K.sicher(L.hinweis) end end)
+-- Dungeonkarte: Bossnamen so setzen, dass sie sich nicht ueberdecken (31.12.2026). pins = { { x, y, r, b, h } }: Mitte, halbe Groesse, Breite und Hoehe des Namens; y nach oben.
+-- Liefert je Zeichen "BOTTOM" (wie bisher), "TOP", "RIGHT", "LEFT" oder nil: dann steht der Name nur beim Draufzeigen
+local RAND, ABSTAND = 3, 4   -- Luft um Zeichen und zwischen Namen
+function K.entzerre(pins, grenze)   -- grenze = { links, rechts, oben, unten }: kein Name wird am Kartenrand abgeschnitten
+    local fest, r = {}, {}; for i, p in ipairs(pins) do fest[i] = { p[1] - p[3] - RAND, p[1] + p[3] + RAND, p[2] + p[3] + RAND, p[2] - p[3] - RAND, i } end
+    for i, p in ipairs(pins) do if p[4] > 0 then
+        local x, y, g, b, h = p[1], p[2], p[3], p[4], p[5]
+        for _, o in ipairs({ { "BOTTOM", x - b / 2, y - g - 2 }, { "TOP", x - b / 2, y + g + 2 + h }, { "RIGHT", x + g + 3, y + h / 2 }, { "LEFT", x - g - 3 - b, y + h / 2 } }) do
+            local q = { o[2], o[2] + b, o[3], o[3] - h }; local frei = not grenze or q[1] >= grenze[1] and q[2] <= grenze[2] and q[3] <= grenze[3] and q[4] >= grenze[4]
+            for _, f in ipairs(fest) do if f[5] ~= i and q[1] < f[2] and q[2] > f[1] and q[4] < f[3] and q[3] > f[4] then frei = false break end end
+            if frei then r[i] = o[1]; fest[#fest + 1] = { q[1] - ABSTAND, q[2] + ABSTAND, q[3] + 1, q[4] - 1, 0 } break end
+        end
+    end end
+    return r
+end
+
+end)(...)
+;(function(...)   -- Kern/Kartenziel.lua
+-- Michikusa: Ziel auf der Dungeonkarte anklicken und den Weg vom EINGANG dorthin sehen (Wunsch vom 31.12.2026). Rein aus der Karte: der eigene Standort wird weder gebraucht noch gesucht,
+-- denn das Spiel nennt ihn im Dungeon nicht. Grundlage sind die Wege in Data/DungeonRoutes.lua (Forever Dungeon Routes von Checkov23, MIT). Gezeigt wird nur, was zusammenhaengt:
+-- keine geschaetzten Karten, Eingang und Ziel liegen am Weg, und nie ein Sprung ueber eine Luecke. Alles andere sagt offen, dass kein Weg bekannt ist.
+local K = MichikusaKern
+local Z = { ECKE = 1.5, NAH = 25 }   -- Meter: so genau muessen Ecken aufeinanderliegen, so nah muss ein Ziel am Weg liegen
+K.kartenziel = Z
+local function abstand(u, v, a, b)   -- vom Punkt zur Strecke a-b: Abstand und Stelle (0 bis 1)
+    local dx, dy = b[1] - a[1], b[2] - a[2]; local l = dx * dx + dy * dy; local t = l > 0 and ((u - a[1]) * dx + (v - a[2]) * dy) / l or 0; t = math.max(0, math.min(1, t))
+    return math.sqrt((u - a[1] - t * dx) ^ 2 + (v - a[2] - t * dy) ^ 2), t
+end
+local function weite(a, b) return math.sqrt((a[1] - b[1]) ^ 2 + (a[2] - b[2]) ^ 2) end
+local netze = setmetatable({}, { __mode = "k" })
+function Z.netz(route)   -- { p = Ecken, s = Strecken }: gleiche Ecken werden eine, und wo ein Weg genau auf einer Strecke beginnt oder endet, wird sie dort geteilt
+    if netze[route] then return netze[route] end
+    local p, s, enden = {}, {}, {}
+    local function ecke(u, v) for i, e in ipairs(p) do if weite(e, { u, v }) <= Z.ECKE then return i end end p[#p + 1] = { u, v }; return #p end
+    for _, l in ipairs(route) do local vor; for i = 2, #l - 1, 2 do local n = ecke(l[i], l[i + 1]); if i == 2 or i + 2 > #l - 1 then enden[n] = true end if vor and vor ~= n then s[#s + 1] = { vor, n } end vor = n end end
+    for n in pairs(enden) do for i = 1, #s do local a, b = s[i][1], s[i][2]; if a ~= n and b ~= n and abstand(p[n][1], p[n][2], p[a], p[b]) <= Z.ECKE then s[i][2] = n; s[#s + 1] = { n, b } end end end
+    netze[route] = { p = p, s = s }; return netze[route]
+end
+local function naechste(n, u, v) local d, i, t; for j, s in ipairs(n.s) do local x, y = abstand(u, v, n.p[s[1]], n.p[s[2]]); if not d or x < d then d, i, t = x, j, y end end return d, i, t end
+function Z.weg(route, ein, u, v)   -- Punkte vom Eingang zum Ziel und Laenge, sonst nil und der Grund
+    if not route then return nil, "Für diesen Dungeon ist noch kein Weg bekannt." end if route.approx then return nil, "Diese Karte ist nur nachgezeichnet, ein genauer Weg fehlt." end
+    if not ein then return nil, "Der Eingang fehlt auf dieser Karte." end
+    local n = Z.netz(route); local d1, i1, t1 = naechste(n, ein[1], ein[2]); local d2, i2, t2 = naechste(n, u, v)
+    if not d1 or d1 > Z.NAH then return nil, "Der Eingang liegt nicht am bekannten Weg." end if d2 > Z.NAH then return nil, "Dieses Ziel liegt abseits der bekannten Wege." end
+    local function stelle(i, t) local a, b = n.p[n.s[i][1]], n.p[n.s[i][2]]; return { a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t } end
+    local von, nach = stelle(i1, t1), stelle(i2, t2); local r
+    if i1 == i2 then r = { von, nach } else
+        local nb = {}; for _, s in ipairs(n.s) do local w = weite(n.p[s[1]], n.p[s[2]]); nb[s[1]] = nb[s[1]] or {}; nb[s[2]] = nb[s[2]] or {}; nb[s[1]][s[2]] = w; nb[s[2]][s[1]] = w end
+        local a, b = n.s[i1], n.s[i2]; local l, vor, zu = { [a[1]] = weite(von, n.p[a[1]]) }, {}, {}; l[a[2]] = weite(von, n.p[a[2]])
+        while true do local best; for i, x in pairs(l) do if not zu[i] and (not best or x < l[best] or x == l[best] and i < best) then best = i end end if not best then break end
+            zu[best] = true; for j, w in pairs(nb[best]) do if not l[j] or l[best] + w < l[j] then l[j] = l[best] + w; vor[j] = best end end end
+        local e1, e2 = l[b[1]] and l[b[1]] + weite(nach, n.p[b[1]]), l[b[2]] and l[b[2]] + weite(nach, n.p[b[2]]); if not e1 and not e2 then return nil, "Zwischen Eingang und Ziel hat der bekannte Weg eine Lücke." end
+        r = { nach }; local i = (not e2 or e1 and e1 <= e2) and b[1] or b[2]; while i do table.insert(r, 1, n.p[i]); i = vor[i] end table.insert(r, 1, von)
+    end
+    if d1 > 1 then table.insert(r, 1, { ein[1], ein[2] }) end if d2 > 1 then r[#r + 1] = { u, v } end
+    local ges = 0; for i = 2, #r do ges = ges + weite(r[i - 1], r[i]) end return r, ges
+end
+-- Oberflaeche. f = Kartenfenster; f.michi = { karte, route, pin, weg, text }. 
+local function lage(f) f.michi = f.michi or {}; return f.michi end
+function Z.karte(f, karte, route) local m = lage(f); m.karte, m.route, m.wahl, m.weg = karte, route, nil, nil; if m.kasten then m.kasten:Hide() end if m.feld then m.feld:Hide() end end
+local function istEingang(m, p) return m.karte and m.karte.entrance and p.u == m.karte.entrance[1] and p.v == m.karte.entrance[2] end
+function Z.tipp(f, p)
+    local m = lage(f); if not m.karte or istEingang(m, p) then return end local ok, grund = Z.weg(m.route, m.karte.entrance, p.u, p.v)
+    if not ok then GameTooltip:AddLine("Kein Weg: " .. grund, 0.6, 0.58, 0.54, true) elseif m.wahl and m.wahl.u == p.u and m.wahl.v == p.v then GameTooltip:AddLine(K.tasteText("Rechtsklick") .. ": Weg ausblenden", 0.96, 0.92, 0.84, true)
+    else GameTooltip:AddLine(K.tasteText("Rechtsklick") .. ": Weg vom Eingang zeigen", 0.96, 0.92, 0.84, true) end
+end
+function Z.klick(f, p, taste)   -- true, wenn sich etwas geaendert hat
+    local m = lage(f); if not m.karte or istEingang(m, p) or taste ~= "RightButton" then return false end
+    if m.wahl and m.wahl.u == p.u and m.wahl.v == p.v then m.wahl, m.weg = nil, nil; return true end
+    local w, laenge = Z.weg(m.route, m.karte.entrance, p.u, p.v); if not w then return false end
+    m.wahl, m.weg = { u = p.u, v = p.v, name = p.title }, w; m.meter = math.max(10, math.floor(laenge / 10 + 0.5) * 10); return true
+end
+-- Was auf der Karte steht, in Einheiten des Kartenfensters, Nullpunkt unten links: Rechteck des Ziels, alle anderen Zeichen und Namen, Breite und Hoehe. Selbst gerechnet, weil die Zeichen verkleinert sind
+function Z.belegt(m, p)
+    local g = m.lage; if not g then return end local l, ziel = {}, nil
+    local function dazu(z)
+        local x, y = g.schirm(z.u, z.v); x, y = x + g.b / 2, y + g.h / 2; local r = (z:GetWidth() or 26) / 2 * g.gr; local q = { x - r, x + r, y + r, y - r }; if z == p then ziel = q else l[#l + 1] = q end
+        local t = z.label; if t and t:IsShown() and (t:GetText() or "") ~= "" then local bt, ht = (t:GetStringWidth() or 0) * g.gr, (t:GetStringHeight() or 12) * g.gr; local a = t:GetPoint(1); local n = 3 * g.gr
+            if a == "BOTTOM" then q = { x - bt / 2, x + bt / 2, y + r + n + ht, y + r + n } elseif a == "LEFT" then q = { x + r + n, x + r + n + bt, y + ht / 2, y - ht / 2 } elseif a == "RIGHT" then q = { x - r - n - bt, x - r - n, y + ht / 2, y - ht / 2 } else q = { x - bt / 2, x + bt / 2, y - r - n, y - r - n - ht } end l[#l + 1] = q end
+    end
+    for _, z in ipairs(m.zeichen or {}) do if z:IsShown() and z.u then dazu(z) end end
+    if m.kasten and m.kasten:IsShown() and m.ecke then local bk, hk = m.kasten:GetWidth(), m.kasten:GetHeight(); local x = m.ecke[1]:find("LEFT") and 8 or g.b - 8 - bk; local o = m.ecke[1]:find("TOP") and g.h - 8 or 8 + hk; l[#l + 1] = { x, x + bk, o, o - hk } end
+    for _, q in ipairs(l) do q[1], q[2], q[3], q[4] = q[1] - 3, q[2] + 3, q[3] + 3, q[4] - 3 end return ziel, l, g.b, g.h
+end
+-- Platz fuer das Feld: moeglichst nah am Ziel, aber weder ueber ihm noch ueber einem anderen Zeichen oder Namen. ziel, hindernisse, grenze = { links, rechts, oben, unten }
+function Z.feldOrt(ziel, hindernisse, b, h, grenze)
+    local mx, my = (ziel[1] + ziel[2]) / 2, (ziel[3] + ziel[4]) / 2; local best, bw
+    for x = grenze[1], grenze[2] - b, math.max(6, (grenze[2] - grenze[1] - b) / 60) do for o = grenze[4] + h, grenze[3], math.max(6, (grenze[3] - grenze[4] - h) / 40) do
+        local dx, dy = math.max(x - mx, mx - x - b, 0), math.max(o - h - my, my - o, 0); local w = math.sqrt(dx * dx + dy * dy); local r = { x, x + b, o, o - h }
+        if not bw or w < bw + 5000 then for _, q in ipairs(hindernisse) do if K.platz.schneidet(r, q) then w = w + 10000 end end if K.platz.schneidet(r, ziel) then w = w + 100000 end if not bw or w < bw then best, bw = { x, o }, w end end
+    end end
+    return best and best[1] or grenze[1], best and best[2] or grenze[3], bw ~= nil and bw < 10000
+end
+-- Linksklick: kleines Feld neben dem Zeichen mit "Weg zeigen" und "Beute" (Wunsch: beides erhalten). Es schliesst sich beim naechsten Klick und wenn die Karte zugeht.
+function Z.feld(f, p, beute, neu)
+    local m = lage(f); if not m.karte or istEingang(m, p) then return false end
+    if not m.feld then local k = CreateFrame("Frame", nil, f.viewport, "BackdropTemplate"); m.feld = k; k:SetFrameLevel((f.viewport:GetFrameLevel() or 1) + 60); k:EnableMouse(true); k:SetClampedToScreen(true); k:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 }); k:SetBackdropColor(0.05, 0.05, 0.09, 0.97); k:SetBackdropBorderColor(0.78, 0.62, 0.28, 1)
+        k.t = K.schrift(k, "GameFontNormal", K.GOLD); k.t:SetPoint("TOPLEFT", 10, -8); k.t:SetWidth(180); k.t:SetJustifyH("LEFT"); k.t:SetWordWrap(true); k.g = K.schrift(k, "GameFontHighlightSmall", { 0.75, 0.72, 0.66 }); k.g:SetWidth(180); k.g:SetJustifyH("LEFT"); k.g:SetWordWrap(true)
+        k.weg = K.goldknopf(k, "Weg zeigen", 180, 24, function() k:Hide(); if Z.klick(f, k.p, "RightButton") then k.neu() end end); k.beute = K.goldknopf(k, "Beute ansehen", 180, 24, function() k:Hide(); if k.zeig then k.zeig() end end)
+        f.viewport:HookScript("OnMouseDown", function() k:Hide() end); f.viewport:HookScript("OnMouseWheel", function() k:Hide() end); f:HookScript("OnHide", function() k:Hide() end)
+    end
+    local k = m.feld; if k:IsShown() and k.p == p then k:Hide() return true end
+    k.p, k.zeig, k.neu = p, beute, neu; local ok, grund = Z.weg(m.route, m.karte.entrance, p.u, p.v); local y = -8; k.t:SetText(p.title); y = y - math.ceil(k.t:GetStringHeight() or 14) - 6
+    k.g:SetShown(not ok); k.weg:SetShown(ok ~= nil); if ok then k.weg.t:SetText(m.wahl and m.wahl.u == p.u and m.wahl.v == p.v and "Weg ausblenden" or "Weg zeigen"); k.weg:ClearAllPoints(); k.weg:SetPoint("TOPLEFT", 10, y); y = y - 28 else k.g:SetText("Kein Weg: " .. grund); k.g:ClearAllPoints(); k.g:SetPoint("TOPLEFT", 10, y); y = y - math.ceil(k.g:GetStringHeight() or 24) - 6 end
+    k.beute:SetShown(beute ~= nil); if beute then k.beute:ClearAllPoints(); k.beute:SetPoint("TOPLEFT", 10, y); y = y - 28 end
+    k:SetSize(200, 4 - y); k:ClearAllPoints(); local ziel, l, b, hoch = Z.belegt(m, p); local gesetzt = false
+    if ziel then ziel = { ziel[1] - 4, ziel[2] + 4, ziel[3] + 4, ziel[4] - 4 }; local x, o = Z.feldOrt(ziel, l, 200, 4 - y, { 2, b - 2, hoch - 2, 2 }); k:SetPoint("TOPLEFT", f.viewport, "BOTTOMLEFT", x, o); gesetzt = true end
+    if not gesetzt then k:SetPoint("LEFT", p, "RIGHT", 6, 0) end GameTooltip:Hide(); k:Show(); return true
+end
+function Z.haken(f, p, neu) p:SetScript("OnMouseUp", function(self, taste) if taste == "LeftButton" then if not self:GetScript("OnClick") then Z.feld(f, self, nil, neu) end return end local m = lage(f); if m.feld then m.feld:Hide() end if Z.klick(f, self, taste) then neu(); if GameTooltip:IsShown() then local e = self:GetScript("OnEnter"); if e then e(self) end end end end) end
+local ECKEN = { { "BOTTOMLEFT", 8, 8 }, { "TOPLEFT", 8, -8 }, { "BOTTOMRIGHT", -8, 8 }, { "TOPRIGHT", -8, -8 } }
+local function verdeckt(e, bk, hk, b, h, punkte)   -- wie viele Punkte von Weg und Zeichen laegen unter dem Kaestchen in dieser Ecke?
+    local x = e[1]:find("LEFT") and 8 or b - 8 - bk; local y = e[1]:find("TOP") and -8 or -h + 8 + hk; local n = 0; for _, q in ipairs(punkte) do if q[1] > x - 12 and q[1] < x + bk + 12 and q[2] < y + 12 and q[2] > y - hk - 12 then n = n + 1 end end return n
+end
+function Z.male(f, leinwand, vp, schirm, b, h, gr, zeichen)   -- bei jedem Zoomen und Ziehen: nur die Linien neu legen
+    local m = lage(f); m.linien = m.linien or {}; m.zeichen = zeichen; m.lage = { schirm = schirm, b = b, h = h, gr = gr }; local n = 0
+    if m.weg and leinwand.CreateLine then
+        for lauf = 1, 2 do local px, py
+            for _, q in ipairs(m.weg) do local x, y = schirm(q[1], q[2]); x, y = b / 2 + x, -h / 2 + y
+                if px then n = n + 1; local l = m.linien[n]; if not l then l = leinwand:CreateLine(nil, "OVERLAY"); l:SetColorTexture(1, 1, 1, 1); m.linien[n] = l end
+                    l:SetDrawLayer("OVERLAY", lauf == 1 and 5 or 6); if lauf == 1 then l:SetVertexColor(0, 0, 0, 0.8); l:SetThickness(math.max(5, 9 * gr)) else l:SetVertexColor(0.25, 0.9, 1, 1); l:SetThickness(math.max(3, 5 * gr)) end
+                    l:SetStartPoint("TOPLEFT", vp, px, py); l:SetEndPoint("TOPLEFT", vp, x, y); l:Show() end
+                px, py = x, y
+            end
+        end
+    end
+    for i = n + 1, #m.linien do m.linien[i]:Hide() end
+    if m.weg then
+        if not m.kasten then local k = CreateFrame("Frame", nil, vp, "BackdropTemplate"); m.kasten = k; k:SetFrameLevel((vp:GetFrameLevel() or 1) + 30); k:EnableMouse(false); k:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 }); k:SetBackdropColor(0.05, 0.05, 0.09, 0.92); k:SetBackdropBorderColor(0.25, 0.9, 1, 0.7)
+            k.t = K.schrift(k, "GameFontHighlight", { 1, 1, 1 }); k.t:SetPoint("TOPLEFT", 8, -6); k.t:SetJustifyH("LEFT"); k.t:SetWordWrap(true); k.u = K.schrift(k, "GameFontHighlightSmall", { 0.75, 0.72, 0.66 }); k.u:SetPoint("TOPLEFT", k.t, "BOTTOMLEFT", 0, -3); k.u:SetJustifyH("LEFT"); k.u:SetWordWrap(true) end
+        local k = m.kasten; local br = math.max(120, math.min(360, b - 16)); k.t:SetWidth(br - 16); k.u:SetWidth(br - 16); k.t:SetText("Vom Eingang zu " .. K.tasteText(m.wahl.name) .. ", etwa " .. m.meter .. " Meter"); k.u:SetText("Weg der üblichen Runde. Abkürzungen, Türen und Schlüssel kennt die Karte nicht.")
+        k:SetSize(br, math.ceil((k.t:GetStringHeight() or 14) + (k.u:GetStringHeight() or 12) + 16)); k:Show()
+        local punkte = {}; local vor; for _, q in ipairs(m.weg) do local x, y = schirm(q[1], q[2]); if vor then for i = 0, 5 do punkte[#punkte + 1] = { b / 2 + vor[1] + (x - vor[1]) * i / 5, -h / 2 + vor[2] + (y - vor[2]) * i / 5 } end end vor = { x, y } end
+        for _, p in ipairs(zeichen or {}) do if p:IsShown() then local x, y = schirm(p.u, p.v); punkte[#punkte + 1] = { b / 2 + x, -h / 2 + y } end end
+        local best, bn = m.ecke, m.ecke and verdeckt(m.ecke, br, k:GetHeight(), b, h, punkte); if bn ~= 0 then for _, e in ipairs(ECKEN) do local n2 = verdeckt(e, br, k:GetHeight(), b, h, punkte); if not bn or n2 < bn then best, bn = e, n2 end end end
+        m.ecke = best; k:ClearAllPoints(); k:SetPoint(best[1], best[2], best[3])
+    elseif m.kasten then m.kasten:Hide() end
+end
 
 end)(...)
 ;(function(...)   -- Kern/Sammeln.lua
@@ -6981,12 +7253,53 @@ function S.weiter()   -- die gesuchte Quest ist angenommen
     if l[1] and (unser or not z) then return S.geh(l[1].ort, l[1].quest, d, l[1].fuer) end
     merk().sammeln = nil; if unser and f.ZielLoeschen then f.ZielLoeschen() end if #l == 0 and d then K.sag("Alles eingesammelt für " .. (F().DungeonName and F().DungeonName(d.name) or d.name) .. ", was du jetzt annehmen kannst.") end
 end
-function S.zeile(row, quest, d)   -- Dungeonseite im Handbuch: der Knopf steht dort, wo sonst "Verfuegbar" steht
-    local id = tonumber(quest.id); local o, was; if id then o, was = S.schritt(id) end local b = row.michiHin
-    if not o then if b then b:Hide() end row.state:SetAlpha(1) return end
-    if not b then b = K.goldknopf(row.button, "Zum Questgeber", 128, 24, function(s) S.klick(s.id, s.d) end); b:SetPoint("RIGHT", row.button, "RIGHT", -8, 0); row.michiHin = b
-        b:SetScript("OnEnter", function(s) s:SetBackdropColor(0.45, 0.32, 0.08, 0.95); GameTooltip:SetOwner(s, "ANCHOR_RIGHT"); GameTooltip:SetText("Zum Questgeber", 1, 0.82, 0); GameTooltip:AddLine(Q.wo(s.o), 1, 1, 1); if s.was ~= s.id then GameTooltip:AddLine("Zuerst brauchst du „" .. Q.name(s.was) .. "“, danach gibt es diese Quest.", 0.95, 0.9, 0.8, true) end GameTooltip:AddLine("Der Pfeil führt dich hin. Hast du sie angenommen, geht es von selbst zur nächsten.", 0.95, 0.9, 0.8, true); GameTooltip:Show() end); b:SetScript("OnLeave", function(s) s:SetBackdropColor(0.25, 0.18, 0.05, 0.9); GameTooltip:Hide() end) end
-    b.t:SetText(was == id and "Zum Questgeber" or "Zuerst hierhin"); local br = math.max(112, math.ceil((b.t:GetStringWidth() or 90) + 20)); b:SetWidth(br); row.state:SetWidth(br); row.state:SetAlpha(0); b.id, b.d, b.o, b.was = id, d, o, was; b:Show()
+-- Zustand in Worten statt Fachwort (31.12.2026, nach einem Test mit Leuten ohne Vorwissen): was ist mit dieser Quest, und was ist der naechste Schritt?
+local HELL, GRUEN, GELB, GRAU = { 0.96, 0.92, 0.84 }, { 0.40, 0.86, 0.44 }, { 1, 0.80, 0.22 }, { 0.62, 0.60, 0.55 }
+local function wo(o) local R = K.bereit; return R and R.imGebiet and (o.k or 0) ~= 0 and o.name .. " " .. R.imGebiet(o.k) or Q.wo(o) end
+local function abgabe(id) local t = B.text(id); local o = t and t.ende and t.ende[1]; return o and (o.k or 0) ~= 0 and o or nil end
+function S.zustand(id)   -- kurzer Satz, Farbe, naechster Schritt ("holen", "abgeben" oder nil), Ort, Quest des Schritts, langer Satz
+    local s, grund = B.stand(id); local z = Q.zustand(Q.ich(), id)
+    if s == "erledigt" then return "Schon erledigt", GRAU, nil, nil, id, "Hier ist nichts mehr zu tun." end
+    if s == "abgabe" then local o = abgabe(id); return "Fertig. Jetzt abgeben", GRUEN, o and "abgeben" or nil, o, id, o and "Geh zu " .. wo(o) .. " und gib sie ab." or "Gib sie ab. Den Ort zeigt dir das Fragezeichen auf der Karte." end
+    if s == "hat" then return "Du hast sie" .. (grund and ", " .. grund or ""), GRUEN, nil, nil, id, "Du hast sie. Jetzt fehlt nur noch, was unter Ziel steht." end
+    if s == "nie" then local q = Q.daten(id); local t = z.s == "seite" and (q and q.seite == "A" and "Nur für die Allianz" or "Nur für die Horde") or z.s == "klasse" and "Nur für andere Klassen" or z.s == "volk" and "Nur für andere Völker" or "Geht nicht mehr"; return t, GRAU, nil, nil, id, Q.satz(Q.ich(), id, z) end
+    if z.s == "stufe" then return "Noch nicht möglich: erst ab Stufe " .. (z.ab or "?"), GRAU, nil, nil, id, "Komm wieder, wenn du Stufe " .. (z.ab or "?") .. " bist." end
+    local o, was = S.schritt(id)
+    if o and was ~= id then return "Vorher nötig: „" .. Q.name(was) .. "“", GELB, "holen", o, was, "Geh zuerst zu " .. wo(o) .. " und nimm „" .. Q.name(was) .. "“ an. Danach gibt es diese Quest." end
+    if o then return "Hol sie dir zuerst", GELB, "holen", o, id, "Geh zu " .. wo(o) .. " und nimm sie an." end
+    if z.s == "vor" and z.quest then return (z.laeuft and "Mach zuerst fertig: „" or "Vorher nötig: „") .. Q.name(z.quest) .. "“", GELB, nil, nil, id, z.laeuft and "Du bist schon an der Quest davor. Mach sie fertig, dann gibt es diese hier." or "Davor kommt noch „" .. Q.name(z.quest) .. "“." end
+    local f = Q.fundort(id)
+    if f and f.beute then return "Bekommst du im Dungeon", HELL, nil, nil, id, "Sie beginnt mit „" .. f.beute .. "“" .. (f.name and f.name ~= "" and ". Das hat " .. f.name or "") .. ". Klick den Gegenstand in der Tasche rechts an." end
+    if f and (f.k or 0) == 0 then return "Bekommst du im Dungeon", HELL, nil, nil, id, f.name and f.name ~= "" and "Sprich drinnen mit " .. f.name .. "." or "Du bekommst sie drinnen." end
+    if s == "nein" and grund == "braucht Beruf oder Ruf" then return "Braucht einen Beruf oder Ruf", GRAU, nil, nil, id, "Dafür brauchst du einen bestimmten Beruf oder genug Ruf." end
+    return "Ort unbekannt", GRAU, nil, nil, id, "Wo es sie gibt, wissen wir noch nicht."
+end
+function S.tu(id, d)   -- der naechste Schritt, aus dem Klick
+    local _, _, art, o, was = S.zustand(id); if art == "holen" then return S.geh(o, was, d, id) end
+    if art == "abgeben" and Q.fuehreOrt(o, "Abgeben: " .. Q.name(id)) then K.sag("Geh zu " .. wo(o) .. " und gib „" .. Q.name(id) .. "“ ab."); return true end return false
+end
+local function goldig(b) b:HookScript("OnEnter", function(s) s:SetBackdropColor(0.45, 0.32, 0.08, 0.95) end); b:HookScript("OnLeave", function(s) s:SetBackdropColor(0.25, 0.18, 0.05, 0.9); GameTooltip:Hide() end) end
+function S.zeile(row, quest, d)   -- Dungeonseite im Handbuch: Zustand in Worten unter dem Namen, rechts ein Knopf fuer den naechsten Schritt
+    local id = tonumber(quest.id); local b = row.michiHin; if not id or not Q.daten(id) then if b then b:Hide() end row.state:SetAlpha(1) return end
+    local t, c, art, o, was, lang = S.zustand(id)
+    row.meta:SetText(t); row.meta:SetTextColor(c[1], c[2], c[3]); row.tag:Hide(); row.state:SetAlpha(0)
+    if not art then if b then b:Hide() end row.state:SetWidth(4); row.meta:SetWidth(math.max(80, (row.button:GetWidth() or 340) - 26)) return end
+    if not b then b = K.goldknopf(row.button, "Zum Questgeber", 128, 24, function(s) S.tu(s.id, s.d) end); b:SetPoint("RIGHT", row.button, "RIGHT", -8, 0); row.michiHin = b
+        b:SetScript("OnEnter", function(s) GameTooltip:SetOwner(s, "ANCHOR_RIGHT"); GameTooltip:SetText(s.t:GetText(), 1, 0.82, 0); GameTooltip:AddLine(s.lang, 1, 1, 1, true); GameTooltip:AddLine(s.art == "holen" and "Der Pfeil führt dich hin. Hast du sie angenommen, geht es von selbst zur nächsten." or "Der Pfeil führt dich hin.", 0.95, 0.9, 0.8, true); GameTooltip:Show() end); goldig(b) end
+    b.t:SetText(art == "abgeben" and "Zur Abgabe" or was == id and "Zum Questgeber" or "Zuerst hierhin"); local br = math.max(112, math.ceil((b.t:GetStringWidth() or 90) + 20)); b:SetWidth(br); row.state:SetWidth(br); row.meta:SetWidth(math.max(80, (row.button:GetWidth() or 340) - br - 34)); b.id, b.d, b.o, b.was, b.art, b.lang = id, d, o, was, art, lang; b:Show()
+end
+function S.seite(host, quest, d, zeile)   -- rechte Seite: ein grosser Knopf und ein Satz "Als Naechstes"
+    local id = tonumber(quest.id); if not id or not Q.daten(id) then return end local t, c, art, _, was, lang = S.zustand(id)
+    if zeile then zeile:SetText(lang); zeile:SetTextColor(c[1], c[2], c[3]) end
+    local b = host.michiTu; if not art then if b then b:Hide() end return end
+    if not b then b = K.goldknopf(host, "", 190, 28, function() S.tu(id, d) end); b:SetPoint("TOPRIGHT", host, "TOPRIGHT", -26, -12); host.michiTu = b; goldig(b) end
+    b.t:SetText(art == "abgeben" and "Zur Abgabe führen" or was == id and "Zum Questgeber führen" or "Zuerst hierhin führen"); b:SetWidth(math.max(170, math.ceil((b.t:GetStringWidth() or 140) + 24))); b:Show()
+end
+-- Womit geht die Seite eines Dungeons auf? Mit "Bereit fuer den Dungeon?", damit Neulinge den naechsten Schritt sofort sehen. Nicht, wenn man schon drin ist, einen Boss
+-- angeklickt hat oder die kompakte Ansicht gewaehlt hat (dann kennt man sich aus und bekommt wie bisher die Bosse).
+function K.dungeonStart(d, boss)
+    if boss or not d or #(d.quests or {}) == 0 or not K.bereit or K.bereit.art() == "kompakt" then return nil end
+    if IsInInstance and rein((IsInInstance())) then return nil end return "bereit"
 end
 local e = CreateFrame("Frame"); for _, n in ipairs({ "QUEST_ACCEPTED", "PLAYER_REGEN_ENABLED" }) do pcall(e.RegisterEvent, e, n) end; local offen
 e:SetScript("OnEvent", function(_, ev) if not (MichikusaCharDB and MichikusaCharDB.sammeln) then return end if ev == "PLAYER_REGEN_ENABLED" and not offen then return end
@@ -7022,7 +7335,9 @@ R.MERK = {
 }
 -- Orte in Worten ------------------------------------------------------------------------------------------------------------
 local IN = { [1413] = "im Brachland", [1416] = "im Alteracgebirge", [1417] = "im Arathihochland", [1418] = "im Ödland", [1420] = "in Tirisfal", [1424] = "im Vorgebirge von Hillsbrad", [1425] = "im Hinterland", [1431] = "im Dämmerwald", [1433] = "im Rotkammgebirge",
-    [1434] = "im Schlingendorntal", [1436] = "in Westfall", [1437] = "im Sumpfland", [1439] = "an der Dunkelküste", [1441] = "in Tausend Nadeln", [1442] = "im Steinkrallengebirge", [1445] = "in den Marschen von Dustwallow", [2548] = "in den Flusslanden" }
+    [1434] = "im Schlingendorntal", [1436] = "in Westfall", [1437] = "im Sumpfland", [1439] = "an der Dunkelküste", [1441] = "in Tausend Nadeln", [1442] = "im Steinkrallengebirge", [1445] = "in den Marschen von Dustwallow", [2548] = "in den Flusslanden",
+    [1419] = "in den Verwüsteten Landen", [1421] = "im Silberwald", [1422] = "in den Westlichen Pestländern", [1423] = "in den Östlichen Pestländern", [1427] = "in der Sengenden Schlucht", [1428] = "in der Brennenden Steppe", [1429] = "im Wald von Elwynn", [1430] = "im Gebirgspass der Totenwinde",
+    [1435] = "in den Sümpfen des Elends", [1448] = "im Teufelswald", [1449] = "im Un'Goro-Krater", [2521] = "auf der Insel Zephras" }
 function R.imGebiet(k)
     if IN[k] then return IN[k] end local g = Q.gebiet(k); if not g then return "" end
     if g:match("^Das ") or g:match("^Der ") or g:match("^Die ") then return "(" .. g .. ")" end return "in " .. g
@@ -7102,6 +7417,13 @@ function R.stufeSatz(d)
     if not d.raid then t[#t + 1] = n >= 5 and "Ihr seid fünf, also vollzählig." or n == 1 and "Der Dungeon ist für fünf Spieler gemacht, du bist gerade allein." or ("Der Dungeon ist für fünf Spieler gemacht, ihr seid %s."):format(({ "", "zwei", "drei", "vier" })[n]) end
     return table.concat(t, " ")
 end
+-- Die fuenf Schritte oben auf der Seite, immer in derselben Reihenfolge: { Name, Stand in Worten, erledigt }
+function R.schritte(d, a)
+    local st, n = UnitLevel("player") or 1, IsInGroup() and (GetNumGroupMembers and GetNumGroupMembers() or 1) or 1; local alle = a.von + 0; local ziel = d.raid and (d.size or 40) or 5
+    return { { "Stufe", d.minLevel and st < d.minLevel and "erst ab " .. d.minLevel or "passt", not (d.minLevel and st < d.minLevel) }, { "Quests holen", alle == 0 and "keine nötig" or #a.fertig .. " von " .. alle, #a.offen == 0 },
+        { "Gruppe", d.raid and (n > 1 and n .. " dabei" or "noch allein") or n .. " von " .. ziel, d.raid and n > 1 or n >= ziel }, { "Hinkommen", IsInInstance and rein((IsInInstance())) == true and "du bist drin" or "Eingang", IsInInstance and rein((IsInInstance())) == true }, { "Drinnen", #(d.bosses or {}) == 1 and "1 Boss" or #(d.bosses or {}) .. " Bosse", false } }
+end
+function R.naechstes(d, a) for i, x in ipairs(R.schritte(d, a)) do if not x[3] then if i == 1 then return "Als Nächstes: Noch etwas leveln, der Dungeon ist ab Stufe " .. d.minLevel .. " gedacht." elseif i == 2 then return "Als Nächstes: " .. (#a.offen == 1 and "Hol dir die letzte Quest." or "Hol dir die " .. #a.offen .. " Quests, eine nach der anderen.") elseif i == 3 then return d.raid and "Als Nächstes: Such dir einen Schlachtzug, am besten in der Gilde." or "Als Nächstes: Such dir Mitspieler, ihr braucht fünf." elseif i == 4 then return "Als Nächstes: Geht zum Eingang." else return "Als Nächstes: Los geht es, die Bosse der Reihe nach." end end end return "" end
 -- Ein Schritt in Worten: WER, WO, WAS; dazu WARUM ----------------------------------------------------------------------------------
 function R.satz(s)
     local o, n = s.ort, anf(Q.name(s.quest)); if s.laeuft then return "Mach zuerst " .. n .. " fertig. Diese Aufgabe hast du schon." end
@@ -7142,7 +7464,7 @@ function R.knopf(band, titel, oeffne)   -- im Kopf jeder Dungeonseite
     local b = K.goldknopf(band, "Vorbereiten", 110, 24, oeffne); b:SetPoint("TOPRIGHT", band, "TOPRIGHT", -12, -6); b:SetWidth(math.max(110, math.ceil((b.t:GetStringWidth() or 80) + 24))); R.kopf = b
     b.satz = K.schrift(band, "GameFontHighlight", HELL); b.satz:SetPoint("RIGHT", b, "LEFT", -10, 0); b.satz:SetJustifyH("RIGHT"); b.satz:SetWordWrap(false)
     b.punkt = b:CreateTexture(nil, "OVERLAY"); b.punkt:SetSize(16, 16); b.punkt:SetPoint("RIGHT", b.satz, "LEFT", -4, 0)
-    b:SetScript("OnEnter", function(s) s:SetBackdropColor(0.45, 0.32, 0.08, 0.95); GameTooltip:SetOwner(s, "ANCHOR_BOTTOMRIGHT"); GameTooltip:SetText("Bereit für den Dungeon?", 1, 0.82, 0); GameTooltip:AddLine("Zeigt Schritt für Schritt, welche Aufgaben du dir vorher draußen holst und wo.", 0.95, 0.9, 0.8, true); GameTooltip:Show() end)
+    b:SetScript("OnEnter", function(s) s:SetBackdropColor(0.45, 0.32, 0.08, 0.95); GameTooltip:SetOwner(s, "ANCHOR_BOTTOMRIGHT"); GameTooltip:SetText("Bereit für den Dungeon?", 1, 0.82, 0); GameTooltip:AddLine("Zeigt Schritt für Schritt, welche Aufgaben du dir vorher draußen holst und wo. Die Liste steht danach auch links im Quest-Fenster.", 0.95, 0.9, 0.8, true); GameTooltip:Show() end)
     b:SetScript("OnLeave", function(s) R.faerbe(s); GameTooltip:Hide() end)
     function b.zeige(d, an)
         b.d, b.an = d, an; local gibt = d and #(d.quests or {}) > 0 and true or false; b:SetShown(gibt); b.satz:SetShown(gibt); if not gibt then return end
@@ -7170,6 +7492,7 @@ local function platte(s, y, h, f, rand)   -- Flaeche mit feinem Rand, als Bild h
     s.np = s.np + 1; local p = s.p[s.np]; if not p then p = {}; for i = 1, 5 do p[i] = s.c:CreateTexture(nil, i == 1 and "BACKGROUND" or "BORDER"); p[i]:SetTexture("Interface\\Buttons\\WHITE8X8") end s.p[s.np] = p; p.Hide = function(q) for i = 1, 5 do q[i]:Hide() end end end
     for i, l in ipairs({ { 0, y, s.br, h }, { 0, y, s.br, 1 }, { 0, y + h - 1, s.br, 1 }, { 0, y, 1, h }, { s.br - 1, y, 1, h } }) do local t, c = p[i], i == 1 and f or rand; t:ClearAllPoints(); t:SetPoint("TOPLEFT", l[1], -l[2]); t:SetSize(l[3], l[4]); t:SetVertexColor(c[1], c[2], c[3], c[4] or 1); t:Show() end
 end
+local function platteBei(s, x, y, b, h) local br = s.br; s.br = b; platte(s, y, h, { 0.10, 0.085, 0.06, 1 }, { 0.45, 0.36, 0.2, 1 }); s.br = br; for _, t in ipairs(s.p[s.np]) do local a, _, _, tx, ty = t:GetPoint(1); if a then t:ClearAllPoints(); t:SetPoint("TOPLEFT", (tx or 0) + x, ty or 0) end end end
 local function haken(s, x, y, an, klick)
     s.nh = s.nh + 1; local h = s.h[s.nh]
     if not h then h = CreateFrame("CheckButton", nil, s.c, "UICheckButtonTemplate"); h:SetSize(24, 24); s.h[s.nh] = h; h:SetScript("OnClick", function(z) z:SetChecked(z.an); if z.klick then z.klick() end end); h:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -7231,6 +7554,9 @@ local function rechts(s, a, ein)
     if #a.ab > 0 then s.y = s.y + 4; abschnitt(s, "Was mache ich nach dem Dungeon?")
         for i, h in ipairs(a.ab) do local l = {}; for _, id in ipairs(h.quests) do l[#l + 1] = anf(Q.name(id)) end
             s.y = s.y + text(s, "|cffffd166" .. i .. ".|r Geh zu " .. h.name .. " " .. (h.ort and R.imGebiet(h.k) or "im Dungeon") .. " und gib " .. table.concat(l, " und ") .. " ab.", 13, HELL, 6, s.y, s.br - 12) + 7 end end
+    local J, d = K.jetzt, sichtD; if J and d and #(d.bosses or {}) > 0 then s.y = s.y + 4; abschnitt(s, "Die Bosse der Reihe nach"); local _, kl = nil, select(2, UnitClass("player"))
+        local nr, etwas = 0, false; for _, b in ipairs(d.bosses) do if not b.rare and (not F().BossForMe or F().BossForMe(b)) then nr = nr + 1; local alle, mein = J.hinweise(b.npcID, J.rolle(), kl); local t = "|cffffd166" .. nr .. ".|r " .. J.name(b); local m = mein[1] and "Du: " .. mein[1] or alle[1]; if m then etwas = true; t = t .. "\n|cffb3ab99" .. m .. "|r" end s.y = s.y + text(s, t, 13, HELL, 6, s.y, s.br - 12) + (ein and 7 or 4) end end
+        if etwas then s.y = s.y + text(s, "Hinweise aus Classic, in Forever kann es abweichen.", 12, GRAU, 6, s.y, s.br - 12) + 6 end end
     if not war then s.y = s.y + text(s, "Sobald du Aufgaben hast, steht hier, was du drinnen tust und wo du sie danach abgibst.", 13, GRAU, 6, s.y, s.br - 12) end
 end
 function R.male(v, d)
@@ -7240,6 +7566,12 @@ function R.male(v, d)
     local h = text(s, gross, 17, c, 46, 11, s.br - 250); local vorb = 0; for _, x in ipairs(a.offen) do if x.vorher then vorb = vorb + 1 end end if vorb > 0 then zuSatz = ("\nDas sind noch %d Schritte. %s."):format(#a.offen, vorb == 1 and "Einer davon ist eine Vorbereitung für eine andere Aufgabe" or vorb .. " davon sind Vorbereitungen für andere Aufgaben") .. zuSatz end
     local h2 = text(s, R.stufeSatz(d) .. zuSatz, 13, HELL, 46, 11 + h + 6, s.br - 60); local ph = 11 + h + 6 + h2 + 11; platte(s, 0, ph, { c[1] * 0.13, c[2] * 0.13, c[3] * 0.13, 1 }, { c[1], c[2], c[3], 0.9 })
     v.licht:ClearAllPoints(); v.licht:SetPoint("TOPLEFT", 9, -(ph - 30) / 2); v.licht:SetTexture(LICHT[farbe]); s.sf:SetHeight(ph + 1)
+    do local x, w = 0, math.floor((s.br - 4 * 6) / 5); for i, z in ipairs(R.schritte(d, a)) do local da = z[3] and { 0.4, 0.95, 0.4 } or GOLD   -- fuenf Schritte nebeneinander
+            local hh = text(s, i .. ". " .. z[1], 14, da, x + 10, ph + 14, w - 16); local h3 = text(s, z[2], 13, z[3] and da or HELL, x + 10, ph + 14 + hh + 3, w - 16); s.leisteH = math.max(s.leisteH or 0, hh + h3 + 3); x = x + w + 6 end
+        x = 0; for i = 1, 5 do platteBei(s, x, ph + 7, w, s.leisteH + 14); x = x + w + 6 end ph = ph + 7 + s.leisteH + 14; s.leisteH = nil
+        local h4 = text(s, R.naechstes(d, a), 15, GOLD, 6, ph + 10, s.br - 380); local kx = s.br - 364
+        if K.vorbereitung and #a.offen > 0 then kx = kx + knopf(s, "Alle nacheinander holen", kx, ph + 6, function() K.vorbereitung.start(d) end, "Die Quests stehen dann links im Quest-Fenster, und der Pfeil führt dich von einer zur nächsten. Angenommen wird nichts von selbst.") + 8 end
+        if d.mapX then knopf(s, "Zum Eingang", kx, ph + 6, function() local k = F() and F().MAP_IDS and F().MAP_IDS[d.mapZone or ""]; Q.fuehreOrt({ k = k, x = d.mapX / 100, y = d.mapY / 100, name = "Eingang: " .. (F().DungeonName and F().DungeonName(d.name) or d.name) }, "") end, "Der Pfeil führt dich zum Eingang.") end ph = ph + 10 + math.max(h4, 24) + 4; s.sf:SetHeight(ph + 1) end
     if ein then s.y = ph + 8; s.y = s.y + text(s, "Im Dungeon kannst du Aufgaben erledigen, die du vorher draußen annehmen musst. Sammle sie zuerst ein, dann lohnt sich der Weg.", 14, HELL, 6, s.y, s.br - 12) + 2; ph = s.y; s.sf:SetHeight(ph) end s.y = ph - 10; rest(s)
     for _, w in ipairs({ v.l, v.r }) do w.sf:ClearAllPoints(); w.sf:SetPoint("TOPLEFT", v, "TOPLEFT", w == v.l and 8 or 8 + v.l.br + 32, -(ph + 16)); w.sf:SetHeight(math.max(80, (v:GetHeight() or 460) - ph - 26)); leer(w) end
     links(v.l, a, d, ein, leute); rest(v.l); rechts(v.r, a, ein); rest(v.r)
@@ -7274,6 +7606,297 @@ e:SetScript("OnEvent", function(_, ev, id)
     if ev == "QUEST_ACCEPTED" and MichikusaCharDB and MichikusaCharDB.bereit then MichikusaCharDB.bereit[rein(id) or 0] = nil end   -- ab jetzt weiss es das Spiel
     if wartet or not (R.kopf and R.kopf:IsVisible()) then return end wartet = true; C_Timer.After(0.6, function() wartet = nil; K.sicher(R.neu) end)
 end)
+
+end)(...)
+;(function(...)   -- Kern/Vorbereitung.lua
+-- Michikusa: "Vorbereiten" legt die Questreihe eines Dungeons ins Quest-Fenster (Wunsch vom 31.12.2026): was noch zu holen ist, in der Reihenfolge des Weges, der naechste Schritt vorn.
+-- Was man annimmt, verschwindet von selbst und der Pfeil geht zum naechsten. Danach "Alles bereit! Zum Eingang", nach dem Dungeon "Noch 4 abgeben". Angenommen, abgegeben und geteilt wird nie etwas.
+-- Alle Staende kommen aus kern/Bereit.lua; hier steht nur die Liste. Sie bleibt nach dem Anmelden da, bis alles fertig ist oder man sie schliesst.
+local K = MichikusaKern
+local Q, R = K.quest, K.bereit
+local rein = K.planer.rein
+local V = { ZEIGE = 5 }
+K.vorbereitung = V
+local function qf() return K.an("QuestFenster") and _G.QuestFenster or nil end
+local function ns() return K.an("OneForAll") and K.teil("OneForAll").ns or nil end
+local function db(neu) MichikusaCharDB = MichikusaCharDB or {}; if neu then MichikusaCharDB.vorbereitung = neu end return MichikusaCharDB.vorbereitung end
+local function anf(t) return "„" .. t .. "“" end
+function V.dungeon() local d, F = db(), ns(); if not (d and F) then return end for _, x in ipairs(F.DUNGEONS or {}) do if x.name == d.name then return x end end end
+function V.name(d) local F = ns(); return F and F.DungeonName and F.DungeonName(d.name) or d.name end
+local merk, alt   -- letzter Stand; wird nur nach Ereignissen neu gerechnet
+function V.stand() if not merk or alt then local d = V.dungeon(); if not d then return end merk, alt = K.sicher(R.stand, d), nil end return merk end
+function V.neu() alt = true end
+local function neu() local f = qf(); if f and f.Zeichne then K.sicher(f.Zeichne) end end
+local function unseres() local f = qf(); local z = f and f.Ziel and f.Ziel(); return z ~= nil and z.vorb == true, z end
+local function geh(o, titel) local f = qf(); if not (f and f.SetzeZiel and o and (o.k or 0) ~= 0) then return false end f.SetzeZiel({ k = o.k, x = o.x, y = o.y, name = o.name, titel = titel or "", zusatz = "", vorb = true }); return true end
+function V.zu(s)   -- zu diesem Schritt hinfuehren; nur aus einem Klick oder wenn der vorige gerade erledigt wurde
+    if s.laeuft then local f = qf(); if f and f.QuestWaehlen then f.QuestWaehlen(s.quest) end return true end   -- die Vorquest laeuft schon: ihre Ziele verfolgen
+    if geh(s.ort, Q.name(s.quest)) then return true end K.sag(R.satz(s)); return false
+end
+function V.eingang() local d = V.dungeon(); local F = ns(); local k = d and F.MAP_IDS and F.MAP_IDS[d.mapZone or ""]; if k and d.mapX then return geh({ k = k, x = d.mapX / 100, y = d.mapY / 100, name = "Eingang: " .. V.name(d) }, "") end K.sag("Den Eingang kenne ich hier nicht genau.") return false end
+function V.start(d)
+    if not d then return end db({ name = d.name }); V.neu(); local a = V.stand(); if not a then return end local f = qf(); if not f then K.sag("Die Liste steht im Quest-Fenster. Schalte es im Menü unter Quests ein.") return end
+    V.letzte = a.offen[1] and a.offen[1].quest; local hat = f.Ziel and f.Ziel()
+    if #a.offen > 0 then if not hat or hat.vorb then V.zu(a.offen[1]) end K.sag(("%s: %s zu holen. Die Liste steht jetzt im Quest-Fenster."):format(V.name(d), #a.offen == 1 and "1 Aufgabe ist" or #a.offen .. " Aufgaben sind"))
+    elseif #a.haben > 0 then K.sag(V.name(d) .. ": Du hast schon alles, was es draußen gibt.") else K.sag(V.name(d) .. ": Draußen gibt es für dich gerade nichts zu holen."); db().leer = true end
+    neu()
+end
+function V.schluss() MichikusaCharDB.vorbereitung = nil; merk, V.letzte = nil, nil; local f = qf(); if unseres() and f.ZielLoeschen then f.ZielLoeschen() end neu() end
+local function drin() return IsInInstance ~= nil and rein((IsInInstance())) == true end
+local function fertige(a) local n = 0; for _, id in ipairs(a.haben) do if rein(K.sicher(C_QuestLog.IsComplete, id)) == true then n = n + 1 end end return n end
+function V.phase(a) if #a.offen > 0 then return "holen" end local n = fertige(a); if n > 0 then return "abgeben", n end if #a.haben > 0 or #a.innen > 0 then return "los" end return "fertig" end
+function V.zeilen(g)   -- wie K.mehr.zeilen: { Text, Groesse, Einzug, Luft, klick, tipp }
+    local d = V.dungeon(); if not d or drin() then return end local a = V.stand(); if not a then return end local ph, n = V.phase(a); if ph == "fertig" then return end local t = {}; local zu = db().zu == true
+    local wort = ph == "holen" and ("noch %d von %d holen"):format(#a.offen, a.von) or ph == "abgeben" and ("noch %d abgeben"):format(n) or "alles bereit"
+    t[1] = { "|cffffd100Vorbereitung: " .. V.name(d) .. "|r  |TInterface\\Buttons\\UI-" .. (zu and "Plus" or "Minus") .. "Button-Up:0|t", g, 0, 3, function() db().zu = not zu or nil; neu() end, zu and "Aufklappen" or "Zusammenklappen" }
+    t[2] = { (ph == "los" and "|cff40ff40" or "|cff80c8ff") .. wort .. "|r", g - 1, 0, 2 }; if zu then return t end
+    local ein = qf() and qf().Spalte and qf().Spalte(g) or 22
+    if ph == "holen" then
+        for i, s in ipairs(a.offen) do if i > V.ZEIGE then t[#t + 1] = { "|cff9d9d9dund " .. #a.offen - V.ZEIGE .. " weitere|r", g - 1, ein, 4 }; break end
+            local wer = s.laeuft and "erst fertig machen, du hast sie schon" or s.ort and (s.ort.beute and s.ort.beute ~= s.ort.name and s.ort.beute .. ", " .. s.ort.name or s.ort.name) .. ((s.ort.k or 0) ~= 0 and " " .. R.imGebiet(s.ort.k) or "") or "Ort nicht bekannt"
+            local klick = function() V.zu(s); neu() end; local tipp = function() GameTooltip:AddLine("Klick: hinführen", 1, 0.82, 0); GameTooltip:AddLine(R.satz(s), 1, 1, 1, true); local w = R.warum(s); if w then GameTooltip:AddLine(w, 0.75, 0.72, 0.66, true) end end
+            t[#t + 1] = { (i == 1 and "|cffffd100" or "|cffd8d2c4") .. Q.name(s.quest) .. "|r", g, 0, 5, klick, tipp, i == 1 and "|cffffffff>|r |cffffd1001|r" or "|cffd8d2c4" .. i .. "|r" }; local _, z = unseres(); if i == 1 and not (z and s.ort and z.name == s.ort.name) then t[#t + 1] = { "|cffb0a890" .. wer .. "|r", g - 2, ein, 6, klick, tipp } end   -- steht der Pfeil schon dort, nennt ihn die Zeile oben
+        end
+    elseif ph == "los" then t[#t + 1] = { "|cffffd100Zum Eingang|r", g, 0, 5, function() V.eingang(); neu() end, "Klick: hinführen" }
+    else for i, h in ipairs(a.ab) do local m = 0; for _, id in ipairs(h.quests) do if rein(K.sicher(C_QuestLog.IsComplete, id)) == true then m = m + 1 end end
+        if m > 0 then t[#t + 1] = { "|cffd8d2c4" .. h.name .. (m > 1 and " (" .. m .. " Quests)" or "") .. "|r", g, 0, 5, function() if not geh(h.ort, "Quest abgeben") then K.sag(h.name .. " findest du im Dungeon.") end neu() end, "Klick: hinführen" } end end end
+    local rest = {}; if #a.innen > 0 then rest[1] = #a.innen == 1 and "1 gibt es erst im Dungeon" or #a.innen .. " gibt es erst im Dungeon" end if #a.spaeter > 0 then local ab; for _, s in ipairs(a.spaeter) do if s.ab and (not ab or s.ab < ab) then ab = s.ab end end rest[#rest + 1] = (#a.spaeter == 1 and "1 erst später" or #a.spaeter .. " erst später") .. (ab and " (ab Stufe " .. ab .. ")" or "") end
+    if #rest > 0 then t[#t + 1] = { "|cff9d9d9d" .. table.concat(rest, ", ") .. "|r", g - 2, 0, 4 } end
+    t[#t + 1] = { "|cff9d9d9dListe schließen|r", g - 2, 0, 4, V.schluss, "Die Vorbereitung ausblenden. Unter Dungeons, Vorbereiten holst du sie zurück." }
+    return t
+end
+function V.pruefe()   -- nach Quest-Ereignissen: Geholtes melden, weiter zum naechsten
+    local d = V.dungeon(); if not d then return end local vor = V.letzte; V.neu(); local a = V.stand(); if not a then return end local jetzt = a.offen[1] and a.offen[1].quest
+    if vor and vor ~= jetzt then
+        local noch = false; for _, s in ipairs(a.offen) do noch = noch or s.quest == vor end
+        if not noch then
+            local mein, z = unseres()
+            if jetzt then K.sag("Geholt: " .. anf(Q.name(vor)) .. ". Als Nächstes: " .. anf(Q.name(jetzt)) .. "."); if mein or z == nil then V.zu(a.offen[1]) end
+            else K.sag("Geholt: " .. anf(Q.name(vor)) .. ". Alles bereit für " .. V.name(d) .. "!"); if mein then qf().ZielLoeschen() end end
+        end
+    end
+    V.letzte = jetzt; if V.phase(a) == "fertig" and not db().leer then K.sag(V.name(d) .. ": Alles erledigt."); V.schluss() return end neu()
+end
+local e, wartet = CreateFrame("Frame"), false
+for _, n in ipairs({ "PLAYER_LOGIN", "QUEST_ACCEPTED", "QUEST_TURNED_IN", "QUEST_REMOVED", "QUEST_LOG_UPDATE", "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD" }) do pcall(e.RegisterEvent, e, n) end
+e:SetScript("OnEvent", function(_, ev)
+    if ev == "PLAYER_LOGIN" then local f = qf(); if f then f.VorZeilen = function(...) return K.sicher(V.zeilen, ...) end end end
+    if not db() or wartet then return end wartet = true; C_Timer.After(1, function() wartet = false; K.sicher(V.pruefe) end)
+end)
+
+end)(...)
+;(function(...)   -- Kern/BossDaten.lua
+-- Erzeugt von bosse_bauen.py, nicht von Hand aendern. Boss|Zeichen:Faehigkeit;... Quelle: CMaNGOS classic-db (GPL-3.0), Namen aus dem Spiel.
+MichikusaKern.BOSSDATEN = [[
+639|R:Van Cleefs Verbündete
+642|F1:Erschrecken
+643|E:Entwaffnen
+644|B:Rhahk'Zor-Zerschmettern
+645|H:Cookies Kochkunst
+646|B:Smite-Stampfen;B:Smite-Schmettern
+647|S:Spalten;4:Vergiftete Harpune
+1663|F:Drohruf
+1666|B:Schildschlag
+1716|B1:Rauchbombe
+3654|F1:Erschrecken;K1:Naralex' Alptraum;B1:Donnerkracher
+3669|H:Heilende Berührung;K1:Druidenschlummer
+3670|H:Heilende Berührung;K1:Schlaf;W1:Donnerknall
+3671|H:Heilende Berührung;K1:Schlaf
+3673|H:Heilende Berührung;K1:Schlaf
+3864|B:Teufelstampfen
+3872|S:Spalten
+3914|1:Seelensauger
+3927|R:Kahlen Worg rufen;R:Werwolfschrecken rufen;R:Sabbernden Worg rufen
+3983|1:Schattenwort: Schmerz
+4274|4:Toxinspeichel
+4275|B:Donnerschock
+4278|H:Heiliges Licht;B1:Hammer der Gerechtigkeit
+4420|W1:Donnerknall
+4421|H:Erneuerung
+4422|B:Toben
+4424|H:Kettenheilung;R:Ebergeist beschwören
+4543|1:Flammenschock
+4829|4:Giftwolke
+4831|1:Verlangsamen;1:Frostnova
+4832|K1:Schlaf
+5709|B1:Tiefer Schlummer;B:Kriegsdonner
+5710|H:Welle der Heilung;1:Schattenwort: Schmerz
+5711|1:Schattenwort: Schmerz
+5712|R:Skeletttotem der Atal'ai
+5714|B:Schildschlag
+5715|R:Hukkus Wächter
+5716|S:Spalten
+5717|H:Erneuerung;H:Welle der Heilung;R:Heilungszauberschutz
+5775|1:Greifende Ranken
+6228|R:Brennenden Diener beschwören
+6488|S:Spalten
+6489|4:Giftwolke
+6490|F1:Erschrecken;2:Ruf des Grabes
+7023|R:Obsidiansplitter beschwören
+7206|R:Sandstürme
+7228|B:Kriegsdonner
+7267|R:;S:Spalten
+7271|H:Welle der Heilung;R:Zauberschutz von Zum'rah
+7272|3:Fieberseuche
+7273|B1:Steif frieren
+7275|H:Erneuerung;H:Heilen;F:Psychischer Schrei
+7291|1:Flammenschock
+7354|H:Heilen;1:Schattenwort: Schmerz
+7795|H:Welle der Heilung;R:Zauberschutz von Zum'rah
+7796|3:Fieberseuche
+7797|S:Spalten
+8127|H:Welle der Heilung von Antu'sul;R:Heilungszauberschutz;R:Antu'suls Diener
+8443|B:Peitsche;1:Schattenwort: Schmerz
+8580|B:Bebende Erde
+8929|H:Heilen;H:Erneuerung
+9016|R:Brut von Bael'Gar beschwören
+9018|F:Psychischer Schrei;1:Schattenwort: Schmerz
+9019|B:Hand von Thaurissan
+9024|1:Flammenschock
+9025|B:Bebende Erde;1:Flammenschock
+9027|W:Wirbelwind
+9028|B:Bebende Erde
+9031|K1:Verbannen
+9032|B4:Lähmendes Gift;4:Schwaches Gift;4:Erbarmungsloses Gift
+9041|1:Frostnova;1:Frostblitz
+9056|H:Heiliges Licht
+9236|1:Verhexung
+9237|B:Axt werfen;B:Schnapptritt;S:Spalten
+9499|1:Feuerbrand
+9502|W1:Donnerknall
+9543|B:Solarplexus
+9736|H:Heiltrank trinken;B:Betäubungsbombe
+9938|B:Kriegsdonner
+10082|1:Frostschuss
+10263|W1:Donnerknall
+10264|B:Kriegsdonner
+10268|3:Infizierter Biss
+10339|B1:Eiskälte
+10363|S:Spalten;W1:Donnerknall
+10393|1:Frostschock;1:Frostblitz
+10429|S:Spalten;W:Wirbelwind;W1:Donnerknall
+10430|F:Erschreckendes Gebrüll
+10433|S:Spalten
+10436|1:Stille
+10437|R:Gruftskarabäen;R:Untoten Skarabäus erwecken
+10438|B:Eisgrabmal;1:Frostblitz
+10439|B:Knockout
+10440|R:Totenerweckung;S:Spalten
+10502|F1:Furcht;1:Stille;2:Fluch der Pein
+10503|3:Dunkle Seuche
+10504|1:Feuerbrand
+10505|H:Erneuerung;H:Blitzheilung;H:Heilen;1:Verderbnis;1:Verlangsamen
+10507|S:Spalten
+10516|1:Frostnova
+10558|K1:Verzauberndes Schlaflied
+10584|F:Einschüchterndes Gebrüll
+10596|R:Spitzenspinnling beschwören;B1:Kristallisieren
+10811|B1:Brennende Winde
+10813|B:Psychischer Schrei;B:Tiefer Schlaf
+10899|B:Rückhand
+11032|H:Heiliges Licht;B:Bodenzerkracher
+11143|F1:Furcht;B:Rückhand
+11261|B:Rückhand
+11467|B:Solarplexus
+11486|S:Spalten;W:Wirbelwind
+11487|1:Schattenwort: Schmerz
+11488|1:Erschütternder Schuss
+11489|1:Greifende Ranken
+11490|1:Starke Schmerzen
+11492|H:Wilde Regeneration;E:Entwaffnen;3:Welken
+11496|R:Auge von Immol'thar;3:Infizierter Biss
+11501|B:Kriegsdonner
+11517|S:Spalten
+11518|1:Feuerbrand
+11622|B:Kriegsdonner
+12201|F:Abstoßendes Starren
+12203|B:Steinlinge beschwören
+12225|R:Verderbte Naturgewalten;1:Wucherwurzeln
+12236|B1:Rauchbombe
+12237|B:Kriegsdonner
+12258|S:Spalten
+13280|R:Massiver Geysir;R:Hydroling beschwören;E:Springflut
+13282|R:Noxxions Brut beschwören;4:Toxische Salve
+13601|F:Blitzstrahlbombe
+14321|B:Schildschlag;S:Spalten
+14322|W:Wirbelwind
+14323|B:Knockout;S:Spalten
+14324|H:Welle der Heilung;F:Psychischer Schrei;1:Frostnova
+14325|F:Drohruf;R:Häscher rufen
+14326|B:Schildschlag;S:Spalten
+14327|1:Feuerbrand
+16097|H:Nachwachsen;R:Tier rufen
+]]
+
+end)(...)
+;(function(...)   -- Kern/Jetzt.lua
+-- Michikusa: "Jetzt dran" unter dem Lauf-Fenster (Dungeon-Ratgeber fuer Einsteiger, 31.12.2026): der naechste Boss, worauf man achtet, was die eigene Rolle tut und was hier fuer die eigenen Quests offen ist.
+-- Die Hinweise kommen aus kern/BossDaten.lua (Classic). Steht dort nichts, wird nichts behauptet. Das Feld ist ungesichert, nur Anzeige.
+local K = MichikusaKern
+local Q, B = K.quest, K.questbuch
+local rein = K.planer.rein
+local J = {}
+K.jetzt = J
+local function ns() return K.an("OneForAll") and K.teil("OneForAll").ns or nil end
+function J.an() return not (MichikusaDB and MichikusaDB.ohneJetzt) end
+local D
+function J.daten(npc) if not D then D = {}; for n, t in ("\n" .. (K.BOSSDATEN or "")):gmatch("\n(%d+)|([^\n]*)") do local l = {}; for c, w in t:gmatch("([^:;]+):([^;]*)") do l[#l + 1] = { c, w } end D[tonumber(n)] = l end K.BOSSDATEN = nil end return D[npc] end
+local ART = { ["1"] = "Magie", ["2"] = "Fluch", ["3"] = "Krankheit", ["4"] = "Gift" }
+local KANN = { PRIEST = "13", PALADIN = "134", DRUID = "24", SHAMAN = "34", MAGE = "2" }   -- wer was entfernt; Magier nur Flueche
+local function anf(t) return "„" .. t .. "“" end
+function J.rolle() local r = UnitGroupRolesAssigned and rein(K.sicher(UnitGroupRolesAssigned, "player")); if r == "TANK" then return "tank" elseif r == "HEALER" then return "heiler" elseif r == "DAMAGER" then return "schaden" end
+    local b = K.an("Berater") and K.teil("Berater").ns; local _, z = nil, nil; if b and b.name then _, z = b.name() end return z == "Tank" and "tank" or (z == "Heilung" or z == "Mischung") and "heiler" or "schaden" end
+function J.hinweise(npc, rolle, klasse)   -- { fuer alle, fuer die Rolle }: hoechstens zwei und zwei Saetze, das Wichtigste zuerst
+    local alle, mein = {}, {}; local gift = {}; for _, h in ipairs(J.daten(npc) or {}) do local c, n = h[1]:sub(1, 1), h[2]; local w = n ~= "" and anf(n) or nil
+        if c == "H" and w then if rolle == "schaden" then mein[#mein + 1] = "Unterbrich " .. w .. ", damit heilt er sich." else alle[#alle + 1] = "Heilt sich mit " .. w .. ": unterbrechen." end
+        elseif c == "F" and w then alle[#alle + 1] = w .. " lässt euch davonlaufen. Räumt vorher die Gegner ringsum weg."
+        elseif c == "K" and w then alle[#alle + 1] = w .. " setzt jemanden kurz außer Gefecht."
+        elseif c == "B" and w then if rolle == "heiler" then mein[#mein + 1] = w .. " betäubt. Heile den Tank vorher voll." else alle[#alle + 1] = w .. " betäubt kurz." end
+        elseif c == "R" then if rolle == "tank" then mein[#mein + 1] = "Er ruft Helfer. Zieh sie auf dich." else alle[#alle + 1] = "Ruft Helfer. Wartet, bis der Tank sie hat." end
+        elseif c == "S" and w then if rolle == "tank" then mein[#mein + 1] = "Dreh ihn von der Gruppe weg, " .. w .. " trifft nach vorn." else mein[#mein + 1] = "Stell dich nicht vor ihn, " .. w .. " trifft nach vorn." end
+        elseif c == "W" and w then alle[#alle + 1] = w .. " trifft alle, die nah bei ihm stehen."
+        elseif c == "E" and w and rolle == "tank" then mein[#mein + 1] = w .. " nimmt dir kurz die Waffe." end
+        for a in h[1]:gmatch("%d") do if w and (KANN[klasse or ""] or ""):find(a, 1, true) then gift[#gift + 1] = "Entferne " .. w .. " (" .. ART[a] .. ")." end end end
+    for i, g in ipairs(gift) do if i == 1 then table.insert(mein, 1, g) end end
+    local function kurz(l) local r, da = {}, {}; for _, t in ipairs(l) do local k = t:gsub("„.-“", ""); if #r < 2 and not da[k] then da[k] = true; r[#r + 1] = t end end return r end return kurz(alle), kurz(mein)
+end
+function J.name(b) local F = ns(); return F and F.Name and F.Name(b.name) or b.name end
+function J.naechster(d, c, R)   -- der anvisierte Boss, sonst der naechste lebende der Reihe nach; dazu wie viele noch leben
+    local F = ns(); local offen, erster, ziel = 0, nil, nil; local g = rein(K.sicher(UnitGUID, "target")); local nr = type(g) == "string" and tonumber(g:match("^%a+%-%d+%-%d+%-%d+%-%d+%-(%d+)")) or nil
+    for _, b in ipairs(d.bosses or {}) do if not K.sicher(R.Killed, c, b) then if nr and b.npcID == nr then ziel = b end if not b.rare and not b.optional and (not F.BossForMe or F.BossForMe(b)) then offen = offen + 1; erster = erster or b end end end
+    return ziel or erster, offen, ziel ~= nil
+end
+function J.quests(d)   -- eigene Quests dieses Dungeons, die noch laufen: { Name, Stand } ; zweiter Wert: wie viele sind fertig
+    local r, fertig, da = {}, 0, {}; for _, q in ipairs(d.quests or {}) do local id = tonumber(q.id); if id and not da[id] then da[id] = true; local s = B.stand(id)
+        if s == "abgabe" then fertig = fertig + 1 elseif s == "hat" then local z = K.sicher(C_QuestLog.GetQuestObjectives, id) or {}; local t; for _, o in ipairs(z) do local w = rein(o.text); if rein(o.finished) ~= true and type(w) == "string" and w ~= "" then t = w break end end r[#r + 1] = { Q.name(id), t } end end end return r, fertig
+end
+function J.text(d, c, R)   -- Zeilen { Text, Farbe, gross }; zweiter Wert: alles geschafft
+    local l = {}; local function z(t, f, g) l[#l + 1] = { t, f, g } end local HELL, GOLD, BLAU, GRAU, GRUEN = { 0.96, 0.92, 0.84 }, { 1, 0.82, 0.2 }, { 0.5, 0.78, 1 }, { 0.66, 0.62, 0.55 }, { 0.4, 0.95, 0.4 }
+    local b, offen, ziel = J.naechster(d, c, R); local q, fertig = J.quests(d)
+    if b then z((ziel and "Vor dir: " or "Als Nächstes: ") .. J.name(b), GOLD, true); local zu = MichikusaDB and MichikusaDB.jetztKurz
+        if not zu then local alle, mein = J.hinweise(b.npcID, J.rolle(), select(2, UnitClass("player"))); for _, t in ipairs(alle) do z(t, HELL) end for _, t in ipairs(mein) do z("Du: " .. t, BLAU) end if #alle + #mein > 0 then z("Hinweise aus Classic", GRAU) end end
+    elseif #(d.bosses or {}) > 0 then z("Alle Bosse geschafft!", GRUEN, true) end
+    if not (MichikusaDB and MichikusaDB.jetztKurz) or not b then for i, x in ipairs(q) do if i <= 2 then z("Quest: " .. (x[2] or x[1]), HELL) end end if #q > 2 then z("und " .. #q - 2 .. " weitere Quests", GRAU) end end
+    if fertig > 0 then z(fertig == 1 and "1 Quest ist fertig zum Abgeben." or fertig .. " Quests sind fertig zum Abgeben.", GRUEN) end return l, b == nil and fertig > 0
+end
+local f
+local function baue()
+    f = CreateFrame("Frame", "MichikusaJetzt", UIParent, "BackdropTemplate"); J.f = f; f:SetWidth(236); f:SetFrameStrata("MEDIUM"); f:EnableMouse(true); f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 11, insets = { left = 2, right = 2, top = 2, bottom = 2 } }); f:SetBackdropColor(0.05, 0.045, 0.04, 0.88); f:SetBackdropBorderColor(0.6, 0.48, 0.25, 0.9); f.t = {}
+    f.klein = K.goldknopf(f, "-", 20, 18, function() MichikusaDB.jetztKurz = not MichikusaDB.jetztKurz or nil; J.male() end); f.klein:SetPoint("TOPRIGHT", -5, -5); f.ab = K.goldknopf(f, "Quests abgeben", 212, 22, function() local d = J.d; if d and K.vorbereitung then K.vorbereitung.start(d) end end); f:Hide()
+end
+function J.male()
+    local anker = _G.MichikusaLaufReihe; local z = _G.MichikusaLaufZeile; local an = anker and anker:IsVisible() and anker or z and z:IsVisible() and z or nil; local F = ns(); local R = F and F.RunTracker; local c = R and R.active and R.Current and K.sicher(R.Current)
+    if not (J.an() and an and c and R.active) then if f then f:Hide() end return end if not f then baue() end local d = R.active; J.d = d; local l, ab = J.text(d, c, R); if #l == 0 then f:Hide() return end local y = -8
+    for i, x in ipairs(l) do local t = f.t[i]; if not t then t = K.schrift(f, "GameFontHighlightSmall", { 1, 1, 1 }); t:SetJustifyH("LEFT"); t:SetWordWrap(true); f.t[i] = t end t:SetFontObject(x[3] and "GameFontNormal" or "GameFontHighlightSmall"); t:SetTextColor(x[2][1], x[2][2], x[2][3]); t:SetWidth(i == 1 and 192 or 214); t:SetText(x[1]); t:ClearAllPoints(); t:SetPoint("TOPLEFT", 11, y); t:Show(); y = y - math.ceil(t:GetStringHeight() or 12) - 5 end
+    for i = #l + 1, #f.t do f.t[i]:Hide() end f.klein.t:SetText(MichikusaDB.jetztKurz and "+" or "-"); f.ab:SetShown(ab); if ab then f.ab:ClearAllPoints(); f.ab:SetPoint("TOPLEFT", 11, y); y = y - 28 end
+    f:SetHeight(4 - y); local lauf = _G.OneForAllRunTracker; local r, g = K.platz.rechteck(an), lauf and lauf:IsVisible() and K.platz.rechteck(lauf); if not r then f:Hide() return end g = g or r
+    local s = f:GetEffectiveScale() / UIParent:GetEffectiveScale(); local b, h, W, H = 236 * s, f:GetHeight() * s, UIParent:GetWidth(), UIParent:GetHeight(); local eigene = { [f] = true, [an] = true }; if lauf then eigene[lauf] = true end local fenster, anzeige = K.platz.hindernisse(eigene); fenster[#fenster + 1] = g; fenster[#fenster + 1] = r
+    -- unter dem Lauf-Fenster, sonst links daneben, sonst darueber; ueber Leisten, Chat und Fenstern steht es nie
+    local x, o = K.platz.suche({ { r[1], r[4] - 4, r[4] - 4 - h }, { g[1] - 6 - b, g[3], 4 }, { g[2] + 6, g[3], 4 }, { g[1], g[3] + 4 + h, g[3] + 4 } }, b, h, W, H, (function() for _, z in ipairs(anzeige) do fenster[#fenster + 1] = z end return fenster end)(), {}); if not x then f:Hide() return end
+    if f.x ~= x or f.o ~= o then f.x, f.o = x, o; f:ClearAllPoints(); f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / s, o / s) end f:Show()
+end
+function J.setze(v) MichikusaDB.ohneJetzt = not v or nil; J.male() end
+C_Timer.NewTicker(1, function() local R = ns(); R = R and R.RunTracker; if R and R.active or f and f:IsShown() then K.sicher(J.male) end end)
 
 end)(...)
 ;(function(...)   -- Kern/HoehenDaten.lua
@@ -8666,6 +9289,28 @@ end
 local e = CreateFrame("Frame"); e:RegisterEvent("PLAYER_LOGIN"); e:SetScript("OnEvent", function() if K.an("QuestFenster") and _G.QuestFenster then QuestFenster.HoeheZeile = function(...) return (K.sicher(H.zeile, ...)) end; QuestFenster.HoeheKurz = function(o) return (K.sicher(H.kurz, o)) end end end)
 
 end)(...)
+;(function(...)   -- Kern/FigurDaten.lua
+-- Erzeugt von figuren_bauen.py, nicht von Hand aendern. Figur:Darstellung aus CMaNGOS classic-db (GPL-3.0).
+MichikusaKern.FIGURDATEN = "6:10913;54:1287;61:3341;66:1298;74:1289;78:3275;79:774;80:365;99:3320;100:175;115:379;151:1292;152:3277;167:1844;190:3276;196:3251;197:1859;198:5001;219:17;222:1845;223:10619;225:4331;226:4332;227:4340;228:4334;233:1943;234:1690;235:1691;237:1944;238:1692;239:3265;240:1985;241:3254;244:3330;246:3329;247:221;248:2959;251:3323;252:3331;253:5038;255:3324;258:3328;261:1984;263:4321;264:4322;265:4323;266:1741;267:1720;268:4324;270:1724;272:1715;273:1731;274:5039;276:4326;277:1433;278:3268;279:5082;288:4325;289:4328;294:1689;295:1291;297:1756;302:915;311:4327;313:3348;315:1562;328:1294;331:1484;332:1736;338:5080;340:5728;341:1748;342:1743;343:3377;344:1753;346:3370;349:1826;352:5128;372:8089;375:3344;376:1495;377:1295;379:3367;381:3360;382:3454;383:3273;384:3270;391:5243;392:1279;415:3358;448:384;459:3345;460:1930;461:1469;462:507;464:2150;465:3266;466:1688;467:2311;469:2593;471:2541;472:175;476:163;480:514;482:3246;483:5546;491:3342;503:10626;506:383;507:11179;511:828;514:1288;515:441;519:540;520:652;521:11412;523:3263;534:11181;543:12749;572:1065;573:548;574:963;576:2375;579:550;583:184;584:6041;596:3267;599:2355;616:821;620:304;633:1571;639:2029;656:2363;658:1362;661:4338;663:2027;684:633;703:492;713:1355;714:1363;715:1410;716:1413;717:1658;718:1659;723:11568;728:613;729:471;731:616;733:4393;734:4398;735:527;737:7163;738:4664;739:4392;763:10921;770:4396;771:7848;773:7164;775:4460;777:3366;780:4616;786:1354;789:3369;790:3363;791:3368;793:3356;812:1745;814:4455;818:11546;820:2374;821:2372;823:2072;829:3388;836:3406;837:3401;840:2380;843:3260;844:4416;859:3453;878:2373;880:3322;888:2384;893:4329;894:3332;895:3395;896:3339;900:5009;903:3446;906:3271;908:4488;911:3343;912:3399;913:1300;914:1504;915:3351;916:3407;917:1297;918:1507;925:3346;926:3393;927:1299;928:1499;931:3364;944:10216;945:3391;947:10792;951:3253;952:3317;954:1842;955:3338;956:3353;957:3354;958:3347;959:5012;960:4336;963:3279;980:4562;981:4561;982:4563;983:4564;984:4565;985:4556;986:4552;987:4560;988:4567;989:4559;1037:4912;1068:2740;1070:2151;1071:1671;1072:1673;1073:1672;1074:1675;1075:1676;1076:1401;1077:1399;1078:1402;1089:1628;1090:1629;1091:1625;1092:1630;1093:1685;1103:1290;1104:3397;1105:1572;1106:152;1112:955;1116:726;1118:723;1130:913;1132:11422;1139:1597;1140:11316;1141:5073;1146:4389;1147:4371;1148:4377;1149:4388;1154:1596;1156:1643;1182:2070;1187:1356;1198:5014;1210:1054;1212:5548;1213:3278;1214:1821;1215:3237;1217:3460;1218:3269;1225:706;1226:3429;1228:10215;1229:3431;1231:3558;1232:1622;1234:3436;1237:3418;1238:3420;1239:1699;1240:3425;1241:3422;1242:3461;1243:3412;1244:480;1246:10635;1247:3434;1249:3337;1250:3326;1252:1376;1253:1616;1254:1569;1256:3423;1257:1431;1261:2790;1263:1981;1265:1651;1266:1683;1267:1684;1268:3441;1269:3440;1273:3417;1274:1655;1275:1444;1284:5072;1285:1434;1286:1440;1287:1448;1289:1429;1291:1439;1292:1449;1294:1423;1295:1445;1296:1426;1297:1446;1298:1427;1299:1447;1300:1432;1301:1443;1302:1425;1303:1441;1304:1487;1305:1490;1307:1480;1308:1494;1309:1483;1310:1489;1311:1491;1312:1477;1313:1482;1314:1488;1315:1486;1316:1485;1317:1492;1318:1481;1319:1510;1320:1517;1321:1520;1322:1514;1323:1515;1324:1512;1325:1513;1326:1523;1328:1521;1333:1511;1339:1522;1340:1892;1341:1518;1342:1893;1343:1894;1344:3437;1345:3432;1346:1502;1347:1497;1348:1503;1349:1500;1350:1498;1351:1501;1356:3594;1362:1835;1365:14092;1373:3438;1374:3398;1375:3405;1376:3389;1377:5106;1378:5105;1379:1417;1381:4373;1382:4376;1383:4382;1385:4365;1386:4380;1387:1868;1398:1194;1399:160;1404:4372;1407:4385;1411:5146;1416:4998;1422:4395;1424:774;1425:774;1427:5551;1428:5552;1429:221;1430:1293;1431:5545;1432:5074;1435:1765;1439:1758;1440:5553;1441:3473;1442:4549;1443:4554;1444:5549;1448:3459;1449:4661;1450:3474;1452:3476;1453:1895;1454:5033;1456:3478;1457:3464;1458:1898;1459:3463;1460:3465;1461:3477;1462:3466;1463:3467;1464:3479;1465:1820;1466:10620;1469:1847;1470:1834;1471:3963;1473:1841;1474:1846;1480:3486;1481:4429;1493:12812;1495:2858;1496:2855;1497:3518;1498:4055;1499:3514;1500:3516;1515:1649;1516:839;1518:1565;1519:1648;1520:200;1521:3515;1523:535;1531:985;1533:9534;1552:12342;1560:3517;1564:4461;1568:1582;1569:1584;1570:1583;1571:5130;1572:5037;1573:3007;1632:3335;1645:3336;1646:1357;1650:5032;1651:3272;1652:1666;1661:1593;1667:3531;1668:3259;1669:4423;1670:3262;1671:3382;1672:221;1673:257;1676:4285;1678:3361;1680:3362;1681:1822;1682:1850;1683:1848;1684:1843;1685:1849;1686:1839;1687:1823;1690:3427;1691:3430;1692:3414;1694:3392;1695:13190;1697:3409;1698:3426;1699:3435;1700:3400;1702:3394;1703:10629;1719:1865;1721:1815;1733:4449;1738:2862;1740:3523;1742:2853;1748:5566;1749:8769;1776:11650;1837:10355;1838:10343;1839:10342;1841:10344;1842:10341;1843:10340;1844:10354;1847:519;1848:10356;1850:10612;1851:9013;1854:11395;1855:9477;1872:3415;1885:10346;1901:3053;1910:2597;1911:1994;1919:10977;1920:3589;1931:11428;1936:3535;1937:1661;1938:1278;1939:10851;1942:858;1944:10850;1948:965;1950:3540;1951:3541;1952:3545;1959:1891;1960:5131;1963:1404;1965:1567;1973:370;1974:828;1977:1570;1978:2684;1992:10034;1994:759;2046:3340;2050:4011;2055:1680;2057:1416;2058:1679;2077:4237;2078:1896;2079:1285;2080:2484;2081:1682;2082:2458;2083:2459;2084:4243;2086:3480;2090:4914;2091:4915;2092:3600;2093:1409;2094:1408;2096:1677;2097:1674;2104:5409;2107:1854;2108:4913;2111:1407;2113:1574;2114:3520;2115:1577;2116:1575;2117:1576;2118:1632;2119:1578;2121:1948;2122:1580;2123:1579;2124:1592;2126:1581;2127:1604;2128:1600;2129:1602;2130:1603;2131:1599;2132:1601;2134:1637;2135:1631;2136:1638;2137:1634;2140:3542;2150:10035;2151:1681;2155:2866;2166:2567;2172:38;2175:3030;2184:5774;2186:5773;2191:10819;2192:5772;2198:1525;2211:11424;2212:1013;2214:2863;2215:1645;2216:1660;2226:3832;2227:10731;2228:1769;2229:3685;2230:901;2257:11568;2258:1162;2263:1861;2264:3610;2265:3613;2274:855;2275:11411;2276:3665;2277:3702;2278:10994;2283:1019;2285:5075;2299:1626;2303:10749;2308:1585;2313:3530;2316:3684;2317:1361;2318:3723;2319:3712;2326:3433;2327:1496;2329:1296;2333:3636;2338:2873;2339:2869;2352:3688;2357:3689;2364:3658;2365:3690;2366:3691;2367:3693;2378:3660;2380:3649;2381:3692;2382:3695;2383:3694;2385:1056;2388:3675;2389:2037;2390:3677;2391:3678;2393:3672;2394:3679;2397:3652;2399:3655;2401:3659;2404:3631;2407:2300;2408:1244;2409:5129;2410:3682;2418:1646;2419:1647;2425:11658;2427:3625;2428:3626;2429:3674;2430:1664;2432:4349;2434:3627;2437:3681;2438:1662;2439:5567;2447:6371;2450:3645;2452:1078;2453:11566;2455:1450;2456:1436;2457:1437;2458:2645;2459:2641;2460:3037;2461:3038;2464:1735;2465:4366;2476:831;2480:7031;2481:7130;2482:4490;2483:4394;2485:1470;2486:7162;2487:1667;2488:1282;2489:10548;2490:7165;2491:4717;2492:2810;2493:1403;2494:1928;2495:7166;2496:7167;2497:4569;2498:7168;2500:797;2501:1925;2502:1929;2504:1573;2519:4475;2522:613;2530:4663;2541:4910;2542:1546;2543:1595;2545:4641;2546:797;2553:3993;2558:4001;2567:6170;2569:1051;2573:371;2574:511;2594:7212;2598:4027;2600:4026;2601:11551;2602:11572;2603:610;2604:536;2605:4003;2606:4033;2609:10911;2610:11358;2614:1545;2616:1926;2622:4489;2625:7160;2626:4491;2627:7176;2634:2178;2652:6485;2654:6487;2658:935;2663:7190;2664:4482;2668:4273;2669:4274;2670:7177;2672:4397;2679:1620;2682:3482;2683:4953;2684:3733;2685:7179;2687:4493;2688:6545;2695:1670;2696:1668;2697:3357;2698:3680;2699:7170;2700:4147;2703:4013;2704:12989;2705:1663;2706:4047;2707:7536;2708:2968;2711:3666;2712:1853;2713:1716;2715:10714;2744:4937;2745:5488;2749:13869;2751:5747;2752:8550;2753:9372;2754:10040;2756:3428;2762:5490;2766:610;2767:7032;2768:4049;2769:1280;2770:3671;2771:4045;2772:4046;2774:4051;2775:11253;2779:6763;2782:2434;2784:3597;2785:4903;2786:3599;2787:4463;2788:4043;2789:4042;2790:5410;2792:4048;2798:2131;2803:2241;2805:1506;2806:2128;2808:3966;2810:3967;2812:3964;2814:3962;2816:3965;2817:7033;2819:3951;2820:3952;2821:3953;2832:7180;2834:7172;2835:4044;2836:7161;2837:7174;2838:7181;2839:4478;2840:7183;2842:7184;2843:4481;2844:4477;2845:4476;2846:7186;2847:4479;2848:7178;2849:7187;2850:6082;2851:3972;2855:4384;2856:4364;2857:4386;2858:12938;2859:12945;2860:1568;2861:4148;2879:5043;2888:9752;2908:4902;2909:4899;2910:4900;2911:1650;2912:1665;2913:1286;2916:3595;2917:1277;2918:3598;2920:4895;2921:4896;2930:2865;2931:1210;2932:4938;2934:5751;2941:5091;2944:10170;2947:3821;2948:3826;2956:1220;2980:3808;2981:3809;2982:3813;2984:3815;2985:3822;2986:10969;2987:4516;2988:1624;2989:3785;2990:3787;2991:3841;2993:3792;2994:3824;2995:2098;2996:2104;2997:2110;2998:2090;2999:2100;3000:7218;3001:2083;3002:2092;3003:2109;3004:2126;3005:2093;3007:2127;3008:2094;3009:2108;3010:2116;3011:2101;3012:2118;3013:2091;3014:2119;3015:2114;3016:2099;3017:2117;3018:2086;3019:2084;3020:2085;3021:2089;3022:2124;3023:2125;3024:2097;3025:2111;3026:2107;3027:2095;3028:2088;3029:2120;3030:2123;3031:2102;3032:2082;3033:2106;3034:2121;3036:2115;3038:2112;3039:2087;3040:2105;3041:2103;3042:2096;3043:2113;3044:2139;3045:2138;3046:2137;3047:2134;3048:6058;3049:2135;3050:4517;3051:7134;3052:3823;3053:7219;3054:3814;3055:1678;3056:720;3057:4307;3059:3793;3060:3819;3061:3810;3062:10180;3063:3794;3064:3820;3065:3811;3066:3816;3067:3795;3068:1961;3069:3796;3072:3797;3073:3799;3074:3798;3075:3801;3076:3800;3077:3802;3078:3803;3079:10182;3080:3804;3081:3806;3085:3375;3086:3378;3087:3379;3088:3380;3089:3373;3090:3381;3091:3376;3092:2133;3093:2129;3095:2132;3096:5015;3097:5013;3118:6815;3133:4286;3134:7131;3135:4337;3136:4330;3137:4333;3138:4339;3139:3736;3140:4070;3142:1877;3143:1653;3144:1619;3145:1875;3147:1275;3153:1880;3154:1882;3155:1886;3156:1884;3157:1878;3158:1879;3159:1883;3160:1881;3161:1885;3162:3408;3163:3738;3164:3737;3165:3739;3166:3740;3167:3742;3168:3741;3169:3743;3170:3749;3171:3744;3172:3745;3173:3746;3174:3747;3175:3748;3177:3411;3178:3468;3179:3470;3180:3471;3181:3469;3184:4071;3185:4085;3186:4089;3187:4087;3188:4072;3189:4073;3190:4075;3191:3751;3193:3750;3194:4074;3197:4192;3198:4190;3204:240;3208:3752;3209:3770;3216:3754;3222:4265;3230:1872;3233:3817;3253:11096;3254:1744;3256:4442;3257:2571;3270:6095;3283:7234;3286:7238;3287:2025;3290:1832;3291:1837;3292:3851;3293:7129;3294:1654;3295:360;3298:1442;3304:4086;3305:1874;3306:12729;3309:1310;3310:1311;3312:1312;3313:1313;3314:1314;3315:1315;3316:1316;3317:1317;3318:1318;3319:1319;3320:1320;3321:1321;3322:1322;3323:1323;3324:1324;3325:1325;3326:1326;3327:1327;3328:1328;3329:1329;3330:1330;3331:1331;3332:1332;3333:1333;3334:1334;3335:1335;3336:3884;3337:3852;3338:3850;3339:4245;3341:3844;3342:1358;3343:1359;3344:1360;3345:1366;3346:1367;3347:1368;3348:1369;3349:1370;3350:1371;3351:1372;3352:1373;3353:1374;3354:1375;3355:1377;3356:1378;3357:1379;3358:1380;3359:1381;3360:1382;3361:1383;3362:1384;3363:1385;3364:1386;3365:1387;3366:1388;3367:1389;3368:1390;3369:1391;3370:1392;3373:1395;3387:3845;3388:3848;3389:3847;3390:1965;3391:7052;3398:1397;3399:2734;3400:2735;3401:4360;3402:4361;3403:4231;3404:4358;3405:4362;3406:4239;3407:4241;3408:4242;3409:4363;3410:4359;3411:4357;3412:7135;3413:7136;3418:3818;3419:1814;3421:1406;3426:2187;3428:4092;3429:3856;3430:1346;3432:3855;3433:3858;3435:6104;3439:11912;3441:4520;3442:7054;3443:3857;3446:7034;3448:3914;3449:3849;3453:7053;3464:3846;3465:4244;3466:6086;3470:5047;3472:2699;3473:10934;3474:1241;3475:1934;3477:3866;3478:3865;3479:3869;3480:3867;3481:3868;3482:4095;3483:3872;3484:4094;3485:3873;3486:3875;3487:4097;3488:1866;3489:3877;3490:4096;3491:7093;3492:7094;3493:7095;3494:7073;3495:7096;3496:7058;3497:7097;3498:7098;3499:7099;3500:3898;3503:1307;3514:1527;3515:1528;3516:1542;3517:5071;3518:1541;3519:1543;3520:1544;3521:3887;3522:1633;3523:1606;3528:3349;3530:3352;3532:3365;3534:3552;3535:1549;3536:3643;3537:7133;3539:3673;3540:3697;3541:3696;3542:3699;3543:3698;3544:3676;3545:7915;3546:3701;3547:1635;3548:1639;3549:1607;3550:1636;3551:3543;3552:3544;3553:3536;3554:3547;3555:3537;3556:3548;3557:3549;3561:2233;3562:2203;3567:2686;3568:599;3572:7074;3577:3538;3578:3539;3581:2850;3583:4414;3584:2723;3585:876;3587:1730;3588:1729;3589:1728;3590:1727;3591:1726;3592:1722;3593:1721;3594:1725;3595:1733;3596:1723;3597:1732;3598:1707;3599:1704;3600:1708;3601:1703;3602:1706;3603:1702;3604:1709;3605:1719;3606:1717;3607:1718;3608:1700;3609:1712;3610:1705;3611:1701;3612:1714;3613:1710;3614:1711;3615:1652;3616:1455;3619:4472;3620:4296;3621:4293;3622:4295;3624:4292;3639:1750;3644:1757;3649:1770;3650:1771;3652:1092;3654:4088;3657:2529;3658:7057;3661:2530;3663:2531;3665:7051;3666:4474;3672:4212;3682:3878;3683:7100;3684:7101;3685:4300;3688:4299;3689:4301;3690:4298;3691:1980;3692:1899;3693:1956;3694:1982;3698:4304;3700:4484;3701:4485;3702:4487;3703:3895;3704:3896;3705:3843;3706:1897;3707:4068;3708:13970;3735:4156;3736:4155;3740:652;3742:4920;3773:1912;3779:1916;3792:522;3818:1992;3819:1103;3821:1104;3834:2077;3836:1927;3838:1931;3841:1932;3845:4126;3846:4173;3847:4180;3848:4170;3880:1957;3881:3755;3882:3753;3883:3812;3884:3807;3885:2867;3891:1983;3894:4169;3897:1010;3901:2721;3916:2721;3917:525;3919:9593;3920:12064;3933:4082;3934:3881;3935:3236;3936:2035;3937:3234;3945:11353;3948:2036;3951:2065;3952:2054;3953:2064;3954:2055;3955:2068;3956:4183;3958:2062;3959:2063;3960:2067;3961:2058;3962:2060;3963:2066;3964:4181;3965:4182;3967:2053;3969:2059;3970:2057;3978:4518;3979:2049;3980:2048;3981:2046;3982:2050;3994:150;3995:4104;3996:4172;4015:4585;4030:9591;4043:4612;4046:4510;4047:4514;4048:4201;4049:3897;4054:2723;4066:8471;4077:2180;4078:2181;4079:2182;4080:2183;4081:2184;4082:3890;4083:3892;4084:4106;4085:7158;4086:7159;4087:2196;4088:2197;4089:2198;4090:2200;4091:2201;4092:2202;4130:11144;4131:11143;4132:11099;4138:2205;4146:2206;4155:2210;4156:2211;4159:2213;4160:10624;4161:2216;4163:2231;4164:2199;4165:7669;4167:2208;4168:2214;4169:2217;4170:2218;4171:2219;4172:2220;4173:2222;4175:2224;4177:2226;4180:2229;4181:2230;4182:4404;4183:4408;4184:11907;4185:4402;4186:4406;4187:4407;4188:13189;4189:4401;4190:4399;4191:4403;4192:4405;4193:4400;4194:4409;4195:4410;4197:4105;4198:2240;4200:9549;4201:7156;4203:2221;4204:2253;4205:2251;4208:2259;4209:2256;4210:2242;4211:2248;4212:2270;4213:2266;4214:2252;4215:2243;4216:2245;4217:2261;4218:2250;4219:2255;4220:2247;4221:2267;4222:2276;4223:2254;4225:2265;4226:2272;4228:2274;4229:2264;4230:2277;4231:2258;4232:2257;4233:2263;4234:2249;4235:2271;4236:2246;4240:2244;4241:2262;4254:3092;4256:3093;4257:2286;4258:3097;4259:3098;4264:336;4265:4236;4266:4235;4267:2313;4276:7157;4305:4417;4307:4415;4312:2411;4314:4311;4317:2412;4319:2415;4320:2416;4321:2417;4339:6374;4363:5286;4380:2537;4405:1817;4407:2427;4421:4642;4425:4735;4444:2689;4451:4568;4452:5426;4453:5428;4454:5427;4455:796;4456:4691;4483:4207;4484:2594;4485:5535;4486:4012;4488:10197;4489:3907;4495:5438;4496:7191;4498:4171;4500:11571;4501:11539;4502:3193;4503:655;4508:7155;4510:2596;4521:9055;4544:4204;4549:2655;4550:3942;4551:2638;4552:2662;4553:2647;4554:2674;4555:2660;4556:2629;4557:2636;4558:2666;4559:2653;4560:2654;4561:2622;4562:2652;4563:2675;4564:2637;4565:2646;4566:10733;4567:2644;4568:2657;4569:2619;4570:2673;4571:2640;4573:2612;4574:2667;4575:2663;4576:2634;4577:2671;4578:2664;4580:2668;4581:2648;4582:2659;4583:2639;4584:2631;4585:2625;4586:2630;4587:2661;4588:2613;4589:2635;4590:2633;4591:2670;4592:2642;4593:2620;4594:2658;4595:2614;4596:2632;4597:2649;4598:2617;4599:2672;4600:2628;4601:2627;4602:2616;4603:2643;4604:2656;4605:2615;4606:10723;4607:2626;4608:2618;4609:2624;4610:2676;4611:2623;4612:1201;4613:2621;4614:2669;4615:2665;4616:12955;4617:2651;4618:4898;4629:2704;4630:7199;4631:7106;4655:9435;4660:2710;4667:4705;4706:7206;4708:7182;4709:7211;4716:11267;4719:6749;4720:5443;4721:2738;4722:2739;4723:7207;4730:2788;4731:2789;4732:3274;4752:4464;4753:5070;4772:3410;4773:3945;4775:2811;4782:7009;4783:5226;4784:5084;4786:5225;4787:4946;4791:4685;4792:4686;4794:4826;4802:4983;4841:2850;4851:721;4852:160;4875:4202;4876:4306;4877:4529;4878:4308;4879:10704;4880:4684;4883:10704;4884:10704;4885:4825;4886:11038;4888:4859;4889:4828;4890:4833;4891:4853;4892:4827;4893:4858;4894:4831;4896:4854;4897:4855;4898:4830;4899:4857;4900:4832;4921:2910;4926:2972;4941:2950;4943:2951;4944:2952;4947:4839;4948:2953;4949:4527;4954:3957;4959:4469;4960:2961;4961:3238;4962:2963;4963:2964;4964:2965;4966:2967;4967:2969;4968:2970;4974:2974;4981:5547;4982:262;4983:10704;4984:5078;5047:3001;5049:2999;5052:2998;5054:3002;5081:3010;5082:3011;5083:3014;5087:655;5089:3017;5099:3039;5100:3040;5101:3041;5102:3042;5103:3043;5106:3044;5107:3045;5108:3049;5109:3050;5110:3046;5111:3047;5112:3051;5113:3054;5114:3055;5115:3056;5116:3072;5117:3073;5119:3075;5120:3057;5121:3076;5122:3077;5123:5408;5124:3078;5125:3079;5126:3080;5127:3104;5128:3105;5129:3106;5130:3081;5132:3107;5133:3082;5137:3063;5138:3064;5139:3084;5140:3065;5141:3086;5142:3066;5143:3085;5144:3108;5145:10214;5146:3109;5147:3089;5148:3088;5149:3087;5150:3068;5151:3119;5152:3110;5153:3091;5154:3069;5155:3070;5156:3071;5157:3111;5158:3120;5159:3094;5160:3095;5161:3096;5162:3121;5163:3112;5164:3099;5165:3101;5166:3100;5167:3113;5169:3114;5170:3103;5171:3115;5172:3116;5173:3122;5174:3117;5175:3118;5177:3124;5178:3125;5188:3128;5189:3129;5190:3130;5191:3131;5193:3133;5204:4056;5239:11556;5297:3209;5299:3208;5343:11262;5345:1817;5346:7336;5347:10889;5349:7569;5350:11142;5352:706;5353:4494;5354:2168;5356:780;5363:10873;5364:10874;5384:5079;5385:6778;5386:5081;5387:3596;5391:4553;5392:3396;5393:6776;5394:4897;5395:4694;5396:4693;5397:4875;5398:1258;5411:7217;5412:4695;5413:4997;5414:4341;5416:4557;5418:4342;5419:141;5421:12339;5422:2414;5423:10987;5425:1535;5464:3249;5476:3252;5477:10920;5479:3280;5480:3287;5482:3281;5483:3288;5484:3282;5489:3283;5491:3284;5492:3289;5493:3285;5494:3290;5495:3291;5496:3286;5497:3292;5498:3293;5499:3295;5500:3298;5501:3299;5502:3296;5503:3297;5504:3300;5505:3301;5506:3302;5508:3304;5509:3305;5510:3306;5511:3307;5512:3311;5513:3308;5514:3313;5515:3312;5516:3309;5517:3310;5518:3314;5519:3315;5520:3316;5543:3371;5564:3449;5565:3448;5566:3445;5567:3444;5569:3457;5570:3458;5591:3508;5592:3511;5593:3519;5594:7215;5598:6590;5611:3606;5620:3638;5634:3874;5635:7005;5636:7007;5637:3756;5638:3757;5639:3758;5640:3759;5641:3760;5642:3789;5644:3791;5648:6419;5649:6423;5651:6228;5667:3944;5675:3948;5683:3989;5688:8190;5690:4007;5693:4020;5694:5076;5695:4039;5709:7806;5724:4107;5748:7689;5749:4175;5750:4176;5752:4692;5753:4149;5754:4150;5757:4177;5758:4178;5759:4179;5765:4209;5767:4289;5768:4290;5769:4519;5770:4513;5783:4291;5784:4288;5785:2163;5786:275;5787:6692;5797:4345;5798:4346;5799:4348;5800:4347;5807:1973;5808:9444;5809:4592;5810:4391;5811:4350;5812:4351;5814:4353;5815:4354;5816:4355;5817:4356;5819:4378;5820:4379;5821:4381;5822:4594;5823:2491;5824:1346;5826:6113;5827:1308;5828:4424;5829:2713;5830:10876;5831:6084;5832:6085;5833:10933;5834:2702;5835:4593;5836:7049;5837:4874;5838:9448;5840:7796;5841:9533;5842:1337;5847:4595;5848:4597;5849:4596;5851:4598;5857:4457;5858:7510;5859:6114;5863:6116;5864:6117;5865:1043;5870:4727;5871:4525;5875:4492;5878:4521;5880:10171;5882:4524;5883:4522;5884:4526;5885:4523;5886:4528;5887:4532;5888:4533;5891:12110;5892:4534;5895:525;5899:4536;5900:4537;5901:4538;5905:4541;5906:4542;5907:4543;5908:4544;5909:4545;5910:4546;5911:4547;5915:4599;5916:11356;5928:11012;5930:10875;5931:4600;5932:487;5933:9418;5934:11011;5935:2076;5937:10988;5938:4604;5939:4605;5940:4608;5941:4609;5942:4610;5943:4611;5944:4614;5955:2902;5957:4665;5958:12849;5975:11542;5976:11584;5994:4690;6014:10473;6015:1244;6018:4711;6019:7127;6026:4725;6027:4728;6028:4726;6030:4949;6031:4950;6034:5186;6069:9436;6070:9438;6089:4996;6090:5000;6091:4861;6093:4947;6094:4862;6114:4995;6118:10771;6120:4865;6121:4866;6122:4867;6123:4956;6124:4957;6134:170;6142:5083;6146:1918;6148:12813;6166:4944;6169:4999;6171:4885;6172:4886;6173:4887;6174:4888;6175:4889;6176:4954;6177:4890;6178:4891;6179:4892;6181:4893;6182:4894;6208:4905;6210:726;6212:3456;6236:4955;6241:4911;6244:4928;6247:4931;6251:4940;6252:4941;6254:4943;6266:4948;6271:4959;6272:5429;6286:4989;6287:4990;6288:4991;6289:4993;6290:4992;6291:4986;6292:4985;6293:4987;6294:4988;6295:4994;6297:5019;6298:5020;6299:5021;6300:5022;6301:5023;6306:5365;6328:5042;6367:5086;6373:5087;6374:5092;6376:5093;6382:5085;6387:5108;6389:5345;6394:5373;6408:5370;6410:5372;6411:5235;6446:5190;6466:5205;6467:5206;6494:5236;6495:7195;6496:5451;6497:5237;6499:5238;6508:5291;6509:11634;6511:11633;6516:5244;6522:5346;6546:5375;6548:5374;6556:11140;6557:4754;6567:5368;6568:7216;6569:5377;6574:5367;6576:5366;6577:5376;6579:5378;6581:11319;6582:11084;6583:10932;6584:5305;6585:8129;6626:5369;6646:10042;6647:2240;6648:3212;6649:11261;6650:11257;6651:1012;6652:2687;6667:5485;6706:11479;6707:5528;6726:5406;6727:5407;6730:5425;6731:10980;6733:721;6734:5434;6735:5439;6736:5440;6737:5441;6738:5442;6739:7633;6740:5444;6741:5449;6746:5487;6747:5486;6749:9257;6766:6573;6768:6572;6774:5526;6775:5506;6777:7004;6779:5529;6780:5748;6782:9211;6784:5509;6786:5729;6790:8191;6791:7153;6806:5525;6807:7105;6826:5647;6868:5646;6886:5648;6906:5710;6912:5711;6928:5705;6929:5706;6930:5707;6946:7613;6966:5752;6986:5769;6987:5770;7007:5767;7009:5768;7010:6839;7015:1305;7016:4982;7017:4762;7024:5783;7057:7220;7086:11137;7087:5845;7088:5846;7089:5847;7104:9013;7114:6397;7137:7029;7138:2078;7139:6351;7156:6825;7158:6746;7161:7154;7166:1097;7207:6446;7230:6005;7231:6006;7232:6007;7233:5986;7234:1996;7292:6588;7311:6060;7312:6072;7313:6348;7315:6071;7316:6349;7317:6230;7363:11653;7406:6710;7407:7169;7408:7171;7430:9958;7431:9953;7432:11445;7434:9954;7439:6830;7445:8837;7452:12237;7454:12236;7456:10833;7461:10924;7463:9018;7485:6308;7505:6630;7506:6631;7564:7185;7572:6775;7583:7175;7623:6571;7643:6570;7683:6837;7714:6550;7724:7173;7729:6878;7731:6551;7733:7346;7736:6553;7737:6554;7740:6840;7744:6568;7750:6777;7763:6881;7764:6989;7765:1918;7766:6632;7771:7188;7772:6991;7773:6992;7774:6985;7775:6995;7776:6996;7777:6993;7780:6485;7783:6879;7784:6909;7790:6873;7792:6843;7793:6854;7794:6853;7798:6844;7799:6882;7801:6994;7802:6846;7803:2414;7804:6868;7806:6909;7807:6909;7823:6880;7824:6883;7825:7002;7826:7010;7846:6378;7850:7132;7852:6892;7853:7036;7854:6893;7866:6917;7867:6916;7868:7030;7869:6918;7870:6919;7871:7042;7875:6983;7876:11379;7877:6988;7878:6986;7879:6984;7880:6990;7881:7027;7882:11387;7884:7001;7895:7043;7900:6987;7907:7025;7916:7026;7917:7008;7918:6589;7937:7006;7940:7016;7941:7022;7942:7024;7943:7019;7944:7028;7945:7023;7946:7021;7947:7017;7948:7018;7949:7020;7950:7041;7952:7037;7953:7040;7954:7038;7955:7039;7956:7044;7957:7045;7976:7120;7978:7119;7995:7121;7999:7274;8018:7250;8019:7249;8020:7248;8021:7272;8022:7273;8026:7275;8115:7328;8119:7332;8123:7337;8124:7335;8125:7338;8126:7340;8128:7341;8129:7343;8131:7342;8136:11257;8137:7354;8139:7355;8140:7356;8141:11037;8142:7357;8143:7358;8144:7360;8145:7359;8146:7361;8150:7371;8152:7372;8157:7379;8158:7380;8159:7381;8160:7382;8161:7383;8176:7384;8177:7389;8178:7390;8199:9023;8200:9024;8201:11570;8202:11532;8203:7509;8204:11106;8205:11092;8207:7349;8208:1534;8210:5927;8211:11414;8212:1306;8213:7840;8214:4731;8215:12816;8216:6512;8217:6512;8218:6479;8219:6479;8256:7769;8277:4458;8278:5781;8279:10800;8280:2346;8281:1204;8282:7835;8283:7819;8284:7760;8296:11562;8297:11564;8298:10920;8299:388;8300:10904;8301:10983;8302:2174;8303:8870;8304:7844;8305:7529;8306:7530;8307:7531;8308:7538;8356:7621;8357:7620;8358:7622;8359:7623;8360:7624;8361:7625;8362:7626;8363:7628;8364:7627;8379:7591;8380:7592;8385:7615;8390:7597;8392:7598;8393:7599;8395:7604;8396:7602;8398:10689;8399:7614;8401:7629;8403:7632;8404:7631;8405:1012;8408:11271;8416:7852;8417:7758;8418:7870;8420:7670;8436:7749;8439:7834;8443:8053;8479:7820;8496:7909;8504:7814;8507:7805;8508:7808;8509:7842;8516:7851;8517:7598;8529:7847;8538:4629;8576:7871;8578:7872;8579:7902;8582:7889;8583:7895;8584:7901;8587:7876;8588:9757;8602:7897;8609:7905;8610:7904;8659:7921;8660:10807;8661:7993;8665:7934;8666:7935;8669:7997;8670:7991;8671:7990;8672:7995;8673:8001;8674:7999;8678:7969;8679:7952;8681:7951;8716:10543;8719:7992;8720:7989;8721:7994;8722:7998;8723:7996;8724:8000;8736:8010;8737:8012;8738:8009;8878:8169;8879:8171;8888:8698;8889:8754;8890:8758;8929:8705;8931:8185;8934:8186;8962:257;8965:221;8976:6369;8978:11511;8979:11510;8981:10802;8997:8229;9020:8703;9021:8708;9023:8707;9046:8900;9047:8354;9076:8355;9077:8331;9078:8330;9079:8332;9080:8333;9081:8334;9082:8335;9084:8350;9087:8356;9099:8353;9116:9136;9117:8478;9118:8413;9119:8430;9136:8429;9162:8510;9177:8872;9179:13050;9196:11565;9238:8449;9262:9648;9270:8474;9271:8476;9272:8477;9273:8479;9274:9342;9296:8489;9298:8949;9299:8717;9316:8630;9317:8631;9336:8569;9356:8633;9453:5564;9459:2552;9465:10738;9500:2834;9501:8634;9503:8654;9516:8611;9520:8697;9528:8657;9529:8660;9536:8656;9540:8659;9544:8665;9548:8666;9549:8668;9550:8669;9551:8670;9552:8671;9553:8672;9555:8677;9560:8685;9561:8693;9562:8694;9563:8696;9565:8695;9568:8711;9584:8809;9598:11362;9602:11564;9604:11562;9616:8829;9618:8831;9619:8832;9620:8890;9622:8844;9623:8841;9636:10692;9660:8929;9696:9562;9706:11388;9796:9151;9836:9149;9856:9133;9857:9132;9858:10754;9859:9131;9976:9250;9977:9249;9978:9252;9979:9251;9981:9254;9982:9255;9983:9256;9984:9258;9985:9259;9986:9260;9987:9262;9988:9261;9989:9263;9996:9343;9997:11389;9998:9341;9999:9340;10045:9265;10046:9264;10047:9266;10048:9267;10049:9268;10050:9269;10051:9270;10052:9271;10053:9273;10054:9272;10055:9274;10056:9275;10057:9279;10058:9281;10059:9282;10060:9284;10061:9283;10062:9285;10063:9286;10077:9562;10078:1018;10079:9898;10085:9294;10086:9337;10088:9336;10089:9339;10090:9338;10118:9344;10119:12232;10136:9353;10176:9470;10181:11657;10182:11660;10184:8570;10196:9489;10197:3208;10198:10317;10199:9491;10200:10054;10201:10925;10202:6373;10216:9550;10219:9551;10257:9553;10260:9561;10266:9739;10267:9791;10276:9741;10277:9740;10278:9742;10293:9822;10299:9642;10300:9775;10301:9773;10302:9777;10303:9776;10304:9754;10305:9780;10306:9779;10307:9774;10321:6374;10356:7892;10357:9750;10358:5430;10359:418;10361:9761;10364:9763;10369:9768;10377:9901;10378:9771;10379:9770;10380:9772;10427:9900;10428:9902;10429:9778;10431:9792;10460:10195;10468:10655;10488:12074;10503:11073;10537:9899;10539:10132;10559:4979;10583:1233;10616:10995;10617:9532;10618:10190;10620:7990;10637:9969;10638:10057;10639:6800;10640:5773;10641:8389;10642:5561;10643:11293;10644:165;10645:10093;10646:10092;10647:11331;10648:2879;10665:9999;10666:10006;10667:10008;10678:10007;10684:11423;10737:10113;10738:9491;10739:10069;10740:6293;10741:10114;10776:10089;10778:10129;10781:10130;10782:10131;10799:763;10801:10487;10806:10618;10812:10545;10817:10374;10821:10709;10822:10452;10823:10443;10824:10375;10825:7856;10826:7847;10827:10432;10828:10431;10837:10150;10838:10151;10839:10210;10840:10211;10856:10212;10857:10213;10877:10184;10878:10185;10879:10187;10880:10186;10881:10188;10882:10183;10897:10196;10916:6829;10917:10217;10918:11513;10920:10649;10921:10254;10922:10253;10924:10646;10926:10445;10927:10232;10929:10199;10930:10245;10939:11892;10941:10981;10976:11394;10978:10651;10993:10454;11016:10407;11017:10472;11019:10412;11020:10425;11022:10456;11023:10457;11025:10570;11026:10569;11028:10571;11029:10722;11031:10572;11033:10471;11034:10469;11035:10465;11036:10474;11037:10575;11038:10560;11039:10468;11041:10573;11042:10574;11044:10576;11046:10578;11047:10577;11048:10580;11049:10581;11050:10582;11051:10586;11052:10587;11053:10549;11055:10550;11056:10551;11057:10552;11063:10476;11065:10588;11066:10589;11067:10590;11068:10591;11069:10477;11070:10592;11071:10614;11072:10610;11074:10611;11079:10645;11081:10616;11082:10547;11083:10615;11084:10617;11096:10625;11097:10622;11098:10623;11103:10565;11104:10567;11105:10566;11106:10564;11116:10653;11117:10652;11118:10654;11119:10656;11137:10636;11138:10657;11139:10658;11140:10644;11146:10694;11176:10695;11177:10696;11178:10697;11182:10739;11183:10740;11184:10741;11185:10742;11186:10744;11187:10743;11188:10745;11189:10746;11191:10725;11192:10726;11193:10724;11216:10895;11218:10858;11219:10878;11259:11469;11261:10901;11278:11027;11286:10931;11287:11028;11317:11468;11338:11229;11339:11225;11357:15275;11370:963;11378:12089;11382:11288;11383:11295;11397:11044;11401:11048;11406:11053;11407:11054;11438:11461;11447:14382;11458:2078;11497:12683;11498:10169;11536:11352;11548:11359;11554:5851;11555:1012;11556:6829;11557:11363;11558:1997;11559:9531;11583:11380;11596:11470;11610:11458;11615:12469;11616:14953;11624:11792;11625:11629;11626:11630;11629:11512;11688:11640;11701:11667;11703:11666;11705:11669;11706:11671;11707:11672;11711:11663;11715:11683;11718:11673;11736:15384;11740:15386;11741:14524;11751:11674;11752:11693;11754:11676;11755:11679;11756:11689;11757:11690;11758:11691;11795:11770;11798:11773;11799:11766;11800:11767;11801:11768;11802:11769;11805:11799;11806:11729;11807:11752;11811:11757;11814:11734;11820:11736;11821:11751;11823:11738;11826:11744;11827:11747;11832:11906;11833:11754;11834:11755;11835:11756;11856:11789;11857:11790;11860:11797;11861:11795;11862:5562;11863:11794;11864:11796;11865:11806;11866:11802;11867:11804;11868:11801;11869:11803;11870:11805;11872:11800;11874:11650;11877:11852;11878:11814;11898:11836;11899:11850;11900:11849;11901:11851;11936:11890;11939:11893;11940:11898;11941:11899;11942:11900;11943:11901;11944:11902;11945:11904;11957:11910;12018:12029;12019:12044;12021:12045;12022:12033;12023:12034;12024:12031;12025:12047;12026:12050;12027:12039;12028:12042;12029:12040;12030:12041;12031:12037;12032:12038;12033:12036;12037:706;12042:12053;12043:12059;12045:12049;12096:13384;12097:13385;12126:9477;12196:12392;12238:12369;12239:12372;12240:12371;12245:1159;12246:1159;12262:10627;12277:12409;12336:13049;12340:12934;12347:1001;12361:9991;12363:6569;12364:10666;12365:9473;12384:12470;12396:4426;12425:5908;12431:11413;12432:982;12433:368;12576:12943;12577:12926;12578:12927;12580:9052;12596:12911;12616:12974;12617:12549;12636:12569;12676:12589;12677:11452;12678:2281;12696:12970;12717:12961;12718:12946;12719:12958;12721:12960;12724:12968;12736:12953;12737:12959;12738:12967;12740:12629;12757:8352;12759:7853;12776:14371;12799:12681;12800:4269;12805:12923;12807:12689;12816:12709;12818:12969;12837:12976;12858:12809;12862:11869;12863:11872;12864:11871;12866:12964;12867:12956;12876:110;12877:12790;12919:13099;12920:12928;12939:12930;12941:12954;12942:12957;12943:12975;12944:14666;12956:12977;12957:12915;12958:12935;12959:13729;12960:12916;12961:12038;12962:4094;12997:5485;13018:12965;13019:4707;13020:13992;13084:12992;13085:13150;13136:2303;13151:13454;13153:13464;13154:13465;13155:2863;13176:13152;13177:1652;13179:13473;13180:13474;13181:13475;13216:13476;13217:13319;13218:13477;13219:13438;13220:13149;13236:13478;13257:13151;13278:10849;13283:13171;13301:2303;13319:13445;13320:13450;13377:13439;13417:13341;13418:13342;13420:13344;13429:13346;13430:13345;13431:13348;13432:13347;13433:13349;13434:13350;13435:13356;13436:13355;13437:13470;13438:13471;13439:13472;13441:13415;13442:13403;13444:13369;13445:13370;13446:13662;13449:13842;13476:13529;13577:13714;13616:13670;13617:13669;13636:13730;13656:13909;13697:14425;13698:150;13699:13672;13716:13715;13717:9419;13718:9426;13776:13851;13777:13383;13797:13849;13798:13808;13816:13794;13817:13852;13840:13853;13841:13841;13842:13843;13843:13850;13896:7046;13917:13969;14182:14216;14183:14235;14221:2582;14222:1933;14223:5026;14224:6889;14225:6743;14226:14255;14227:2076;14228:2714;14229:9135;14230:391;14231:631;14232:788;14233:2549;14234:2703;14236:14257;14237:12336;14242:14306;14266:1103;14267:3189;14268:14313;14269:525;14270:5243;14271:500;14272:497;14273:5229;14275:3763;14276:540;14277:4978;14278:491;14279:1091;14280:706;14281:3616;14301:14353;14305:338;14322:11545;14325:11564;14338:14381;14339:11412;14340:2879;14342:1012;14343:6212;14344:14315;14345:682;14347:14395;14348:14394;14355:14386;14358:14393;14368:14407;14373:14427;14374:14426;14381:14422;14382:14421;14383:14420;14387:7010;14392:14429;14394:14431;14395:7107;14424:631;14425:543;14426:3898;14427:511;14428:6818;14429:1011;14430:11453;14431:2296;14432:904;14433:8834;14435:14992;14436:14565;14437:14566;14444:14589;14445:7976;14446:441;14447:4920;14448:14497;14450:14500;14451:14499;14454:14515;14457:14514;14461:14517;14463:14531;14464:14512;14469:14532;14470:4449;14471:5965;14472:1104;14473:14521;14474:14522;14475:12153;14476:6068;14477:14523;14478:14525;14479:14526;14480:14530;14481:14529;14487:5286;14488:5782;14490:14528;14491:3186;14492:7232;14494:14545;14504:14553;14507:15217;14508:14561;14509:15216;14516:14591;14523:14563;14524:14567;14525:14567;14526:14567;14566:14585;14567:14668;14568:14590;14624:14652;14625:14653;14626:14654;14627:14655;14628:14656;14634:14662;14637:14664;14720:14732;14721:14733;14722:14753;14723:14754;14724:14752;14725:14755;14726:14757;14727:14759;14728:14758;14729:14756;14731:10714;14733:14813;14736:14768;14737:14769;14738:14770;14739:14771;14740:14772;14741:14773;14743:14774;14753:14784;14754:14785;14757:14786;14828:14854;14829:14856;14832:14876;14833:14875;14834:15295;14841:14877;14842:14878;14843:14879;14844:14880;14845:14881;14846:14882;14847:14883;14860:14589;14871:14943;14875:14993;14887:15364;14888:15365;14902:14994;14903:14995;14904:14996;14905:14997;14910:15003;14921:15012;14961:15094;14962:15095;14963:15096;14964:15097;14983:15142;15011:15134;15012:15139;15021:15140;15042:15144;15070:15205;15077:15235;15078:15236;15079:15200;15116:15237;15119:15238;15124:15278;15125:15279;15126:15276;15127:15277;15131:14773;15165:15300;15170:15309;15171:15310;15174:15312;15175:15319;15176:15318;15177:15313;15178:15314;15179:15317;15180:15311;15181:15315;15182:15320;15183:15316;15187:15321;15188:15322;15189:15323;15190:15324;15191:15353;15192:2719;15194:15326;15197:15349;15199:15350;15229:15434;15230:15334;15270:15371;15282:15372;15306:15370;15309:14616;15310:338;15315:15377;15339:15432;15350:15387;15351:15389;15353:15390;15354:15391;15362:15399;15378:15420;15379:15419;15380:15418;15383:15441;15395:5851;15419:15425;15431:15442;15432:15443;15434:15445;15437:15447;15440:15448;15443:15564;15444:5377;15445:15449;15446:15450;15448:15451;15450:15453;15451:15454;15452:15455;15453:15456;15455:15457;15456:15458;15457:15459;15459:15461;15460:15462;15469:15466;15477:15472;15481:15473;15498:15477;15499:15478;15500:15479;15502:15480;15503:15481;15504:15482;15508:15502;15512:15503;15515:15508;15522:15535;15525:15536;15526:11268;15528:15537;15529:15539;15532:15541;15533:15542;15534:15543;15535:15544;15540:15550;15549:15622;15552:15557;15556:15637;15557:15630;15558:15632;15559:15616;15560:15641;15561:15625;15562:15614;15563:15600;15564:15606;15565:15643;15566:15636;15567:15617;15568:15612;15569:15611;15570:15626;15572:15631;15573:15628;15574:15642;15575:15604;15576:15648;15577:15633;15578:15645;15579:15607;15580:15627;15581:15613;15582:15647;15583:15644;15584:15635;15585:15608;15586:15609;15587:15619;15588:15615;15592:15646;15593:15639;15594:15620;15595:15601;15596:15638;15597:15621;15598:15603;15599:15602;15600:15634;15601:15640;15602:15618;15603:15624;15604:15623;15605:15629;15606:15605;15607:15610;15612:15567;15613:15568;15615:15570;15624:12432;15659:15594;15675:15782;15676:15784;15677:7993;15678:7997;15679:7996;15681:7993;15682:15780;15683:7995;15684:15783;15686:15781;15693:15867;15700:15661;15701:15662;15702:15664;15703:15665;15704:15666;15707:15668;15708:15669;15709:15670;15722:15685;15727:15787;15731:15707;15732:13349;15733:15711;15734:15714;15735:15718;15736:15716;15737:15701;15738:15722;15739:15720;15761:15731;15762:15727;15763:15729;15764:15726;15765:15724;15766:15728;15767:15730;15768:15725;15797:15777;15798:15775;15799:15776;15864:15862;15871:15625;15891:15863;15892:15864;15895:15865;15898:15869;15909:15899;15990:15945;15991:15947;16001:15949;16002:15950;16003:15951;16004:15952;16005:15953;16007:15954;16008:15955;16009:15956;16012:15966;16013:15965;16014:15998;16015:10815;16016:15968;16031:15967;16032:15996;16033:15994;16059:15981;16073:15987;16075:15990;16080:15997;16091:15995;16094:3519;16097:16000;16105:16005;16106:16006;16107:16007;16108:16008;16109:16009;16112:16012;16113:16013;16115:16015;16116:16016;16117:6121;16131:16026;16132:16027;16133:16028;16134:16029;16135:16030;16141:10627;16212:16066;16226:16082;16227:1233;16241:16131;16255:10727;16256:16104;16281:16105;16283:16106;16284:16108;16298:16169;16361:16132;16365:16129;16376:16144;16399:2557;16416:16172;16417:15324;16418:16171;16431:16136;16458:10582;16478:16204;16484:16212;16490:16218;16493:16219;16494:16220;16495:16221;16531:16136;16543:16252;16786:16336;16787:16337;16788:16334;16817:16354;16818:16355;17069:16793;17072:16806;17079:16834;17080:16835;17081:16836;17082:16837;17249:16941;17598:12956;17804:17250"
+
+end)(...)
+;(function(...)   -- Kern/Figur.lua
+-- Michikusa: Bilder der Figuren (Haendler, Questgeber, Lehrer, seltene Tiere). Das Spiel zeigt eine Figur erst, wenn man ihr begegnet ist: das war der Grund, warum die Bilder fehlten.
+-- Darum: zuerst das Spiel fragen (dann stimmt sie genau), sonst die bekannte Darstellung aus Classic nehmen. Fuer neue Figuren aus Forever gibt es ohne Begegnung kein Bild.
+local K = MichikusaKern
+local rein = K.planer.rein
+local F = {}
+K.figur = F
+local D
+function F.bild(nr) if not D then D = {}; for a, b in (K.FIGURDATEN or ""):gmatch("(%d+):(%d+)") do D[tonumber(a)] = tonumber(b) end K.FIGURDATEN = nil end return D[nr] end
+local function da(m) if not m.GetModelFileID then return nil end local id = rein(K.sicher(m.GetModelFileID, m)); return type(id) == "number" and id > 0 end   -- nil: das Spiel sagt es nicht
+function F.setze(m, nr, gilt, classic)   -- gilt(): noch dieselbe Figur gewuenscht? classic(): gerufen, wenn das Aussehen aus Classic genommen wird. Rueckgabe: ob es ueberhaupt ein Bild geben kann
+    pcall(m.ClearModel, m); local ok = m.SetCreature and pcall(m.SetCreature, m, nr); local b = F.bild(nr); if not b then return ok and true or false, false end
+    C_Timer.After(0.2, function() if gilt and not gilt() or da(m) then return end pcall(m.SetDisplayInfo, m, b); if classic then classic() end end); return true, true
+end
+local e = CreateFrame("Frame"); e:RegisterEvent("PLAYER_LOGIN"); e:SetScript("OnEvent", function() local q = K.an("QuestFenster") and _G.QuestFenster; if q then q.FigurBild = F.bild; q.FigurSetze = F.setze; q.FigurErklaeren = true end end)
+
+end)(...)
 ;(function(...)   -- Kern/Steckbrief.lua
 -- Michikusa: Steckbrief einer Figur (Wunsch vom 29.12.2026). Nur auf Klick: Bild, wer das ist, wo sie steht, ihre Aufgaben mit deinem Stand, der Weg, eine eigene Notiz.
 local K = MichikusaKern
@@ -8707,7 +9352,7 @@ local function baue()
     f:SetScript("OnDragStart", function() f:StartMoving() end); f:SetScript("OnDragStop", function() f:StopMovingOrSizing() end); if UISpecialFrames then table.insert(UISpecialFrames, "MichikusaSteckbrief") end
     f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } }); f:SetBackdropColor(0.055, 0.05, 0.042, 0.98); f:SetBackdropBorderColor(0.85, 0.66, 0.28, 1)
     f.rahmen = f:CreateTexture(nil, "BACKGROUND", nil, 1); f.rahmen:SetTexture("Interface\\Buttons\\WHITE8X8"); f.rahmen:SetPoint("TOPLEFT", 14, -14); f.rahmen:SetSize(132, 168); f.rahmen:SetVertexColor(0.11, 0.095, 0.07, 1)
-    f.modell = CreateFrame("PlayerModel", nil, f); f.modell:SetPoint("TOPLEFT", 16, -16); f.modell:SetSize(128, 164); f.schatten = f:CreateTexture(nil, "ARTWORK"); f.schatten:SetTexture("Interface\\CharacterFrame\\TempPortrait"); f.schatten:SetSize(60, 60); f.schatten:SetPoint("TOP", f.rahmen, "TOP", 0, -10); f.ohne = text(f, "GameFontHighlightSmall", GRAU, 120); f.ohne:SetPoint("TOPLEFT", 20, -90); f.ohne:SetJustifyH("CENTER")
+    f.modell = CreateFrame("PlayerModel", nil, f); f.modell:SetPoint("TOPLEFT", 16, -16); f.modell:SetSize(128, 164); f.classic = K.schrift(f.modell, "GameFontHighlightSmall", GRAU); f.classic:SetPoint("BOTTOM", 0, 3); f.schatten = f:CreateTexture(nil, "ARTWORK"); f.schatten:SetTexture("Interface\\CharacterFrame\\TempPortrait"); f.schatten:SetSize(60, 60); f.schatten:SetPoint("TOP", f.rahmen, "TOP", 0, -10); f.ohne = text(f, "GameFontHighlightSmall", GRAU, 120); f.ohne:SetPoint("TOPLEFT", 20, -90); f.ohne:SetJustifyH("CENTER")
     f.name = text(f, "GameFontNormalLarge", GOLD, 274); f.name:SetPoint("TOPLEFT", 160, -16); f.wer = text(f, "GameFontHighlightSmall", GRAU, 294); f.wer:SetPoint("TOPLEFT", f.name, "BOTTOMLEFT", 0, -4); f.wo = text(f, "GameFontHighlight", HELL, 294); f.wo:SetPoint("TOPLEFT", f.wer, "BOTTOMLEFT", 0, -8); f.weg = text(f, "GameFontHighlightSmall", HELL, 294); f.weg:SetPoint("TOPLEFT", f.wo, "BOTTOMLEFT", 0, -8)
     f.hin = K.goldknopf(f, "Hinführen", 100, 24, function() local o = f.o; if o.quest and S.geh(o, o.quest) then return end Q.fuehreOrt(o, "") end); f.karte = K.goldknopf(f, "Karte", 70, 24, function() K.bereit.karte(f.o) end); f.kopf = text(f, "GameFontNormal", GOLD, 440); f.zeilen = {}
     f.nk = text(f, "GameFontNormal", GOLD, 200); f.nk:SetText("Deine Notiz"); f.nz = CreateFrame("EditBox", nil, f, "BackdropTemplate"); f.nz:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10, insets = { left = 2, right = 2, top = 2, bottom = 2 } }); f.nz:SetBackdropColor(0, 0, 0, 0.6); f.nz:SetBackdropBorderColor(0.5, 0.42, 0.25, 1)
@@ -8721,17 +9366,17 @@ function T.zeige(o)   -- o: name, k, x, y, nr, art (N Figur, O Ding, V Haendler)
     local rollen, titel, seite, nr = T.rollen(o.name, o.k or 0); nr = o.art ~= "O" and (o.nr or nr) or nil; f.o = o; f.schl = o.name .. "|" .. (o.k or 0); f.name:SetText(o.name)
     local w = {}; if titel then w[1] = titel end for _, r in ipairs(rollen) do if not (titel and titel:find(r, 1, true)) then w[#w + 1] = r end end if o.art == "O" then w[#w + 1] = "Gegenstand in der Welt" end if seite == "A" then w[#w + 1] = "Allianz" elseif seite == "H" then w[#w + 1] = "Horde" end f.wer:SetText(#w > 0 and table.concat(w, ", ") or "Figur im Spiel")
     f.wo:SetText((o.k or 0) ~= 0 and T.wo(o) or "Steht in einem Dungeon."); local weg = K.bereit.weg({ ort = o }); f.weg:SetText(weg and "|cff80c8ffSo findest du hin:|r\n" .. weg or "")
-    local function ohne(t) f.modell:Hide(); f.schatten:Show(); f.ohne:SetText(t) end   -- Umriss statt leerem Kasten
-    ohne(nr and "Das Spiel zeigt das Bild erst, wenn du der Figur begegnet bist." or "Dazu hat das Spiel kein Bild.")
-    if nr and f.modell.SetCreature then f.modell:Show(); pcall(f.modell.ClearModel, f.modell); local geht = pcall(f.modell.SetCreature, f.modell, nr); if not geht then f.modell:Hide() end
-        local function schau(rest) if f.o ~= o or not f:IsShown() then return end local id = f.modell.GetModelFileID and rein(K.sicher(f.modell.GetModelFileID, f.modell)); if id and id ~= 0 then f.schatten:Hide(); f.ohne:SetText("") elseif rest > 0 then C_Timer.After(0.5, function() schau(rest - 1) end) else f.modell:Hide() end end
+    local function ohne(t) f.classic:SetText(""); f.modell:Hide(); f.schatten:Show(); f.ohne:SetText(t) end   -- Umriss statt leerem Kasten
+    ohne(nr and "Neu in Forever: Das Bild kommt, sobald du der Figur begegnet bist." or "Dazu hat das Spiel kein Bild.")
+    local aus; if nr and f.modell.SetCreature then f.modell:Show(); local geht = K.figur.setze(f.modell, nr, function() return f.o == o and f:IsShown() end, function() aus = true end); if not geht then f.modell:Hide() end
+        local function schau(rest) if f.o ~= o or not f:IsShown() then return end local id = f.modell.GetModelFileID and rein(K.sicher(f.modell.GetModelFileID, f.modell)); if id and id ~= 0 then f.schatten:Hide(); f.ohne:SetText(""); if aus then f.classic:SetText("Aussehen aus Classic") end elseif rest > 0 then C_Timer.After(0.5, function() schau(rest - 1) end) else f.modell:Hide() end end
         if geht then if f.modell.GetModelFileID then schau(6) else f.schatten:Hide(); f.ohne:SetText("") end end end
     local oben = math.max(196, 16 + (f.name:GetStringHeight() or 16) + 4 + (f.wer:GetStringHeight() or 13) + 8 + (f.wo:GetStringHeight() or 14) + 8 + (weg and f.weg:GetStringHeight() or 0) + 12); local kn = (o.k or 0) ~= 0
     f.hin:SetShown(kn); f.karte:SetShown(kn); if kn then f.hin:ClearAllPoints(); f.hin:SetPoint("TOPLEFT", 160, -oben); f.karte:ClearAllPoints(); f.karte:SetPoint("LEFT", f.hin, "RIGHT", 8, 0); oben = oben + 34 end
     local l = T.quests(o.name, o.k or 0); f.kopf:ClearAllPoints(); f.kopf:SetPoint("TOPLEFT", 16, -oben); f.kopf:SetText(#l > 0 and "Aufgaben" or "Aufgaben: für dich keine bekannt"); oben = oben + 20; o.quest = nil
     for i = 1, math.max(#f.zeilen, math.min(#l, 8)) do local q, z = i <= 8 and l[i] or nil, f.zeilen[i]
         if q and not z then z = CreateFrame("Button", nil, f); z:SetSize(440, 20); z:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD"); z.b = z:CreateTexture(nil, "ARTWORK"); z.b:SetSize(15, 15); z.b:SetPoint("LEFT", 2, 0); z.n = K.schrift(z, "GameFontHighlightSmall", HELL); z.n:SetPoint("LEFT", 22, 0); z.n:SetWidth(222); z.n:SetJustifyH("LEFT"); z.n:SetWordWrap(false); z.s = K.schrift(z, "GameFontHighlightSmall", GRAU); z.s:SetPoint("LEFT", 252, 0); z.s:SetWidth(186); z.s:SetJustifyH("LEFT"); z.s:SetWordWrap(true); f.zeilen[i] = z
-            z:SetScript("OnClick", function(s) if s.id and B.zeige then B.zeige(s.id) end end); z:SetScript("OnEnter", function(s) GameTooltip:SetOwner(s, "ANCHOR_RIGHT"); GameTooltip:AddLine(Q.name(s.id), 1, 0.82, 0); GameTooltip:AddLine(s.s:GetText() or "", 0.95, 0.9, 0.8, true); GameTooltip:AddLine("Klick: alles zu dieser Aufgabe im Handbuch", 1, 1, 1); GameTooltip:Show() end); z:SetScript("OnLeave", function() GameTooltip:Hide() end) end
+            z:SetScript("OnClick", function(s) if s.id and B.zeige then B.zeige(s.id) end end); z:SetScript("OnEnter", function(s) GameTooltip:SetOwner(s, "ANCHOR_RIGHT"); GameTooltip:AddLine(Q.name(s.id), 1, 0.82, 0); GameTooltip:AddLine(s.s:GetText() or "", 0.95, 0.9, 0.8, true); GameTooltip:AddLine("|cffffd166Klick:|r alles zu dieser Aufgabe im Handbuch", 1, 1, 1); GameTooltip:Show() end); z:SetScript("OnLeave", function() GameTooltip:Hide() end) end
         if z then z:SetShown(q ~= nil) end
         if q then z.id = q.id; z:ClearAllPoints(); z:SetPoint("TOPLEFT", 14, -oben); B.bild(z.b, q.s); z.n:SetText(Q.name(q.id)); z.s:SetText(q.s == "abgabe" and not q.nimmt and "Fertig, Abgabe woanders" or q.s == "kann" and not q.gibt and "Beginnt woanders" or q.s == "nein" and q.grund or WORT[q.s] or ""); if q.s == "kann" and q.gibt then o.quest = o.quest or q.id end local h = math.max(20, math.ceil((z.s:GetStringHeight() or 14) + 5)); z:SetHeight(h); oben = oben + h end end
     if #l > 8 then f.kopf:SetText("Aufgaben (die ersten 8 von " .. #l .. ")") end oben = oben + 8
@@ -8748,53 +9393,106 @@ function MichikusaTaste(was) if was == "lauf" and K.laufBefehl then K.sicher(K.l
 
 end)(...)
 ;(function(...)   -- Kern/Mehr.lua
--- Michikusa: mehrere Quests gleichzeitig im Quest-Fenster (Bild 27, Wunsch vom 29.12.2026). Ab Werk aus. Umschalt-Klick auf eine Quest in der Liste oder auf der Karte nimmt sie dazu oder wieder weg.
--- Die markierte Quest bleibt die erste, Pfeil und Weg gehoeren weiter ihr. Hoechstens fuenf. Mit nur einer Quest bleibt alles, wie es ist.
+-- Michikusa: mehrere Quests gleichzeitig im Quest-Fenster (Bild 27, Wunsch vom 29.12.2026; Haekchen, feste Nummern und "Alle in diesem Gebiet" seit 31.12.2026).
+-- Angehakt wird in der Liste unter "Quests 6/40", mit Umschalt-Klick auch auf der Karte. Ohne Haken bleibt alles, wie es ist. Jede angehakte Quest behaelt Nummer und Farbe,
+-- im Fenster wie auf der Karte. Ein Klick auf die Nummer lenkt den Pfeil dorthin; ist eine Quest fertig, zeigt er von selbst zur naechsten angehakten. Angenommen oder abgegeben wird nichts.
 local K = MichikusaKern
 local Q = K.quest
 local rein = K.planer.rein
 local M = {}
 K.mehr = M
-local HOECHST = 5
-M.FARBE = { "ffd100", "66beff", "96e678", "ff965a", "d796ff" }
+local HOECHST = 8
+M.HOECHST = HOECHST
+M.FARBE = { "ffd100", "66beff", "96e678", "ff965a", "d796ff", "4fe0d0", "ff8fb0", "d8c49a" }
 local function qf() return K.an("QuestFenster") and _G.QuestFenster or nil end
-function M.an() return MichikusaDB ~= nil and MichikusaDB.mehrQuests == true end
-local function liste() MichikusaCharDB = MichikusaCharDB or {}; MichikusaCharDB.mehr = MichikusaCharDB.mehr or {}; return MichikusaCharDB.mehr end
+function M.an() return MichikusaDB ~= nil and MichikusaDB.mehrQuests ~= false end
+local function cdb() MichikusaCharDB = MichikusaCharDB or {}; return MichikusaCharDB end
+local function liste() local d = cdb(); d.mehr = d.mehr or {}; return d.mehr end
 local function imLog(id) return rein(K.sicher(C_QuestLog.GetLogIndexForQuestID, id)) ~= nil end
-function M.quests()   -- die markierte zuerst, dann die dazugenommenen, soweit noch im Questbuch
-    local f = qf(); local a = f and f.AktiveQuest and f.AktiveQuest(); if not a then return {} end local r, l = { a }, liste()
-    for i = #l, 1, -1 do if l[i] ~= a and not imLog(l[i]) then table.remove(l, i) end end for _, id in ipairs(l) do if id ~= a and #r < HOECHST then r[#r + 1] = id end end return r
+local function fertig(id) return rein(K.sicher(C_QuestLog.IsComplete, id)) == true end
+local function aktiv() local f = qf(); return f and f.AktiveQuest and f.AktiveQuest() or nil end
+local function neu() if #liste() > 0 then M.haken() end local f = qf(); if f and f.Zeichne then K.sicher(f.Zeichne) end K.sicher(M.karte) end
+function M.quests()   -- in fester Reihenfolge; verfolgt man gerade eine andere, steht sie davor
+    if not M.an() then return {} end local a, l = aktiv(), liste(); for i = #l, 1, -1 do if not imLog(l[i]) then table.remove(l, i) end end if #l == 0 then return a and { a } or {} end
+    local r, da = {}, false; for _, id in ipairs(l) do da = da or id == a; r[#r + 1] = id end if a and not da then table.insert(r, 1, a); r[HOECHST + 1] = nil end return r
+end
+function M.nummer(id) for i, x in ipairs(M.quests()) do if x == id then return i end end end
+function M.dabei(id) for _, x in ipairs(liste()) do if x == id then return true end end return false end
+function M.gewaehlt() local l = M.an() and liste() or {}; return #l end
+function M.orte()   -- Quest -> Weltpunkt, soweit das Spiel hier eine Stelle nennt; dazu mein Platz
+    local k = rein(K.sicher(C_Map.GetBestMapForUnit, "player")); if not k then return {} end local wo = {}
+    local function punkt(x, y) if not (x and y) then return end local ok, _, p = pcall(C_Map.GetWorldPosFromMapPos, k, CreateVector2D(x, y)); if ok and p and rein(p.x) then return { rein(p.x), rein(p.y) } end end
+    for _, q in ipairs(K.sicher(C_QuestLog.GetQuestsOnMap, k) or {}) do local id = rein(q.questID); if id then wo[id] = punkt(rein(q.x), rein(q.y)) end end
+    local p = C_Map.GetPlayerMapPosition and K.sicher(C_Map.GetPlayerMapPosition, k, "player"); return wo, p and punkt(rein(p.x), rein(p.y)) or nil, k
+end
+local function weite(a, b) return math.sqrt((a[1] - b[1]) ^ 2 + (a[2] - b[2]) ^ 2) end
+function M.ordne(ids, wo, von)   -- immer die naechste zuerst; ohne bekannte Stelle ans Ende
+    local r, offen = {}, {}; for _, id in ipairs(ids) do offen[#offen + 1] = id end
+    while #offen > 0 do local best, bw; for i, id in ipairs(offen) do local w = wo[id] and von and weite(wo[id], von) or wo[id] and 1e5 or 1e6; if not best or w < bw then best, bw = i, w end end
+        local id = table.remove(offen, best); r[#r + 1] = id; von = wo[id] or von end
+    return r
+end
+function M.pfeil(id)   -- Pfeil und Weg auf diese Quest; ein selbst gewaehltes Ziel bleibt bei der Automatik stehen, der Klick geht vor
+    local f = qf(); if not (f and f.QuestWaehlen and id) then return end M.still = true; local ok, e = pcall(f.QuestWaehlen, id); M.still = nil; if not ok then K.sicher(error, e) end neu()
 end
 function M.passende()   -- hier zusammen machbar: offene Quests im Umkreis von 150 Metern um die markierte
-    local f = qf(); local a = f.AktiveQuest(); local k = rein(K.sicher(C_Map.GetBestMapForUnit, "player")); if not k then return end local wo, n = {}, 0
-    for _, q in ipairs(K.sicher(C_QuestLog.GetQuestsOnMap, k) or {}) do local id, x, y = rein(q.questID), rein(q.x), rein(q.y); if id and x and y then local ok, _, p = pcall(C_Map.GetWorldPosFromMapPos, k, CreateVector2D(x, y)); if ok and p and rein(p.x) then wo[id] = { rein(p.x), rein(p.y) } end end end
-    local m = wo[a]; if not m then K.sag("Zu dieser Quest kennt das Spiel hier keine Stelle.") return end local l, nah = liste(), {}
-    for id, p in pairs(wo) do local d = math.sqrt((p[1] - m[1]) ^ 2 + (p[2] - m[2]) ^ 2); if id ~= a and d <= 150 and imLog(id) and rein(K.sicher(C_QuestLog.IsComplete, id)) ~= true then nah[#nah + 1] = { id, d } end end table.sort(nah, function(x, y) return x[2] < y[2] end)
-    for _, x in ipairs(nah) do local da = false; for _, y in ipairs(l) do da = da or y == x[1] end if not da and #M.quests() < HOECHST then l[#l + 1] = x[1]; n = n + 1 end end
+    local a, wo = aktiv(), M.orte(); local m = wo[a]; if not m then K.sag("Zu dieser Quest kennt das Spiel hier keine Stelle.") return end local l, nah, n = liste(), {}, 0; if #l == 0 then l[1] = a end
+    for id, p in pairs(wo) do local d = weite(p, m); if id ~= a and d <= 150 and imLog(id) and not fertig(id) then nah[#nah + 1] = { id, d } end end table.sort(nah, function(x, y) return x[2] < y[2] end)
+    for _, x in ipairs(nah) do if not M.dabei(x[1]) and #M.quests() < HOECHST then l[#l + 1] = x[1]; n = n + 1 end end
     K.sag(n == 0 and "Hier ist gerade keine weitere Quest in der Nähe machbar." or n == 1 and "Eine Quest ist hier zusammen machbar, sie steht jetzt dabei." or n .. " Quests sind hier zusammen machbar, sie stehen jetzt dabei.")
 end
-function M.umschalten(id)
-    local f = qf(); local a = f and f.AktiveQuest and f.AktiveQuest(); if not id then return end if id == a then return M.passende() end local l = liste()
-    for i, x in ipairs(l) do if x == id then table.remove(l, i); K.sag("„" .. Q.name(id) .. "“ steht nicht mehr dabei."); return end end
-    if #M.quests() >= HOECHST then K.sag("Mehr als fünf Quests passen nicht hinein. Nimm erst eine heraus.") return end l[#l + 1] = id; K.sag("„" .. Q.name(id) .. "“ steht jetzt dabei.")
+function M.alleHier()   -- ein Klick: alles, was in diesem Gebiet noch offen ist, in der Reihenfolge des kuerzesten Weges
+    local wo, ich, k = M.orte(); local ids = {}; for id in pairs(wo) do if imLog(id) and not fertig(id) then ids[#ids + 1] = id end end table.sort(ids)
+    if #ids == 0 then K.sag("Zu deinen offenen Quests kennt das Spiel in diesem Gebiet keine Stelle.") return 0 end
+    ids = M.ordne(ids, wo, ich); local mehr = math.max(0, #ids - HOECHST); for i = #ids, HOECHST + 1, -1 do ids[i] = nil end cdb().mehr = ids; local g = k and Q.gebiet(k); M.pfeil(ids[1])
+    K.sag((#ids == 1 and "Eine offene Quest" or #ids .. " offene Quests") .. (g and " in " .. g or " in diesem Gebiet") .. " angehakt." .. (#ids > 1 and " Die Nummern stehen auch auf der Karte." or "") .. (mehr > 0 and " " .. mehr .. " weitere passen nicht mehr hinein." or "")); return #ids
 end
-function M.klick(id) if not M.an() or not IsShiftKeyDown() then return false end M.umschalten(id); local f = qf(); if f and f.Zeichne then f.Zeichne() end M.karte(); return true end
+function M.leeren() cdb().mehr = nil; neu() end
+function M.umschalten(id)
+    if not id then return end local a, l = aktiv(), liste()
+    for i, x in ipairs(l) do if x == id then table.remove(l, i); K.sag("„" .. Q.name(id) .. "“ steht nicht mehr dabei."); if id == a and l[1] then M.pfeil(l[1]) end return end end
+    if #l == 0 and a and a ~= id then l[1] = a end if #l >= HOECHST then K.sag("Mehr als acht Quests passen nicht hinein. Nimm erst eine heraus.") return end l[#l + 1] = id; K.sag("„" .. Q.name(id) .. "“ steht jetzt dabei.")
+end
+function M.klick(id) if M.still or not M.an() or not IsShiftKeyDown() then return false end if id == aktiv() then M.passende() else M.umschalten(id) end neu(); return true end
+function M.haekchen(id) M.umschalten(id); neu() end
+-- Ist die verfolgte Quest fertig oder abgegeben, geht der Pfeil zur naechsten offenen angehakten. Nur im Wechsel, nie gegen einen Klick
+local vorher, war
+function M.pruefe()
+    if not M.an() or #liste() == 0 then vorher, war = nil, nil return end local a = aktiv(); local jetzt = a and fertig(a) or false; local f = qf()
+    local weiter = a == nil and vorher ~= nil or a ~= nil and a == vorher and jetzt and not war; local letzte = vorher; vorher, war = a, jetzt; if not weiter or not f or f.Ziel and f.Ziel() then return end
+    local offen = {}; for _, id in ipairs(liste()) do if id ~= a and imLog(id) and not fertig(id) then offen[#offen + 1] = id end end
+    if #offen == 0 then if a == nil then local l = M.quests(); if l[1] then M.pfeil(l[1]) end end return end
+    local wo, ich = M.orte(); offen = M.ordne(offen, wo, ich); vorher, war = offen[1], false; M.pfeil(offen[1]); K.sag((letzte and "„" .. Q.name(letzte) .. "“ ist fertig. " or "") .. "Der Pfeil zeigt jetzt zu „" .. Q.name(offen[1]) .. "“.")
+end
 local function zahl(a, b) return a >= b and "|cff40ff40" .. a .. "/" .. b .. "|r" or a .. "/" .. b end
-function M.zeilen(g, meter)   -- Zeilen fuer das Quest-Fenster: { Text, Groesse, Einzug, Luft }; nil, wenn nur eine Quest da ist
-    if not M.an() then return end local ids = M.quests(); if #ids < 2 then return end local f = qf(); local leute = f.Mitglieder and f.Mitglieder() or {}; local t = {}; local knapp = #ids > 3
-    t[1] = { "|cff80c8ff" .. #ids .. " Quests zugleich" .. (meter and ", " .. meter or "") .. "|r", g, 0, 3 };
-    for i, id in ipairs(ids) do local farbe = "|cff" .. M.FARBE[i]; local fertig = rein(K.sicher(C_QuestLog.IsComplete, id)) == true; local z = K.sicher(C_QuestLog.GetQuestObjectives, id) or {}
-        if fertig then t[#t + 1] = { farbe .. i .. "|r  |cff9d9d9d" .. Q.name(id) .. "|r  |cff40ff40fertig|r", g, 0, 5 }
+-- Zeilen fuer das Quest-Fenster: { Text, Groesse, Einzug, Luft, klick, tipp }; nil, wenn nur eine Quest da ist. Ab vier Quests oder zugeklappt: je Quest das Wichtigste
+function M.zeilen(g, meter)
+    if not M.an() then return end local ids = M.quests(); if #ids < 2 then return end local f = qf(); local leute = f.Mitglieder and f.Mitglieder() or {}; local t = {}; local a, zu = aktiv(), cdb().mehrZu == true; local knapp = #ids > 3; local ein = f.Spalte and f.Spalte(g) or 22
+    t[1] = { "|cff80c8ff" .. #ids .. " Quests zugleich" .. (meter and ", " .. meter or "") .. "|r  |TInterface\\Buttons\\UI-" .. (zu and "Plus" or "Minus") .. "Button-Up:0|t", g, 0, 3, function() cdb().mehrZu = not zu or nil; neu() end, zu and "Alle Ziele zeigen" or "Zusammenklappen" }
+    for i, id in ipairs(ids) do local farbe = "|cff" .. M.FARBE[i]; local z = K.sicher(C_QuestLog.GetQuestObjectives, id) or {}; local spitze = (id == a and "|cffffffff>|r " or "") .. farbe .. i .. "|r"; local klick = function() M.pfeil(id) end; local tipp = id == a and "Der Pfeil zeigt schon hierhin" or "Klick: Pfeil hierhin"
+        if fertig(id) then t[#t + 1] = { "|cff9d9d9d" .. Q.name(id) .. "|r  |cff40ff40fertig|r", g, 0, 5, klick, tipp, spitze }
+        elseif zu and id ~= a then
+            local x, y = 0, 0; for _, o in ipairs(z) do x = x + math.min(tonumber(rein(o.numFulfilled)) or 0, tonumber(rein(o.numRequired)) or 0); y = y + (tonumber(rein(o.numRequired)) or 0) end t[#t + 1] = { farbe .. Q.name(id) .. "|r" .. (y > 0 and "  " .. zahl(x, y) or ""), g, 0, 4, klick, tipp, spitze }
         else
-            if not knapp or #z == 0 then t[#t + 1] = { farbe .. i .. "  " .. Q.name(id) .. "|r", g, 0, 5 } end
-            for nr, o in ipairs(z) do local a, b = tonumber(rein(o.numFulfilled)) or 0, tonumber(rein(o.numRequired)) or 0; local w = rein(o.text)
-                if type(w) == "string" and w ~= "" and rein(o.finished) ~= true then w = w:gsub("^%d+/%d+%s*", ""):gsub("[:%s]*%d+/%d+%s*$", ""):gsub(" getötet$", ""); local s = b > 0 and zahl(a, b) or ""; if #leute > 0 then s = "Du " .. (s ~= "" and s or "|cff9d9d9d?|r") end
+            local voll = not knapp or #z == 0 or zu; if voll then t[#t + 1] = { farbe .. Q.name(id) .. "|r", g, 0, 5, klick, tipp, spitze } end local erste = true
+            for nr, o in ipairs(z) do local x, y = tonumber(rein(o.numFulfilled)) or 0, tonumber(rein(o.numRequired)) or 0; local w = rein(o.text)
+                if type(w) == "string" and w ~= "" and rein(o.finished) ~= true then w = w:gsub("^%d+/%d+%s*", ""):gsub("[:%s]*%d+/%d+%s*$", ""):gsub(" getötet$", ""); local s = y > 0 and zahl(x, y) or ""; if #leute > 0 then s = "Du " .. (s ~= "" and s or "|cff9d9d9d?|r") end
                     for k, m in ipairs(leute) do if k <= 2 then local p = f.StandVon and f.StandVon(m, id); local pz = p and p.ziele and p.ziele[nr]   -- anderer Nenner: gehoert nicht zu diesem Ziel, dann lieber ein Fragezeichen
-                        s = s .. ", " .. m.name .. " " .. (p and p.status and p.status >= 2 and "|cff40ff40fertig|r" or pz and pz[2] and pz[2] > 0 and pz[2] == b and zahl(pz[1], pz[2]) or "|cff9d9d9d?|r") end end
-                    if #leute > 0 and not knapp then t[#t + 1] = { "|cfff5f0e6" .. w .. "|r", g - 1, 16, 1 }; t[#t + 1] = { s, g - 1, 16, 1 } else
-                    t[#t + 1] = { (knapp and farbe .. i .. "|r  " or "") .. "|cfff5f0e6" .. w .. "|r" .. (s ~= "" and "  " .. s or ""), knapp and g or g - 1, knapp and 0 or 16, knapp and 4 or 1 } end end end
+                        s = s .. ", " .. m.name .. " " .. (p and p.status and p.status >= 2 and "|cff40ff40fertig|r" or p and p.status == 0 and "|cffff8040hat sie nicht|r" or pz and pz[2] and pz[2] > 0 and pz[2] == y and zahl(pz[1], pz[2]) or "|cff9d9d9d?|r") end end
+                    if #leute > 0 and voll then t[#t + 1] = { "|cfff5f0e6" .. w .. "|r", g - 1, ein, 3, klick, tipp }; t[#t + 1] = { s, g - 1, ein, 2 } else
+                    t[#t + 1] = { "|cfff5f0e6" .. w .. "|r" .. (s ~= "" and "  " .. s or ""), not voll and g or g - 1, not voll and 0 or ein, not voll and 4 or 3, klick, tipp, not voll and (erste and spitze or farbe .. i .. "|r") or nil } end erste = false end end
         end end
     return t
+end
+-- Zeilen mit Klick: durchsichtige Knoepfe ueber den Texten. Neben dem Fenster haengen gesicherte Knoepfe, darum werden im Kampf nur Klick und Text getauscht, nichts bewegt
+local knoepfe = {}; M.knoepfe = knoepfe
+function M.lege(t, felder)
+    local f = qf(); local n = 0
+    for i, z in ipairs(t) do if z[5] and felder[i] and felder[i]:IsShown() then n = n + 1; local b = knoepfe[n]
+        if not b then b = CreateFrame("Button", nil, f); b:SetFrameLevel((f:GetFrameLevel() or 1) + 6); b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD"); b:RegisterForDrag("LeftButton"); b:SetScript("OnDragStart", function() local d = f:GetScript("OnDragStart"); if d then d(f) end end); b:SetScript("OnDragStop", function() local d = f:GetScript("OnDragStop"); if d then d(f) end end)
+            b:SetScript("OnClick", function(s) GameTooltip:Hide(); if s.tu then K.sicher(s.tu) end end); b:SetScript("OnEnter", function(s) if s.tipp then GameTooltip:SetOwner(s, "ANCHOR_TOPLEFT"); if type(s.tipp) == "function" then s.tipp() else GameTooltip:AddLine(s.tipp, 1, 0.82, 0) end GameTooltip:Show() end end); b:SetScript("OnLeave", function() GameTooltip:Hide() end); knoepfe[n] = b end
+        b.tu, b.tipp = z[5], z[6]; b:ClearAllPoints(); b:SetPoint("TOPLEFT", felder[i], "TOPLEFT", z[7] and f.Spalte and -f.Spalte(z[2]) or -2, 1); b:SetPoint("BOTTOMRIGHT", felder[i], "BOTTOMRIGHT", 2, -1); b:Show() end end
+    for i = n + 1, #knoepfe do knoepfe[i]:Hide() end
 end
 -- Ziffern auf der Weltkarte, nur fuer die dazugenommenen und die markierte Quest ---------------------------------------------------------------
 local pins = {}; M.pins = pins
@@ -8804,17 +9502,17 @@ function M.karte()
     for _, q in ipairs(K.sicher(C_QuestLog.GetQuestsOnMap, k) or {}) do local id = rein(q.questID); if id and rein(q.x) then wo[id] = { rein(q.x), rein(q.y) } end end
     local s = 1 / math.max(0.1, tonumber(rein(K.sicher(c.GetEffectiveScale, c))) or 1) * (tonumber(rein(K.sicher(UIParent.GetEffectiveScale, UIParent))) or 1)
     for i, id in ipairs(ids) do local o = wo[id]; if o then local p = pins[i]
-        if not p then p = CreateFrame("Frame", nil, c); p:SetSize(20, 20); p:SetFrameStrata("HIGH"); p.g = p:CreateTexture(nil, "ARTWORK"); p.g:SetAllPoints(); p.g:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask"); p.t = K.schrift(p, "GameFontNormal", { 0.06, 0.05, 0.03 }); p.t:SetPoint("CENTER", 0, 0); pins[i] = p end
-        local f = M.FARBE[i]; p.g:SetVertexColor(tonumber(f:sub(1, 2), 16) / 255, tonumber(f:sub(3, 4), 16) / 255, tonumber(f:sub(5, 6), 16) / 255); p.t:SetText(i); p:SetScale(s); p:ClearAllPoints(); p:SetPoint("CENTER", c, "TOPLEFT", o[1] * c:GetWidth() / s + 14, -o[2] * c:GetHeight() / s + 14); p:Show() end end
+        if not p then p = CreateFrame("Button", nil, c); p:SetSize(20, 20); p:SetScript("OnClick", function(x) if x.id then M.pfeil(x.id) end end); p:SetScript("OnEnter", function(x) if x.id then GameTooltip:SetOwner(x, "ANCHOR_RIGHT"); GameTooltip:AddLine(Q.name(x.id), 1, 0.82, 0); GameTooltip:AddLine(x.id == aktiv() and "Der Pfeil zeigt schon hierhin" or "Klick: Pfeil hierhin", 1, 1, 1); GameTooltip:Show() end end); p:SetScript("OnLeave", function() GameTooltip:Hide() end); p:SetFrameStrata("HIGH"); p.g = p:CreateTexture(nil, "ARTWORK"); p.g:SetAllPoints(); p.g:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask"); p.t = K.schrift(p, "GameFontNormal", { 0.06, 0.05, 0.03 }); p.t:SetPoint("CENTER", 0, 0); pins[i] = p end
+        local f = M.FARBE[i]; p.g:SetVertexColor(tonumber(f:sub(1, 2), 16) / 255, tonumber(f:sub(3, 4), 16) / 255, tonumber(f:sub(5, 6), 16) / 255); p.t:SetText(i); p.id = id; p:SetScale(s); p:ClearAllPoints(); p:SetPoint("CENTER", c, "TOPLEFT", o[1] * c:GetWidth() / s + 14, -o[2] * c:GetHeight() / s + 14); p:Show() end end
 end
 local gehakt   -- an der Weltkarte haengt erst dann etwas, wenn jemand es eingeschaltet hat
 function M.haken()
     if gehakt or not WorldMapFrame then return end gehakt = true; WorldMapFrame:HookScript("OnShow", function() K.sicher(M.karte) end)
     if type(WorldMapFrame.OnMapChanged) == "function" then hooksecurefunc(WorldMapFrame, "OnMapChanged", function() K.sicher(M.karte) end) end
 end
-function M.setze(v) if v then M.haken() end MichikusaDB.mehrQuests = v or nil; local f = qf(); if f and f.Zeichne then K.sicher(f.Zeichne) end K.sicher(M.karte) end
+function M.setze(v) if v then MichikusaDB.mehrQuests = nil else MichikusaDB.mehrQuests = false end local f = qf(); if f and f.Zeichne then K.sicher(f.Zeichne) end if #liste() > 0 then M.haken() end K.sicher(M.karte) end
 local e = CreateFrame("Frame"); e:RegisterEvent("PLAYER_LOGIN"); e:SetScript("OnEvent", function()
-    local f = qf(); if f then f.MehrZeilen = function(...) return K.sicher(M.zeilen, ...) end; f.MehrKlick = function(id) return K.sicher(M.klick, id) == true end end if M.an() then M.haken() end end)
+    local f = qf(); if f then f.MehrZeilen = function(...) return K.sicher(M.zeilen, ...) end; f.MehrKlick = function(id) return K.sicher(M.klick, id) == true end; f.Mehr = M; f.MehrKnoepfe = function(...) return K.sicher(M.lege, ...) end end if M.an() and #liste() > 0 then M.haken() end C_Timer.NewTicker(1, function() K.sicher(M.pruefe) end) end)
 
 end)(...)
 ;(function(...)   -- Kern/Ratgeber.lua
@@ -8839,7 +9537,7 @@ function G.zeichne()
 end
 local function baue(eltern)
     f = CreateFrame("Frame", "MichikusaRatgeber", eltern); f:SetPoint("TOPLEFT", 18, -124); f:SetPoint("BOTTOMRIGHT", -18, 24); G.f = f; f.name = G.text(f, "GameFontNormalLarge", GOLD); f.name:SetPoint("TOPLEFT", 4, -4); f.wahl = {}
-    local x = 110; if #G.seiten > 1 then for i, s in ipairs(G.seiten) do local c = B.chip(f, 34 + 7.5 * #s.name, 24, function() G.wd().seite = s.k; G.zeichne() end); c:SetPoint("TOPLEFT", x, 0); c.t:SetText(s.name); x = x + c:GetWidth() + 6; f.wahl[i] = c end end
+    local x = 110; if #G.seiten > 1 then for i, s in ipairs(G.seiten) do local c = B.chip(f, 22 + 7.5 * #s.name, 24, function() G.wd().seite = s.k; G.zeichne() end); c:SetPoint("TOPLEFT", x, 0); c.t:SetText(s.name); x = x + c:GetWidth() + 6; f.wahl[i] = c end end
     f.satz = G.text(f, "GameFontHighlightSmall", HELL, 960 - (#G.seiten > 1 and x or 150), true); f.satz:SetPoint("TOPLEFT", (#G.seiten > 1 and x or 150) + 10, -4); f:SetScript("OnShow", G.zeichne); f:Hide(); return f
 end
 function G.zeige(k) if not K.an("OneForAll") then return end if k then G.wd().seite = k end K.teil("OneForAll").ns:OpenPanel("michirat"); G.zeichne() end
@@ -12103,7 +12801,7 @@ local function baue(eltern)
     r.hin = K.goldknopf(r, "Hinführen", 104, 26, function() S.hin(S.gewaehlt) end); r.hin:SetPoint("BOTTOMLEFT", 14, 12); r.karte = K.goldknopf(r, "Karte", 78, 26, function() local x = S.gewaehlt; local o = x and x.w.ort; if o and o.k ~= 0 then K.teil("OneForAll").ns:ShowOnMap({ mapID = o.k, x = o.x * 100, y = o.y * 100, name = o.name, label = o.name, zone = Q.gebiet(o.k) }) end end); r.karte:SetPoint("LEFT", r.hin, "RIGHT", 8, 0)
     r.lesen = K.goldknopf(r, "Quest nachlesen", 136, 26, function() if S.gewaehlt then B.zeige(S.gewaehlt.w.quest) end end); r.lesen:SetPoint("LEFT", r.karte, "RIGHT", 8, 0); r.leit = K.goldknopf(r, "In den Leitfaden", 136, 26, function() S.leitfaden(S.gewaehlt) end); r.leit:SetPoint("BOTTOMLEFT", 14, 44); G.tipp(r.leit, "In den Leitfaden", "Legt die ganze Reihe bis zu dieser Quest als Leitfaden an, Schritt für Schritt."); r.alle = { r.bild, r.name, r.art, r.hin, r.karte, r.lesen, r.leit }
 end
-G.seite("schatz", "Schatzkammer", "Wo es große Taschen und gute Sachen gibt und wie du hinkommst.", baue, function() S.zeichne() end)
+G.seite("schatz", "Schatzkammer", "Große Taschen, gute Sachen und der Weg dorthin.", baue, function() S.zeichne() end)
 -- In den Leitfaden: die ganze Reihe bis zu dieser Quest als eigener Leitfaden -------------------------------------------------------------------
 function S.leitfaden(x) local L = K.leitfaden; if not (x and x.w.quest and L and L.ausReihe) then return end local n, warum = L.speichere(L.ausReihe(x.w.quest)); if not n then K.sag(warum or "Das ging nicht.") return end K.sag("„" .. Q.name(x.w.quest) .. "“ steht jetzt als Leitfaden bereit." .. (K.zusatz and K.zusatz.an and K.zusatz.an("leitfaden") and "" or " Einschalten kannst du das Fenster im Menü unter Quests.")); return n end
 -- Hinweis im Vorbeigehen, ab Werk aus: je Fund einmal je Anmeldung, nie im Kampf ------------------------------------------------------------------
@@ -12117,6 +12815,456 @@ function S.vorbei()
     for _, x in ipairs(merkliste) do local o = x.w.ort; if not gesagt[x.d.id] then local m2, c, d = punkt(o.k, o.x, o.y); if m2 == m and math.sqrt((a - c) ^ 2 + (b - d) ^ 2) <= 80 then gesagt[x.d.id] = true; K.sag("Ganz in der Nähe: " .. S.name(x.d) .. (x.d.platz > 0 and " (" .. x.d.platz .. " Plätze)" or "") .. ", bei " .. o.name .. ". Mehr dazu im Ratgeber unter Schatzkammer."); return x end end end
 end
 C_Timer.NewTicker(5, function() K.sicher(S.vorbei) end)
+
+end)(...)
+;(function(...)   -- Kern/Platz.lua
+-- Michikusa: freien Platz auf dem Bildschirm finden. Baustein fuer Felder, die neben Fenstern des Spiels stehen (Anprobe, Koordinaten): nie ueber einem anderen Fenster, auch nicht ueber fremden Addons.
+local K = MichikusaKern
+local rein = K.planer.rein
+local P = {}
+K.platz = P
+local function zahl(v) v = rein(v); return type(v) == "number" and v or nil end
+function P.rechteck(f)   -- { links, rechts, oben, unten } in Einheiten der Oberflaeche
+    if type(f) ~= "table" or not f.GetLeft then return end local s = zahl(f:GetEffectiveScale()); local l, r, o, u = zahl(f:GetLeft()), zahl(f:GetRight()), zahl(f:GetTop()), zahl(f:GetBottom()); if not (s and l and r and o and u) then return end
+    s = s / UIParent:GetEffectiveScale(); return { l * s, r * s, o * s, u * s }
+end
+function P.schneidet(a, b) return a[1] < b[2] - 1 and a[2] > b[1] + 1 and a[4] < b[3] - 1 and a[3] > b[4] + 1 end
+-- Feste Teile der Anzeige: nur wenn es gar nicht anders geht, darf ein Feld darueber stehen. Alles andere sind Fenster
+local ANZEIGE = { "Minimap", "ActionBar", "MultiBar", "^BT4", "Buff", "^PlayerFrame", "^TargetFrame", "^PartyFrame", "^PartyMember", "^CompactRaid", "^CompactParty", "^ChatFrame", "ChatKnoepfe", "ChatFeld", "^GeneralDock", "^MainMenuBar", "^MicroMenu", "^BagsBar", "^PetFrame", "^StanceBar", "^UIWidget", "^ObjectiveTracker", "Zaehler$" }
+local function istAnzeige(f, n) local s = rein(f.GetFrameStrata and f:GetFrameStrata()); if s == "BACKGROUND" or s == "LOW" then return true end for _, m in ipairs(ANZEIGE) do if n and n:find(m) then return true end end return false end
+function P.hindernisse(eigene, eltern)   -- fenster, anzeige: Rechtecke von allem Sichtbaren, das die Maus annimmt. eigene: Rahmen, die nicht zaehlen
+    local fenster, anzeige, da = {}, {}, {}; local flaeche = UIParent:GetWidth() * UIParent:GetHeight()
+    local function nimm(f)
+        if type(f) ~= "table" or da[f] or eigene[f] then return end da[f] = true; if f.IsForbidden and f:IsForbidden() then return end
+        if not (f.IsVisible and rein(f:IsVisible()) == true) or f.IsMouseEnabled and rein(f:IsMouseEnabled()) ~= true or (zahl(f:GetAlpha()) or 1) < 0.1 or rein(f:GetFrameStrata()) == "TOOLTIP" then return end
+        local r = P.rechteck(f); if not r then return end local b, h = r[2] - r[1], r[3] - r[4]; if b < 16 or h < 16 or b * h > flaeche * 0.6 then return end local n = f.GetName and rein(f:GetName()); local l = istAnzeige(f, type(n) == "string" and n or nil) and anzeige or fenster; r.n = n; l[#l + 1] = r
+    end
+    for _, e in ipairs(eltern or { UIParent }) do if type(e) == "table" and e.GetChildren then for _, f in ipairs({ e:GetChildren() }) do nimm(f) end end end return fenster, anzeige
+end
+local function frei(r, l) for _, h in ipairs(l) do if P.schneidet(r, h) then return false end end return true end
+function P.suche(stellen, b, h, W, H, fenster, anzeige)   -- stellen: { x, oben, tiefste } der Reihe nach; je Stelle nach unten schieben. Erst ganz frei, sonst nur frei von Fenstern
+    for lauf = 1, 2 do for _, s in ipairs(stellen) do local x = s[1]
+        if x >= 0 and x + b <= W then local o = math.min(H, s[2]); while o - h >= math.max(0, s[3] or 0) do local r = { x, x + b, o, o - h }; if frei(r, fenster) and (lauf == 2 or frei(r, anzeige)) then return x, o, lauf end if (s[3] or 0) >= o - h then break end o = math.max(o - 12, (s[3] or 0) + h) end end end end
+end
+
+end)(...)
+;(function(...)   -- Kern/Vergleich.lua
+-- Michikusa: Vergleich im Arsenal (Wunsch vom 31.12.2026). Die Infofenster des Spiels stehen neben Figur und Liste statt darueber,
+-- und der Gegenstand, auf dem die Maus liegt, wird solange an der Figur anprobiert. Nur Ansicht: angelegt oder gekauft wird nie etwas.
+-- Baustein: V.packe und V.zonen sind reine Rechnung und auch fuer andere Fenster gedacht (Auktionshaus, Haendler).
+local K = MichikusaKern
+local V = {}
+K.vergleich = V
+local LUFT, KOPF, KLEIN = 4, 24, 80   -- KLEIN: kleinste Groesse in Prozent. KOPF: der Reiter "Ausgeruestet" ragt oben ueber das Vergleichsfenster hinaus
+-- tipps = { { b, h, kopf } }, zonen = { { links, rechts, oben, unten } }; je Fenster { x, oben } oder nil, wenn nicht alle hineinpassen. y zaehlt von unten
+function V.packe(tipps, zonen, luft, mal)
+    luft, mal = luft or LUFT, mal or 1
+    local r, z, x, y, breit = {}, 1, nil, nil, 0
+    for i, t in ipairs(tipps) do
+        local kopf = t[3] and KOPF * mal or 0
+        while true do
+            local o = zonen[z]; if not o then return end
+            if not x then x, y, breit = o[1], o[3], 0 end
+            if t[1] <= o[2] - x and t[2] + kopf <= y - o[4] then break end
+            if breit > 0 then x, y, breit = x + breit + luft, o[3], 0 else z, x = z + 1, nil end   -- naechste Spalte, dann naechste Zone
+        end
+        r[i] = { x, y - kopf }; y = y - kopf - t[2] - luft; breit = math.max(breit, t[1])
+    end
+    return r
+end
+-- Freie Stellen: rechts neben dem Fenster, links daneben, links samt Menuespalte (bis an die Figur), unter der Liste. fenster, figur, liste = { links, rechts, oben, unten }
+function V.zonen(W, H, fenster, figur, liste)
+    local oben = math.min(H - LUFT, fenster[3])
+    local rechts, links = { fenster[2] + LUFT, W - 2, H - LUFT, LUFT }, { 2, fenster[1] - LUFT, H - LUFT, LUFT }
+    local menue = { 2, figur[1] - LUFT, H - LUFT, LUFT }; local unter = { figur[2] + LUFT, W - 2, liste[4] - LUFT, LUFT }
+    rechts[3], links[3], menue[3] = oben, oben, oben
+    return rechts, links, menue, unter
+end
+local function mass(tipps, n, mal) local l, b = {}, 0; for i = 1, n do b = math.max(b, tipps[i][1]) end for i = 1, n do l[i] = { b * mal, tipps[i][2] * mal, tipps[i][3] } end return l end   -- alle gleich breit
+function V.plan(tipps, W, H, fenster, figur, liste, zeileY)   -- Notweg, wenn neben dem Fenster kein Platz ist. Zuerst alles, was nichts verdeckt (ueber, unter, neben dem Fenster, unter der Liste), notfalls verkleinert oder ohne Vergleich;
+    -- erst dann die Menuespalte. Plaetze, Anzahl, Notfall (ein Teil der Liste ist verdeckt), Verkleinerung
+    local rechts, links, menue, unter = V.zonen(W, H, fenster, figur, liste); local innen = { unter[1], fenster[2], unter[3], unter[4] }   -- zusammen mit "rechts" nur bis zum Fensterrand
+    local ueber, tief = { 2, W - 2, H, fenster[3] }, { 2, W - 2, fenster[4], 0 }
+    local frei, sonst = { { rechts }, { links }, { ueber }, { tief }, { unter }, { innen, rechts } }, { { menue }, { menue, unter }, { menue, innen, rechts } }
+    for _, wege in ipairs({ frei, sonst }) do
+        for n = #tipps, 1, -1 do
+            for mal = 100, KLEIN, -4 do local l = mass(tipps, n, mal / 100); for _, z in ipairs(wege) do local p = V.packe(l, z, 0, mal / 100); if p then return p, n, nil, mal / 100 end end end
+            if wege == sonst then   -- von ganz oben am Bildschirm, wenn es von der Fensterkante aus nicht reicht
+                menue[3], rechts[3] = H - LUFT, H - LUFT; local p = V.packe(mass(tipps, n, 1), { menue, innen, rechts }, 0); if p then return p, n, nil, 1 end
+            end
+        end
+    end
+    local b, h = mass(tipps, 1, 1)[1][1], tipps[1][2]; if W - 2 - b < figur[2] then return end   -- sehr kleiner Bildschirm: am rechten Rand, in der anderen Haelfte als die Zeile unter der Maus
+    return { { W - 2 - b, (zeileY or 0) > H / 2 and h + LUFT or H - LUFT } }, 1, true, 1
+end
+
+local function zahl(v) if issecretvalue and issecretvalue(v) then return end return type(v) == "number" and v or nil end
+local function rechteck(f)
+    if not (f and f.GetLeft) then return end local s = zahl(f:GetEffectiveScale()); local l, r, o, u = zahl(f:GetLeft()), zahl(f:GetRight()), zahl(f:GetTop()), zahl(f:GetBottom()); if not (s and l and r and o and u) then return end
+    s = s / UIParent:GetEffectiveScale(); return { l * s, r * s, o * s, u * s }
+end
+local function planer(owner)   -- gehoert die Zeile zum Ausruestungsplaner?
+    local F = K.an("OneForAll") and K.teil("OneForAll").ns; local g = F and F.UI and F.UI.GearPlannerInstance; if not (g and g.michiFigur and g:IsVisible()) then return end
+    local o = owner; for _ = 1, 8 do if type(o) ~= "table" then return end if o == g then return g end o = o.GetParent and o:GetParent() or nil end
+end
+local function listenEnde(owner)   -- Rechteck der sichtbaren Zeilen
+    local kind = owner:GetParent(); if not kind then return end local rollen = kind and kind:GetParent(); local r = rechteck(rollen) or rechteck(owner); if not r then return end
+    local tief = r[3]; for _, z in ipairs({ kind:GetChildren() }) do if z:IsShown() then local q = rechteck(z); if q then tief = math.min(tief, q[4]) end end end
+    return { r[1], r[2], r[3], math.max(tief, r[4]) }
+end
+-- Andocken (Wunsch vom 31.12.2026): neuer Gegenstand und Vergleich kleben als ein Kasten am Hauptfenster. Passt es untereinander nicht in die Hoehe, stehen sie nebeneinander, der neue Gegenstand am Fenster.
+local function saeulen(tipps, hoch, mal)   -- je Fenster { x, y von oben, Breite der Spalte }, dazu Breite und Hoehe des Kastens
+    local r, x, y, breit, h = {}, 0, 0, 0, 0; local spalte = {}
+    for i, t in ipairs(tipps) do
+        local kopf = t[3] and KOPF * mal or 0; local n = t[2] + kopf; if n > hoch then return end
+        if y > 0 and y + n > hoch then for _, q in ipairs(spalte) do q[3] = breit end x, y, breit, spalte = x + breit, 0, 0, {} end
+        r[i] = { x, y + kopf }; spalte[#spalte + 1] = r[i]; y = y + n; breit = math.max(breit, t[1]); h = math.max(h, y)
+    end
+    for _, q in ipairs(spalte) do q[3] = breit end return r, x + breit, h
+end
+function V.dock(tipps, W, H, fenster, von, bis)   -- links vor rechts, oben buendig; fehlt wenig, wird es bis auf 80 Prozent kleiner; erst wenn das nirgends geht, von der Oberkante des Schirms. Plaetze { x, oben }, Kasten { links, rechts, oben, unten }, Seite, Verkleinerung. von, bis: weiter darf der Kasten nicht reichen (sonst Schirmrand)
+    for _, hoch in ipairs({ math.min(H, fenster[3]), H }) do for mal = 100, KLEIN, -1 do local l = mass(tipps, #tipps, mal / 100); for _, v in ipairs({ { hoch, true }, { hoch } }) do
+        local p, b, h = saeulen(l, hoch, mal / 100);
+        if p and b <= (v[2] and fenster[1] - (von or 0) or (bis or W) - fenster[2]) then
+            local x = v[2] and fenster[1] - b or fenster[2]; for _, q in ipairs(p) do q[1], q[2] = x + (v[2] and b - q[1] - q[3] or q[1]), v[1] - q[2] end
+            return p, { x, x + b, v[1], v[1] - h }, v[2] and "links" or "rechts", mal / 100
+        end
+    end end end
+end
+-- Deckender Grund: eigene Flaechen hinter den Infofenstern. Am Spiel-Infofenster selbst wird nur der Rahmen kurz ausgeblendet; V.loese stellt alles zurueck.
+local GRUND = { 0.065, 0.058, 0.048 }
+local kaesten, blass, ecke, gebunden = {}, {}, nil, nil
+local function handbuch() local F = K.an("OneForAll") and K.teil("OneForAll").ns; return F and F.UI end
+local function kasten(i)
+    local k = kaesten[i]; if k then return k end
+    k = CreateFrame("Frame", nil, UIParent); kaesten[i] = k; k:SetFrameStrata("FULLSCREEN_DIALOG"); k:SetFrameLevel(400); k:EnableMouse(false); k.rand = {}
+    k.grund = handbuch().makeTexture(k, "BACKGROUND", GRUND[1], GRUND[2], GRUND[3], 1); k.grund:SetAllPoints()
+    for _, s in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
+        local r = k:CreateTexture(nil, "BORDER"); k.rand[s] = r; r:SetColorTexture(0.60, 0.48, 0.28, 1); local quer = s == "TOP" or s == "BOTTOM"; if quer then r:SetHeight(1) else r:SetWidth(1) end
+        r:SetPoint(quer and s .. "LEFT" or "TOP" .. s); r:SetPoint(quer and s .. "RIGHT" or "BOTTOM" .. s)
+    end
+    if i == 1 then k:SetScript("OnUpdate", function() if not (gebunden and (not k.win or k.win:IsVisible()) and GameTooltip:IsShown() and GameTooltip:GetOwner() == gebunden) then K.sicher(V.loese) end end) end
+    return k
+end
+function V.loese()
+    gebunden, V.stand = nil, nil; for _, k in ipairs(kaesten) do k:Hide() end if ecke then ecke:Hide() end
+    for f, a in pairs(blass) do if f.NineSlice then f.NineSlice:SetAlpha(a[1]) end if math.abs(f:GetScale() - a[2]) > 0.0001 then f:SetScale(a[2]) end blass[f] = nil; local _, an = f:GetPoint(1); for _, k in ipairs(kaesten) do if an == k then f:ClearAllPoints(); break end end end
+end
+function V.gebunden() return gebunden end
+local function merke(f) if not blass[f] then blass[f] = { f.NineSlice and f.NineSlice:GetAlpha() or 1, f:GetScale() or 1, f:GetEffectiveScale() }; if f.NineSlice then f.NineSlice:SetAlpha(0) end end return blass[f] end   -- wie es vorher war
+local function groesse(f, mal) local soll = blass[f][3] * mal / (f:GetParent() and f:GetParent():GetEffectiveScale() or 1); if math.abs(f:GetScale() - soll) > 0.0005 then f:SetScale(soll) end end
+local function setze(f, k, x, y)   -- haengt am Kasten: der wandert mit dem Fenster
+    local a, an, _, ax, ay = f:GetPoint(1); if not (a == "TOPLEFT" and an == k and f:GetNumPoints() == 1 and zahl(ax) and zahl(ay) and math.abs(ax - x) < 0.5 and math.abs(ay - y) < 0.5) then f:ClearAllPoints(); f:SetPoint("TOPLEFT", k, "TOPLEFT", x, y) end
+end
+local function winkel(win, seite, zu)   -- die runde Ecke des Fensters fuellen, damit an der Naht nichts durchscheint
+    if not ecke then ecke = handbuch().makeTexture(win, "BACKGROUND", GRUND[1], GRUND[2], GRUND[3], 1); ecke:SetDrawLayer("BACKGROUND", -8) end
+    ecke:ClearAllPoints(); local s = seite == "links" and "LEFT" or "RIGHT"; ecke:SetPoint("TOP" .. s); ecke:SetSize(10, 10); if zu then ecke:SetPoint("BOTTOM" .. s) end ecke:Show()
+end
+local function hauptfenster(owner) local U = handbuch(); local win = U and U.mainWindow; if not win then return end local o = owner; for _ = 1, 20 do if type(o) ~= "table" then return end if o == win then return win end o = o.GetParent and o:GetParent() or nil end end
+function V.lege(owner, tip, s1, s2)   -- wahr: die Infofenster stehen, das Handbuch setzt sie nicht mehr
+    local g, win = planer(owner), hauptfenster(owner); if not win or not g and not K.sicher(tip.GetItem, tip) then if gebunden then V.loese() end return false end
+    if g then V.probe(g, owner) end
+    return V.stelle(owner, win, tip, s1, s2, nil, nil, true, function(t, W, H, fenster)   -- neben dem Fenster ist kein Platz: Liste und Figur bleiben frei
+        local liste = listenEnde(owner); local figur = g and rechteck(g.michiFigur) or liste and { liste[1], liste[1], liste[3], liste[4] }; if not (figur and liste) then return end
+        return V.plan(t, W, H, fenster, figur, liste, (rechteck(owner) or {})[3])
+    end)
+end
+function V.stelle(owner, win, tip, s1, s2, von, bis, ecken, notweg)   -- Kasten an win kleben; auch fuer die Anprobe. notweg(Masse, W, H, Fenster) liefert dasselbe wie V.plan
+    local fenster = rechteck(win); if not fenster then return false end
+    local ui, l, t = UIParent:GetEffectiveScale(), { tip }, {}; if s1 then l[2] = s1 end if s1 and s2 then l[3] = s2 end
+    for i, f in ipairs(l) do local s = (blass[f] and blass[f][3] or f:GetEffectiveScale()) / ui; local b, h = zahl(f:GetWidth()), zahl(f:GetHeight()); if not (b and h) or b < 10 then if gebunden then V.loese() end return false end t[i] = { b * s, h * s, i > 1 } end
+    local W, H = UIParent:GetWidth(), UIParent:GetHeight(); 
+    -- dieselben Masse wie eben: nichts neu rechnen. Kleine Schwankungen durch das Verkleinern selbst zaehlen nicht
+    local z, alt = { W, H, fenster[1], fenster[2], fenster[3], fenster[4] }, V.stand; for _, q in ipairs(t) do z[#z + 1] = q[1]; z[#z + 1] = q[2] end
+    local gleich = alt and #alt.z == #z; if gleich then for i, q in ipairs(z) do if math.abs(q - alt.z[i]) > (i > 6 and 2 or 0.2) then gleich = false break end end end
+    if not gleich then alt = { z = z }; alt.p, alt.r, alt.seite, alt.mal = V.dock(t, W, H, fenster, von, bis); V.stand = alt end
+    local p, r, seite, mal = alt.p, alt.r, alt.seite, alt.mal; local n = #l
+    if p then
+        local k = kasten(1); local ws = win:GetEffectiveScale() / ui; local b, h, hoch = r[2] - r[1], r[3] - r[4], (r[3] - fenster[3]) / ws
+        if k.an ~= seite or k.hoch ~= hoch or k.win ~= win then k.an, k.hoch, k.win = seite, hoch, win; k:ClearAllPoints(); if seite == "links" then k:SetPoint("TOPRIGHT", win, "TOPLEFT", 1, hoch) else k:SetPoint("TOPLEFT", win, "TOPRIGHT", -1, hoch) end end
+        k:SetSize(b + ws, h); k.rand.LEFT:SetShown(seite == "links"); k.rand.RIGHT:SetShown(seite == "rechts"); k:Show(); for i = 2, #kaesten do kaesten[i]:Hide() end if ecken then winkel(win, seite, h >= fenster[3] - fenster[4] - 10) end
+        for _, f in ipairs(l) do merke(f); groesse(f, mal) end for i, f in ipairs(l) do local s = f:GetEffectiveScale() / ui; setze(f, k, (p[i][1] - r[1] + (seite == "rechts" and ws or 0)) / s, (p[i][2] - r[3]) / s) end
+    else
+        local _; p, n, _, mal = notweg(t, W, H, fenster); if not p then if gebunden then V.loese() end return false end if ecke then ecke:Hide() end
+        for i, f in ipairs(l) do
+            local k = kasten(i)
+            if i <= n then
+                merke(f); groesse(f, mal); local s, kopf = f:GetEffectiveScale() / ui, t[i][3] and KOPF * mal or 0; k.an = nil; k:ClearAllPoints(); k:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", p[i][1], p[i][2] + kopf); k:SetSize(mass(t, n, mal)[1][1], t[i][2] * mal + kopf); k.rand.LEFT:Show(); k.rand.RIGHT:Show(); k:Show(); setze(f, k, 0, -kopf / s)
+            else f:Hide(); k:Hide() end
+        end
+        for i = #l + 1, #kaesten do kaesten[i]:Hide() end
+    end
+    gebunden = owner; V.haken(); return true
+end
+
+-- Anprobe: solange die Maus auf der Zeile liegt. Was mit Rechtsklick anprobiert wurde, bleibt; "Zuruecksetzen" raeumt auf wie bisher.
+local dran, an
+local function basis(g)   -- zurueck auf das Angelegte, ohne das Bild neu zu laden: Drehung und Naehe bleiben
+    local m = g.michiModell; if not m then return end
+    if g.michiBasis and g.michiBasis(1) ~= nil then if m.Undress then pcall(m.Undress, m) end for i = 1, 19 do local l = g.michiBasis(i); if l then pcall(m.TryOn, m, l) end end elseif m.Dress then pcall(m.Dress, m) end
+    for _, l in ipairs(g.michiAn or {}) do pcall(m.TryOn, m, l) end
+end
+local gehakt
+function V.halte()   -- in jedem Bild, NACH dem Spiel und vor dem Zeichnen: Knoepfe wie beim Haendler setzen ihr Infofenster alle 0,2 Sekunden neu an ihren eigenen Platz
+    if not GameTooltip:IsShown() or K.anprobe and K.anprobe.halte() or not gebunden then return end
+    local function da(f) local _, an = f:GetPoint(1); for _, k in ipairs(kaesten) do if an == k then return true end end return false end
+    local s1, s2 = ShoppingTooltip1, ShoppingTooltip2; s1 = s1 and s1:IsShown() and s1 or nil; s2 = s1 and s2 and s2:IsShown() and s2 or nil
+    if not da(GameTooltip) or s1 and not da(s1) or s2 and not da(s2) then V.lege(gebunden, GameTooltip, s1, s2) end
+end
+function V.haken() if gehakt then return end gehakt = true; GameTooltip:HookScript("OnUpdate", function() K.sicher(V.halte) end); GameTooltip:HookScript("OnHide", function() if gebunden then K.sicher(V.loese) end if an then C_Timer.After(0.05, function() if not (GameTooltip:IsShown() and planer(GameTooltip:GetOwner())) then K.sicher(V.ende) end end) end end) end
+function V.merke(g, link) g.michiAn = g.michiAn or {}; g.michiAn[#g.michiAn + 1] = type(link) == "string" and link or "item:" .. tostring(link) end
+function V.probe(g, owner)
+    local e = type(owner) == "table" and rawget(owner, "e"); local link = type(e) == "table" and (e.link or e.id and "item:" .. e.id) or nil; if link == an and dran == g then return end
+    local m = g.michiModell; if not (link and m and m.TryOn) or (m:GetAlpha() or 1) == 0 then return end
+    V.haken(); if an then basis(g) end
+    if C_Item and C_Item.IsDressableItemByID and e.id and K.sicher(C_Item.IsDressableItemByID, e.id) == false then an, dran = link, g return end
+    dran, an = g, link; pcall(m.TryOn, m, link)
+end
+function V.ende() if an and dran then local g = dran; an, dran = nil, nil; basis(g) end end
+
+end)(...)
+;(function(...)   -- Kern/Werben.lua
+-- Michikusa: /werben (Wunsch vom 31.12.2026). Erst im Chat den Kanal waehlen, dann /werben: der fertige Text steht in der Eingabezeile desselben Kanals.
+-- Abgeschickt wird er nur von dir mit Enter. Nichts wird von selbst gesendet oder wiederholt.
+local K = MichikusaKern
+local P = K.planer
+local rein = P.rein
+local W = {}
+K.werben = W
+local GILDE, GRENZE, PAUSE = "Michikusa no Yado", 255, 600
+local VORLAGE = "Hey, hier ist [Name]! Ruhige Gilde [Gilde] sucht Mitspieler. Jeder ist willkommen, auch Neulinge. Wir machen Quests, Dungeons und Raids zusammen und helfen uns. Kein Stress! [Discord]"
+local function db() MichikusaDB = MichikusaDB or {}; return MichikusaDB end
+local function cdb() MichikusaCharDB = MichikusaCharDB or {}; return MichikusaCharDB end
+function W.fuelle(t)   -- Platzhalter einsetzen, eine Zeile daraus machen
+    local g = P.gilde() or GILDE; local w = { ["[Name]"] = P.ich() or UnitName("player") or "", ["[Gilde]"] = g, ["[Discord]"] = (K.DISCORD:gsub("^https?://", "")) }
+    t = (t or ""):gsub("%[%a+%]", w):gsub("[\r\n|]+", " "):gsub("%s+", " "); return (t:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+function W.vorlage() local t = db().werbetext; return type(t) == "string" and t ~= "" and t or VORLAGE end
+function W.text()   -- fertiger Text, oder nil und warum nicht
+    if not db().werbetext and P.gilde() ~= GILDE then return nil, "Der fertige Text gehört zur Gilde " .. GILDE .. ". Schreib mit /werben ändern deinen eigenen." end
+    local t = W.fuelle(W.vorlage()); if t == "" then return nil, "Dein Text ist leer. Mit /werben ändern schreibst du einen neuen." end
+    if #t > GRENZE then return nil, ("Dein Text ist %d Zeichen zu lang für eine Chatzeile. Kürze ihn mit /werben ändern."):format(#t - GRENZE) end
+    return t
+end
+local function box() return ChatFrameUtil and ChatFrameUtil.ChooseBoxForSend and ChatFrameUtil.ChooseBoxForSend() or ChatFrame1 and ChatFrame1.editBox end
+function W.lege()   -- den Text in die Eingabezeile legen, in den Kanal, der dort gerade gewaehlt ist
+    local t, warum = W.text(); if not t then K.sag(warum) return false end
+    local e = box(); if not e then return false end
+    local art, kanal, wem = rein(e:GetChatType()), rein(e.GetChannelTarget and e:GetChannelTarget()), rein(e.GetTellTarget and e:GetTellTarget())
+    C_Timer.After(0, function()   -- nach dem Befehl macht das Spiel die Zeile zu, darum einen Augenblick spaeter wieder auf
+        local U = ChatFrameUtil or {}; if art == "CHANNEL" and kanal then e:SetChannelTarget(kanal) elseif art == "WHISPER" and wem then e:SetTellTarget(wem) end
+        if art then e:SetChatType(art) end if U.ActivateChat then U.ActivateChat(e) else e:Show(); e:SetFocus() end
+        e:SetText(t); if e.UpdateHeader then e:UpdateHeader() end if e.SetCursorPosition then e:SetCursorPosition(#t) end
+    end)
+    local d, j = cdb(), GetServerTime(); local her = d.werbenUm and j - d.werbenUm; d.werbenUm = j
+    if her and her >= 0 and her < PAUSE then K.sag(("Zuletzt vor %d Minuten geworben. Warte lieber etwas, sonst gilt es schnell als Spam."):format(math.max(1, math.floor(her / 60 + 0.5)))) end
+    return true
+end
+function W.knopf() return P.gilde() == GILDE or type(db().werbetext) == "string" end   -- Knopf in der Chatleiste: nur fuer unsere Gilde oder mit eigenem Text
+function W.klick()   -- Knopf "Werben": immer in den Kanal Allgemein, gefunden am Namen, nicht an der Nummer
+    local C = K.chat; local k = C and C.kanal("GEBIET"); if not k then K.sag("Hier gibt es gerade keinen Kanal Allgemein. In Städten und Gebieten geht es wieder.") return false end
+    local e = box(); if not e then return false end e:SetChannelTarget(k.nr); e:SetChatType("CHANNEL"); return W.lege()
+end
+local f
+function W.aendern()
+    if not f then
+        f = CreateFrame("Frame", "MichikusaWerben", UIParent, "BackdropTemplate"); K.rand(f); f:SetSize(470, 214); f:SetPoint("CENTER", 0, 90); f:SetFrameStrata("DIALOG"); f:EnableMouse(true); if UISpecialFrames then table.insert(UISpecialFrames, "MichikusaWerben") end
+        local t = K.schrift(f, "GameFontNormalLarge", K.GOLD); t:SetPoint("TOPLEFT", 22, -18); t:SetText("Text zum Werben ändern")
+        local h = K.schrift(f, "GameFontHighlightSmall", { 0.70, 0.67, 0.60 }); h:SetPoint("TOPLEFT", 22, -40); h:SetWidth(426); h:SetJustifyH("LEFT"); h:SetText("[Name], [Gilde] und [Discord] füllt das Addon selbst aus.")
+        local r = CreateFrame("Frame", nil, f, "BackdropTemplate"); r:SetPoint("TOPLEFT", 20, -60); r:SetSize(430, 86); r:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 }); r:SetBackdropColor(0.03, 0.03, 0.04, 0.9); r:SetBackdropBorderColor(0.55, 0.45, 0.3, 1)
+        f.e = CreateFrame("EditBox", nil, r); f.e:SetMultiLine(true); f.e:SetAutoFocus(false); f.e:SetFontObject("ChatFontNormal"); f.e:SetPoint("TOPLEFT", 8, -8); f.e:SetPoint("BOTTOMRIGHT", -8, 8); f.e:SetMaxLetters(400); f.e:SetScript("OnEscapePressed", function() f:Hide() end); r:EnableMouse(true); r:SetScript("OnMouseDown", function() f.e:SetFocus() end)
+        f.z = K.schrift(f, "GameFontHighlightSmall"); f.z:SetPoint("TOPRIGHT", r, "BOTTOMRIGHT", 0, -4)
+        f.e:SetScript("OnTextChanged", function(s) local n = #W.fuelle(s:GetText() or ""); f.z:SetText(n .. " von " .. GRENZE .. " Zeichen"); if n > GRENZE then f.z:SetTextColor(0.95, 0.36, 0.28) else f.z:SetTextColor(0.70, 0.67, 0.60) end end)
+        f.ok = K.knopf(f, "Speichern", 110, 24, function() local n = P.sauber and f.e:GetText() or f.e:GetText(); if #W.fuelle(n) > GRENZE then K.sag("Der Text ist noch zu lang für eine Chatzeile.") return end db().werbetext = n ~= VORLAGE and n ~= "" and n or nil; f:Hide(); K.sag("Gespeichert. Mit /werben legst du ihn in den Chat.") end); f.ok:SetPoint("BOTTOMRIGHT", -20, 16)
+        f.weg = K.knopf(f, "Knopf ausblenden", 150, 24, function() local d = K.chat.db(); d.wege = d.wege or {}; local weg = d.wege.WERBEN ~= false; d.wege.WERBEN = not weg and nil; if weg then d.wege.WERBEN = false end f:Hide(); K.chat.leiste(); K.sag(weg and "Der Knopf ist weg. Mit /werben ändern holst du ihn zurück." or "Der Knopf ist wieder da.") end); f.weg:SetPoint("BOTTOM", 0, 16)
+        f.alt = K.knopf(f, "Vorgabe", 110, 24, function() f.e:SetText(VORLAGE) end); f.alt:SetPoint("BOTTOMLEFT", 20, 16)
+    end
+    f:Show(); f.weg:SetText((K.chat.db().wege or {}).WERBEN == false and "Knopf zeigen" or "Knopf ausblenden"); f.e:SetText(W.vorlage()); f.e:SetFocus()
+end
+SLASH_MICHIKUSAWERBEN1 = "/werben"
+SlashCmdList.MICHIKUSAWERBEN = function(t) t = t or ""; if t:find("ndern", 1, true) or t:find("NDERN", 1, true) then C_Timer.After(0, W.aendern) else W.lege() end end
+
+end)(...)
+;(function(...)   -- Kern/SelteneTiere.lua
+-- Erzeugt von seltene/bauen.py, nicht von Hand aendern. Seltene und besondere Tiere fuer Jaeger. Quellen: Petopia Forever, Wowhead Forever (Namen, Fundpunkte), warcraft.wiki.gg und
+-- CMaNGOS classic-db (GPL-3.0) fuer die Wartezeiten: Classic-Werte, in Forever nicht gemessen. Nummer|Name|Familie|Stufe|Elite|Gebiet|Karte|x|y|Gruppe|Aussehen|Lehrt|Wartezeit|Ausloeser
+local K = MichikusaKern
+local D = [[
+251245|Rudelkralle|Cat|5|0|Zephras Isle|2521|41.6|45.3|1|braun|Ducken 1||
+471|Giftzahnbrutmutter|Spider|7|1|Elwynn Forest|1429|61.4|47.4|1|grün|Beißen 1|1 bis 2,5 Stunden|
+14430|Dämmerpirscher|Cat|9|0|Teldrassil|1438|57.4|76.6|1|gefleckt schwarz||etwa 1 bis 2 Stunden|
+3068|Mazzranache|Tallstrider|9|0|Mulgore|1412|37.1|48.4|1|rosa|Ducken 1|etwa 24 bis 48 Stunden|
+276198|Shal'ma|Cat|9|0|Durotar|1411|61.2|89.4|1|schwarz gestreift|Ducken 1||
+276189|Borstenpelzmatriarchin|Bear|10|0|Elwynn Forest|1429|59.4|80|1|grau|Klaue 2||
+5807|Der Kratzer|Cat|10|0|Mulgore|1412|51.4|27.4|1|gold||etwa 1 Stunde|
+256492|Farnfeder|Tallstrider|10|0|Zephras Isle|2521|51.4|82.4|1|blau lila|||
+276111|Geistfang|Cat|10|0|Dun Morogh|1426|80.6|46.8|1|eisig blau|Klaue 2||
+1132|Holzplanke|Wolf|10|0|Dun Morogh|1426|34.6|41.6|1|silbergrau|Beißen 2|etwa 4 bis 6 Stunden|
+276101|Nachtschrei|Bird of Prey|10|0|Teldrassil|1438|40.1|54.9|1|lila|Meins! 1||
+255887|Slydris|Fox|10|0|Zephras Isle|2521|50.6|51.2|1|gold|||
+5823|Todesschinder|Scorpid|11|0|Durotar|1411|37|50.4|1|schwarz|Klaue 2, Skorpidgift 1|etwa 1,5 bis 2,5 Stunden|
+1130|Bjarn|Bear|12|0|Dun Morogh|1426|56.4|58.8|1|weiß|Klaue 2|etwa 45 Minuten|
+270196|Jai'vhanel|Bird of Prey|12|0|Darkshore|1439|44.6|58.5|1|schwarz|Meins! 1||
+274300|Kaltkrächzer|Wolf|12|1|Tirisfal Glades|1420|17.8|68.4|1|geisterhaft blau|Wutgeheul 1||
+10357|Ressan der Aufstachler|Bat|12|0|Tirisfal Glades|1420|55.4|61.6|1|blass|Überschall 1|1,5 bis 2,5 Stunden|
+12431|Blutmaul|Wolf|13|0|Silverpine Forest|1421|47|18.8|1|hell grau||etwa 24 bis 48 Stunden|
+5865|Dishu|Cat|13|0|The Barrens|1413|49.3|26.8|1|gefleckt orange||etwa 5 bis 8 Stunden|
+259388|Nebelmähne|Bear|13|0|Zephras Isle|2521|60.3|36.2|1|grau|Prankenhieb 1||
+2175|Schattenklaue|Cat|13|0|Darkshore|1439|39.6|38.2|1|schwarz gestreift||etwa 1 bis 24 Stunden|
+10359|Sri'skulk|Spider|13|0|Tirisfal Glades|1420|88.8|50.6|1|schwarz Witwen|Beißen 2, Gespinst 1|etwa 1 bis 3 Stunden|
+12432|Zwingenkiefer|Bear|14|0|Silverpine Forest|1421|55.1|61|1|braun||etwa 1,5 bis 2,5 Stunden|
+210107|Kicher|Crocolisk|15-16|0|Loch Modan|1432|54.4|55.4|1|weiß|Beißen 2||
+12433|Krethis Shadowspinner|Spider|15|0|Silverpine Forest|1421|35.4|9|1|schwarz Witwen||etwa 1,5 bis 2,5 Stunden|
+14268|Lord Condar|Carrion Bird|15-16|0|Loch Modan|1432|77.4|74.4|1|rot||etwa 2 bis 3 Stunden|
+5829|Snort der Spotter|Hyena|17|0|The Barrens|1413|40.6|23.6|1|lila||etwa 2 bis 3 Stunden|
+14266|Shanda die Weberin|Spider|19|0|Loch Modan|1432|77.8|52.2|1|grau|Beißen 3|etwa 4 bis 6 Stunden|
+5842|Takk der Springer|Raptor|19|1|The Barrens|1413|60.4|9.4|1|grau||4 bis 6 Stunden|
+2172|Schreitergelegemutter|Tallstrider|20|1|Darkshore|1439|37.6|92|1|türkis|Beißen 3, Staubwolke 1|etwa 1 bis 24 Stunden|
+2476|Großer Lochkrokilisk|Crocolisk|22|0|Loch Modan|1432|58.8|29.8|1|gelb|Beißen 3|etwa 10,5 bis 16 Stunden|
+10644|Nebelheuler|Wolf|22|0|Ashenvale|1440|22.6|29.6|1|stürmisch grau|Wutgeheul 1|etwa 8,5 bis 12,5 Stunden|
+616|Chatter|Spider|23|0|Redridge Mountains|1433|51.3|41.6|1|rot|Beißen 3|4 bis 6 Stunden|
+5828|Humar der Stolze Lord|Cat|23|1|The Barrens|1413|62|33.6|1|schwarz||6 bis 8 Stunden|
+521|Lupos|Wolf|23|0|Duskwood|1431|22.3|27.5|1|silbergrau|Beißen 3|4 bis 6 Stunden|
+1112|Egelwitwe|Spider|24|0|Wetlands|1437|46.4|64.3|1|grau|Beißen 4|etwa 5 bis 8 Stunden|
+14279|Kriechfänger|Spider|24|0|Hillsbrad Foothills|1424|33.6|56.2|1|grau|Beißen 3|etwa 8,5 bis 12,5 Stunden|
+5834|Azzere die Himmelsklinge|Wind Serpent|25|0|The Barrens|1413|45|62.6|1|rot||etwa 4 bis 6 Stunden|
+462|Vultros|Carrion Bird|26|0|Westfall|1436|52.3|24.7|1|blau||etwa 21 bis 32 Stunden|
+574|Naraxis|Spider|27|0|Duskwood|1431|86.4|48.8|1|rot|Beißen 4|5 bis 8 Stunden|
+14280|Samras|Bear|27|0|Hillsbrad Foothills|1424|86.2|38.6|1|schwarz||etwa 10,5 bis 16 Stunden|
+1140|Scharfzahnmatriarchin|Raptor|31|0|Wetlands|1437|70.2|29.6|1|gelb||etwa 32 bis 48 Stunden|
+12037|Ursol'lok|Bear|31|0|Ashenvale|1440|82.8|55.2|1|schwarz||etwa 12 bis 24 Stunden|
+4425|Blinder Jäger|Bat|32|1|Razorfen Kraul||||1|blass|Ducken 3, Sturzflug 1|etwa 1 bis 24 Stunden|
+14228|Kicherer|Hyena|34|0|Desolace|1443|57.1|8.9|1|grau||etwa 12 bis 24 Stunden|
+272389|Sumpfeule|Bird of Prey|34-36|0|Alterac Mountains|1416|31.3|34.7|1|braun|Meins! 3||
+14222|Araga|Cat|35|0|Alterac Mountains|1416|30.6|85|1|braun und hellbraun||24 bis 36 Stunden|
+5937|Übelstich|Scorpid|35|1|Thousand Needles|1441|71.8|69.4|1|weiß|Klaue 5, Skorpidgift 2|etwa 12 bis 24 Stunden|
+684|Schattentatzenpanther|Cat|37-38|0|Stranglethorn Vale|1434|39.8|34|1|schwarz|Schleichen 1|schon nach wenigen Minuten|
+729|Sin'Dall|Cat|37|0|Stranglethorn Vale|1434|32.2|17.2|1|orange gestreift|Spurt 1|schon nach wenigen Minuten|
+2850|Zerbrochener Zahn|Cat|37|0|Badlands|1418|61.6|29.6|1|goldbraun|Spurt 1|etwa 1 bis 24 Stunden|
+2753|Barnabus|Wolf|38|0|Badlands|1418|52|69.2|1|rot|Beißen 5|etwa 48 bis 72 Stunden|
+14232|Dart|Raptor|38|0|Dustwallow Marsh|1445|46.8|18.9|1|orange||etwa 5 bis 8 Stunden|
+14233|Reißerschuppe|Crocolisk|39|0|Dustwallow Marsh|1445|43.2|53.4|1|grün|Beißen 6|etwa 10,5 bis 16 Stunden|
+728|Bhag'thera|Cat|40|1|Stranglethorn Vale|1434|48.8|23.8|1|schwarz|Spurt 2|schon nach wenigen Minuten|
+4380|Graunebelwitwe|Spider|40|0|Dustwallow Marsh|1445|31|20.6|1|||etwa 12 bis 24 Stunden|
+14234|Hayoc|Wind Serpent|41|0|Dustwallow Marsh|1445|53.4|65.4|1|weiß||etwa 12 bis 24 Stunden|
+8211|Klippenspringer|Wolf|42|0|The Hinterlands|1425|20.4|51.6|1|dunkel grau|Beißen 6, Spurt 2|etwa 12 bis 24 Stunden|
+5356|Knurrer|Wolf|42|0|Feralas|1444|79.4|38.8|1|kohle schwarz|Beißen 6, Wutgeheul 3|etwa 5 bis 8 Stunden|
+14491|Kurmokk|Gorilla|42|0|Stranglethorn Vale|1434|34|64.6|1|rot||etwa 12 bis 24 Stunden|
+731|König Bangalash|Cat|43|1|Stranglethorn Vale|1434|38.2|35.4|1|gestreift weiß|Klaue 6, Schleichen 2|schon nach wenigen Minuten|
+8208|Mordlustige Eiterpfote|Hyena|43|0|Tanaris|1446|52.2|32.2|1|orange|Spurt 2|etwa 48 bis 72 Stunden|
+222243|Rabengeier|Carrion Bird|43|1|Tanaris|1446|47.5|31.7|1|weiß|Demoralisierendes Kreischen 2, Sturzflug 2||
+5352|Silbergrimm der Weise|Bear|43|0|Feralas|1444|67|47.8|1|schwarz|Klaue 6|etwa 12 bis 24 Stunden|
+4841|Schlammwühler|Crocolisk|45|0|Dustwallow Marsh|1445|47.6|56.2|1|weiß|Beißen 6|schon nach wenigen Minuten, kein seltenes Tier|
+8207|Großer Feuervogel|Carrion Bird|46|0|Tanaris|1446|47.4|37|1|rot|Sturzflug 2|etwa 12 bis 24 Stunden|
+8277|Rekk'tilac|Spider|48|0|Searing Gorge|1427|61.8|73|1|Lava|Beißen 7|etwa 5 bis 8 Stunden|
+5349|Arash-ethis|Wind Serpent|49|0|Feralas|1444|46.2|24.4|1|weiß|Sturzflug 2, Blitzschlagatem 5|etwa 24 bis 36 Stunden|
+14339|Todesheuler|Wolf|49|0|Felwood|1448|49.4|78.8|1|silbergrau|Beißen 6, Wutgeheul 3|etwa 12 bis 24 Stunden|
+3581|Kanalbestie|Crocolisk|50|0|Stormwind City|1453|55.3|67.5|1|weiß|Beißen 7|etwa 32 bis 48 Stunden|
+14344|Mongress|Bear|50|0|Felwood|1448|43.6|77.6|1|braun|Klaue 7|etwa 32 bis 48 Stunden|
+8303|Suhlaman|Boar|50|0|Blasted Lands|1419|57.8|28|1|schwarz|Sturmangriff 5, Spurt 3|etwa 12 bis 24 Stunden|
+8213|Eisenpanzer|Turtle|51|0|The Hinterlands|1425|77.2|64.6|1|grau|Beißen 7|etwa 12 bis 24 Stunden|
+8300|Verheerer|Hyena|51|0|Blasted Lands|1419|58.2|36.2|1|lila|Spurt 3|etwa 12 bis 24 Stunden|
+8299|Fledderschnabel|Carrion Bird|52|0|Blasted Lands|1419|59.4|39.6|1||Sturzflug 3||
+14343|Olm der Weise|Bird of Prey|52|0|Felwood|1448|55.6|21.6|1|weiß||etwa 12 bis 24 Stunden|
+6585|Uhk'loc|Gorilla|52|0|Un'Goro Crater|1449|68.4|13.2|1|weiß|Beißen 7|etwa 48 bis 72 Stunden|
+8301|Clack der Häscher|Scorpid|53|0|Blasted Lands|1419|53.8|36.8|1|weiß|Klaue 7||
+10077|Totenreißer|Wolf|53|0|Burning Steppes|1428|81.8|33.8|1|schwarz||etwa 12 bis 24 Stunden|
+263935|Alter Rostheuler|Wolf|57-58|1|Mount Hyjal|2482|54.2|68.8|1|braun und grau|Beißen 8, Wutgeheul 4||
+14472|Gretheer|Spider|57|0|Silithus|1451|41|56.6|1|grau||etwa 12 bis 24 Stunden|
+249493|Nachtsäblerwächter|Cat|57-59|0|Mount Hyjal|2482|72.1|36.6|1|schwarz Säbler|Spurt 2, Schleichen 2||
+10200|Rak'shiri|Cat|57|0|Winterspring|1452|50.6|15|1|türkisblau Säbler|Spurt 3|etwa 24 bis 48 Stunden|
+7434|Rudelbehüterin der Frostsäbler|Cat|59-60|0|Winterspring|1452|50|9.8|1|lavendel Säbler||schon nach wenigen Minuten|
+277645|Grauer Fuchs|Fox|22-23|0|Duskwood|1431|15.3|56.9|2|schwarz|Tanz des Täuschers 1||
+2408|Schnappkiefer|Turtle|30-31|0|Hillsbrad Foothills|1424|81|54.8|2|grün|Beißen 4, Panzerschild 1|schon nach wenigen Minuten|
+14223|Cranky Benj|Turtle|32|0|Alterac Mountains|1416|30.4|37|2|orange|Beißen 4, Panzerschild 1|etwa 12 bis 24 Stunden|
+5858|Versengende Lavaspinne|Spider|47-49|0|Searing Gorge|1427|29.4|56.6|2|Lava|Gespinst 4|schon nach wenigen Minuten|
+272384|Alter Dolchrachen|Crocolisk|48-49|0|Dustwallow Marsh|1445|50.8|60.1|2|weiß|Zerstückeln 4||
+6508|Gifthautravasaurus|Raptor|50-51|0|Un'Goro Crater|1449|69.2|52.4|2|schwarz|Wildes Verwunden 5|schon nach wenigen Minuten|
+2522|Jagueropirscher|Cat|50|0|Stranglethorn Vale|1434|36.6|81|2|schwarz|Ducken 5, Schleichen 3|schon nach wenigen Minuten|
+6516|Un'Goro-Donnerer|Gorilla|52-53|0|Un'Goro Crater|1449|67.6|15.4|2|dunkel grau|Donnerstampfer 3|schon nach wenigen Minuten|
+7430|Frostsäblerjunges|Cat|55-56|0|Winterspring|1452|51.4|11.2|2|weiß|Ducken 6|schon nach wenigen Minuten|
+9622|U'cha|Gorilla|55|0|Un'Goro Crater|1449|68.6|12.6|2|rot|Donnerstampfer 3|schon nach wenigen Minuten|
+2931|Zaricotl|Carrion Bird|55-56|1|Badlands|1418|34.9|65.9|2|rot|Demoralisierendes Kreischen 4, Sturzflug 3|etwa 24 bis 48 Stunden|
+249225|Geistfangalpha|Wolf|56-57|0|Mount Hyjal|2482|25.8|42|2|warm grau|Beißen 8, Wutgeheul 4||
+249053|Hyjaleule|Bird of Prey|56-57|0|Mount Hyjal|2482|32|74.4|2|lila|Meins! 5||
+14476|Krellack|Scorpid|56|0|Silithus|1451|65.4|33.2|2|schwarz|Skorpidgift 4|etwa 12 bis 24 Stunden|
+8602|Monströse Seuchenfledermaus|Bat|56-58|0|Eastern Plaguelands|1423|52.2|28|2|lila und rot|Ducken 6|schon nach wenigen Minuten|
+249474|Rostlaubfuchs|Fox|56-57|0|Mount Hyjal|2482|43.6|40.1|2|rot|Tanz des Täuschers 1||
+11736|Steinpanzerzange|Scorpid|56-57|0|Silithus|1451|43|56.4|2|gelb|Skorpidgift 4|schon nach wenigen Minuten|
+10806|Ursius|Bear|56|1|Winterspring|1452|61|32.2|2|weiß|Klaue 8, Prankenhieb 5|schon nach wenigen Minuten|
+9696|Worg der Blutäxte|Wolf|56-57|0|Blackrock Spire||||2|schwarz|Beißen 8, Spurt 3, Wutgeheul 4|etwa 2 bis 3 Stunden|
+249224|Abkömmling von Tortolla|Turtle|57-58|0|Mount Hyjal|2482|35.6|44.8|2|grau|Panzerschild 1||
+7445|Alter Splitterzahn|Bear|57-58|0|Winterspring|1452|58.8|21.6|2|weiß|Klaue 8|schon nach wenigen Minuten|
+7456|Winterspringkreischer|Bird of Prey|57-59|0|Winterspring|1452|58.8|26.4|2|weiß|Klaue 8, Meins! 5|schon nach wenigen Minuten|
+7432|Frostsäblerpirscherin|Cat|59-60|0|Winterspring|1452|52.1|15.1|2|weiß|Spurt 3, Schleichen 3|schon nach wenigen Minuten|
+272342|Gigantische Seuchenfledermaus|Bat|60|0|Eastern Plaguelands|1423|25.2|60.4|2|braun|Überschall 5||
+272386|Kicherfangmatriarchin|Hyena|60|0|Blasted Lands|1419|58.9|39.8|2|grau|Sehnenriss 5||
+272377|Methusalemkrabbe|Crab|60|0|Swamp of Sorrows|1435|78.7|95.1|2|onyx und rubin|Zwicken 5||
+272392|Riesiger Mondschreiter|Tallstrider|60|0|Moonglade|1450|36.8|36.2|2|lila|Beißen 8, Staubwolke 5||
+11357|Sohn von Hakkar|Wind Serpent|60|1|Zul'Gurub||||2|rot Wind|Blitzschlagatem 6|etwa 0 bis 120 Minuten|
+272401|Talschreier|Wind Serpent|60|0|Feralas|1444|53.4|51.1|2|scharlachrot Wind Natter mit dunkel|Sturzflug 3, Blitzschlagatem 6||
+16117|Verseuchtes Schwein|Boar|60|0|Eastern Plaguelands|1423|15|31.8|2|kränklich|Sturmangriff 6|schon nach wenigen Minuten|
+3475|Echeyakee|Cat|16|0|The Barrens|1413|55.8|17.2|3|weiß|||Horde-Quest „Echeyakee“ (Quest 881) von Sergra Darkthorn im Wegekreuz (Crossroads), Brachland. Mit der Quest bekommst du das Horn von Echeyakee (Horn of Echeyakee). Laut Questtext liegt sein Lager nordwestlich, auf der Nordseite eines kleinen Berges zwischen Kodoknochen; dort das Horn blasen, Echeyakee kommt zu dir. Zähmen zählt laut Wiki ebenfalls als Questziel.
+3503|Silithidbeschützer|Crab|18-19|0|The Barrens|1413|43.6|70|3|rot||schon nach wenigen Minuten|Ablauf unbelegt. Petopia führt das Tier als „Spawned“ (Field of Giants, Brachland), die Wiki-Seite sagt nur, dass Jäger es früher mit einem Emote herbeigerufen haben. Kein belastbarer Auslöser gefunden.
+3619|Geistersäbler|Cat|19-20|0|Darkshore|1439|59.6|18|3|geisterhaft gefleckt weiß|Klaue 3||Ruinen von Mathystra (Ruins of Mathystra), Dunkelküste: Katzenstatuetten (Cat Figurine, Objekt 13359, deutsch „Katzenstatuette“) anklicken, bis ein Geistersäbler erscheint. Die Statuetten sind ein Behälter; nur gelegentlich erscheint ein Säbler. Achtung: Eine GLÜHENDE Katzenstatuette (Glowing Cat Figurine) beschwört stattdessen einen Geistersäbler-Wächter, der für dich kämpft und nicht zähmbar ist. Gezähmt bleibt die Katze geisterhaft durchscheinend. Laut Wiki stirbt ein frisch gezähmter Geistersäbler einmalig nach einigen Minuten (vermutlich Beschwörungs-Timer) und verhält sich danach normal.
+3257|Ishamuhale|Raptor|19|0|The Barrens|1413|59.8|30.4|3|rot|||Horde-Quest „Ishamuhale“ (Stufe 19, ab 10) von Jorn Skyseer in Camp Taurajo. Ein Zhevra töten, den Kadaver zum toten Baum nordwestlich von Ratschet (Ratchet) bringen; Ishamuhale wird vom Geruch angelockt.
+4264|Kluftmoosmatriarchin|Spider|22|0|Stonetalon Mountains|1442|53|73.2|3|grün|Gespinst 1||Ablauf unbelegt. Petopia Forever markiert die Deepmoss-Matriarchin als „Spawned“ (Sishir Canyon, Steinkrallengebirge), Petopia Classic nicht. Wiki nennt nur den Fundort 44.6, 42.6.
+2275|Wütender Stanley|Wolf|24|0|Hillsbrad Foothills|1424|||3|schwarz|||Stanley (Hund in den Vorgebirgen von Hillsbrad) verwandelt sich während der Horde-Quest „Elixir of Pain“ in Enraged Stanley, der dann zähmbar ist.
+10882|Arikara|Wind Serpent|28|1|Thousand Needles|1441|37.5|34.3|3|rot Wind Natter mit orange|||Horde-Quest „Arikara“ (Stufe 28, ab 24) von Magatha Grimtotem. Zum Darkcloud Pinnacle in Tausend Nadeln: vom Großen Aufzug nach Süden, an der Weggabelung links, Pfadbeginn bei 31,36. Auf der Felsnadel mit nur einer Brücke und großer Feuerstelle (37,35) das Incendia-Pulver (Incendia Powder) nahe dem Feuer benutzen, Arikara erscheint (Stufe 28, Elite).
+271336|Massaker|Raptor|30|1|Wetlands|1437|68.9|28.8|3|schwarz|||Wird während der Allianz-Quest „Carnage“ am Raptorgrat (Raptor Ridge), Sumpfland, beschworen (Petopia Forever).
+258922|Hungriger Krokilisk|Crocolisk|37-38|0|Riverglades|2548|46|70.8|3|grau|Zerstückeln 3||Wird während der Quest „Helping Hands“ in den Flusslanden beschworen (Petopia Forever). Laut Wiki ist „Helping Hands“ eine Allianz-Quest (Stufe 39, ab 36), Questgeber Hurley, Abgabe bei Halligan Turner; das Wiki erwähnt das Krokilisk allerdings nicht.
+4660|Skelettpfote der Maraudine|Hyena|37-38|0|Desolace|1443|39.6|61.7|3|gelb|Sehnenriss 3||Erscheint am Ende des Tals der Speere (Valley of Spears), Desolace, während der Begleitquest „Get Me Out of Here!“.
+213795|Gharrik|Carrion Bird|40|0|Badlands|1418|22.4|67.4|3|dunkel rot|Demoralisierendes Kreischen 2||Laut Petopia Forever: Questreihe beginnt mit einer zufällig erbeuteten Primitiven Zeichnung (Primitive Drawing) von Ogern im Ödland. Sie startet „Terror of the Desert Skies“, die zu Hemet Nesingwary im Schlingendorntal führt; dessen gleichnamige Folgequest schickt dich zurück ins Ödland, wo du Gharrik an einem großen Nest (Large Nest) nordöstlich von Camp Cagg (etwa 22,67) beschwörst. Zähmen statt Töten schließt die Quest trotzdem ab. Wer die Quest nicht hat, kann sie sich von jemand anderem rufen lassen.
+263315|Ombassa|Cat|41|1|Riverglades|2548|59.4|53.8|3|schwarz|Spurt 2||Wird während der Quest „King of the Wild Plains“ in den Flusslanden beschworen. Wer die Quest abgeschlossen hat, kann ihn nicht mehr rufen; ein anderer Spieler mit der Quest kann ihn aber für dich beschwören (Petopia Forever).
+1516|Konda|Gorilla|43|0|Stranglethorn Vale|1434|34.5|62.3|3|schwarz|||Erscheint als zweiter Gorilla während der Quest „Stranglethorn Fever“ an einer Höhle am Nordende des Mistvale-Tals (Mistvale Valley), Schlingendorntal. Der dritte Gorilla (Mokk the Savage) ist NICHT zähmbar.
+7803|Dünenbuddlerskorpid|Scorpid|46-47|0|Tanaris|1446|61.2|53.8|3|rosa|Skorpidgift 3||Erscheint während der Begleitquest „Rescue OOX-17/TN!“ in Tanaris.
+268231|Ta'shkal|Cat|57|0|Mount Hyjal|2482|26.4|64|3|orange gestreift grün|Ducken 6, Schleichen 3||Geheimes Jägertier in Forever. Zuerst eine Verderbte Katzenstatuette (Corrupted Cat Figurine) besorgen: zufällige Knochenhaufen rund um die Teufelsbecken der Felblood Scar anklicken (etwa 47,75). Danach die große, leuchtende Laterne „Lonely Lantern“ bei etwa 26.8, 63.7 am Berg Hyjal anklicken; Ta'shkal („Entkommenes Experiment“) erscheint.
+251199|Kopfkratzer|Bear|60|1|Mount Hyjal|2482|35.4|71.6|3|schwarz|Prankenhieb 5||Nur während der Quest „Head Scratcher“ am Berg Hyjal beschworen (Petopia Forever). Weitere Schritte unbelegt.
+10737|Shy-Rotam|Cat|60|1|Winterspring|1452|50.2|10.6|3|türkisblau Säbler|||Kommt nur in der Quest „Shy-Rotam“ (Stufe 60, ab 53) von Storm Shadowhoof in Everlook. Heiliges Frostsäblerfleisch am Frostsäblerfelsen bei 49,9 auslegen, dann erscheint Shy-Rotam.
+10741|Sian-Rotam|Cat|60|1|Winterspring|1452|50.6|10.2|3|weiß|||Questreihe in Winterspring (Retail-Name Winterquell): Quest „Shy-Rotam“ (Stufe 60, ab 53) von Storm Shadowhoof in Everlook, Vorquest „Brumeran of the Chillwind“. Heiliges Frostsäblerfleisch (Sacred Frostsaber Meat, sehr seltene Beute von Frostsäblern) am Frostsäblerfelsen (Frostsaber Rock) bei 49,9 auslegen: Shy-Rotam erscheint. Bei etwa 50 bis 30 Prozent Leben ruft sie ihren Gefährten Sian-Rotam (Stufe 60, Elite) herbei. Das ist der Moment zum Zähmen.]]
+local S = {}
+K.selten = S
+S.GRUPPEN = { "Selten und besonders", "Lehrt dein Tier eine Fähigkeit", "Erscheint nur, wenn du etwas auslöst" }
+function S.liste()
+    local r = {}
+    for z in D:gmatch("[^\n]+") do
+        local f = {}; for x in (z .. "|"):gmatch("([^|]*)|") do f[#f + 1] = x end; local t, warte, lehrt = {}, f[13], f[12]
+        if f[11] ~= "" then t[#t + 1] = "Farbe: " .. f[11] end if lehrt ~= "" then t[#t + 1] = "Kennt " .. lehrt end
+        if f[10] == "3" then t[#t + 1] = "Kommt nur durch einen Auslöser" else t[#t + 1] = warte ~= "" and "Kommt wieder: " .. warte or "Wartezeit unbekannt" end
+        r[#r + 1] = { npcID = tonumber(f[1]), name = f[2], family = f[3] ~= "" and f[3] or nil, level = f[4] .. (f[5] == "1" and " (Elite)" or ""), zone = f[6], warteText = warte, mapID = tonumber(f[7]), x = tonumber(f[8]), y = tonumber(f[9]), gruppe = tonumber(f[10]), why = table.concat(t, ". ") .. ".",
+            mehr = f[14] ~= "" and f[14] or nil, hinweis = warte ~= "" and "Die Wartezeit stammt aus Classic. In Forever hat sie noch niemand gemessen." or nil }
+    end
+    return r
+end
+local e = CreateFrame("Frame"); e:RegisterEvent("PLAYER_LOGIN"); e:SetScript("OnEvent", function() local F = K.an("OneForAll") and K.teil("OneForAll").ns; if F and F.PET_RARES then F.PET_RARES = S.liste() end end)
+
+end)(...)
+;(function(...)   -- Kern/Tierzeit.lua
+-- Michikusa: "fruehestens wieder um" bei seltenen Tieren (Wunsch vom 31.12.2026). Gemerkt wird nur, was du selbst siehst: anvisiert oder unter der Maus, lebend oder tot.
+-- Gerechnet wird mit der kuerzesten bekannten Wartezeit aus Classic; ohne Wartezeit steht nur, wann du es zuletzt gesehen hast.
+local K = MichikusaKern
+local rein = K.planer.rein
+local T = {}
+K.tierzeit = T
+local function db() MichikusaDB.tierGesehen = MichikusaDB.tierGesehen or {}; return MichikusaDB.tierGesehen end
+local warte
+local function daten() if warte then return warte end warte = {}; for _, r in ipairs(K.selten and K.selten.liste() or {}) do warte[r.npcID] = r.warteText or "" end return warte end
+function T.kuerzeste(t)   -- Sekunden der unteren Grenze: "etwa 4 bis 6 Stunden", "etwa 45 Minuten"
+    if type(t) ~= "string" then return end local a = t:match("(%d+,?%d*)"); if not a then return end a = tonumber((a:gsub(",", "."))); return a and a * (t:find("Minuten") and 60 or t:find("Stunde") and 3600 or 0) or nil
+end
+function T.sieh(u)
+    local g = rein(K.sicher(UnitGUID, u)); local nr = type(g) == "string" and tonumber(g:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)")); if not nr or not daten()[nr] then return end
+    local tot = rein(K.sicher(UnitIsDead, u)) == true; local x = db()[nr]; local j = GetServerTime(); if tot and x and x.tot and x.g == g then return end db()[nr] = { t = j, tot = tot or nil, g = tot and g or nil }
+end
+local function uhr(t) local d = math.floor((t + 3600) / 86400) - math.floor((GetServerTime() + 3600) / 86400); return (d == 1 and "morgen um " or d > 1 and "am " .. date("%d.%m.", t) .. " um " or "um ") .. date("%H:%M", t) .. " Uhr" end
+function T.satz(nr)
+    local x = MichikusaDB and MichikusaDB.tierGesehen and MichikusaDB.tierGesehen[nr]; if not x then return end local s = T.kuerzeste(daten()[nr]); local vor = GetServerTime() - x.t
+    local wann = vor < 3600 and math.max(1, math.floor(vor / 60)) .. " Minuten" or vor < 172800 and math.floor(vor / 3600 + 0.5) .. " Stunden" or math.floor(vor / 86400) .. " Tagen"; if vor < 90 then wann = "einer Minute" elseif wann == "1 Stunden" then wann = "einer Stunde" end
+    if not x.tot then return "Du hast es vor " .. wann .. " lebend gesehen." end if not s or s == 0 then return "Du hast es vor " .. wann .. " tot gesehen. Die Wartezeit ist nicht bekannt." end
+    if x.t + s <= GetServerTime() then return "Vor " .. wann .. " tot gesehen. Es kann schon wieder da sein." end return "Vor " .. wann .. " tot gesehen. Frühestens wieder da: " .. uhr(x.t + s) .. "."
+end
+local e = CreateFrame("Frame"); for _, n in ipairs({ "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOVER_UNIT" }) do pcall(e.RegisterEvent, e, n) end
+e:SetScript("OnEvent", function(_, ev) if K.selten then K.sicher(T.sieh, ev == "PLAYER_TARGET_CHANGED" and "target" or "mouseover") end end)
 
 end)(...)
 ;(function(...)   -- Kern/Berufe.lua
@@ -12242,6 +13390,613 @@ end
 G.seite("berufe", "Berufe", "Welche Berufe sich für euch ergänzen und warum.", baue, function() R.frage(); R.zeichne() end)
 
 end)(...)
+;(function(...)   -- Kern/BerufeTexte.lua
+-- Erzeugt von berufe_bauen.py aus ratgeber/berufe.json, nicht von Hand aendern.
+MichikusaKern.BERUFETEXTE = {
+    ["Herbalism"] = { wofuer = "Du sammelst Kräuter für Tränke und Elixiere. Das geht beim Questen nebenbei und bringt im Auktionshaus Gold.", klasse = "Jede Klasse.", dazu = "Alchemie, wenn du selbst Tränke brauen willst. Nur fürs Gold: Bergbau oder Kürschnerei.", braucht = {  }, tipps = { "„Kräuter finden“ zeigt sie auf der Minikarte. Du musst es im Zauberbuch einschalten, nach dem Tod noch einmal.", "Kräuter und Erz gleichzeitig suchen geht nicht." } },
+    ["Mining"] = { wofuer = "Du baust Erz ab und schmilzt es zu Barren. Schmiede und Ingenieure brauchen das ständig.", klasse = "Jede Klasse, besonders Krieger und Paladin mit Schmiedekunst.", dazu = "Schmiedekunst oder Ingenieurskunst. Nur fürs Gold: Kräuterkunde oder Kürschnerei.", braucht = { 2901 }, tipps = { "Ohne Spitzhacke im Gepäck geht nichts.", "„Mineralien finden“ zeigt Vorkommen auf der Minikarte.", "Schmelzen gibt auch Punkte. Mach nach jeder Runde einen Halt an der Schmiede." } },
+    ["Skinning"] = { wofuer = "Du ziehst besiegten Tieren das Leder ab. Wer viele Tiere jagt, verdient so nebenbei.", klasse = "Jede Klasse, besonders Jäger, Schurke, Druide und Schamane.", dazu = "Lederverarbeitung, dann kostet dich dein Leder nichts. Nur fürs Gold: Kräuterkunde oder Bergbau.", braucht = { 7005 }, tipps = { "Das Tier muss erst geplündert sein, dann kannst du es häuten.", "Bis Tierstufe 10 geht es von Anfang an. Danach brauchst du 10 Punkte je Stufe, ab Tierstufe 20 das Fünffache der Stufe." } },
+    ["Fishing"] = { wofuer = "Du angelst Fisch für die Küche. Nebenbei beißen auch mal Truhen an.", klasse = "Jede Klasse. Zählt nicht als Hauptberuf.", dazu = "Kochkunst, denn viele Gerichte brauchen Fisch.", braucht = { 6256 }, tipps = { "Kauf zuerst die einfache Angel. Die besseren brauchen einen hohen Angelwert, vorher kannst du sie nicht benutzen.", "Köder auf der Angel erhöhen deinen Wert für kurze Zeit.", "Entkommt dir fast jeder Fisch, ist das Gewässer noch zu schwer." } },
+    ["Cooking"] = { wofuer = "Du kochst Essen, das dich stärkt. In Forever gibt gekochtes Essen außerdem mehr Erfahrung.", klasse = "Jede Klasse. Zählt nicht als Hauptberuf.", dazu = "Angeln, dann hast du immer Zutaten.", braucht = {  }, tipps = { "Rezepte verkaufen viele Händler und Gastwirte.", "Zwei Gerichte wirken nicht gleichzeitig, das neue ersetzt das alte." } },
+    ["First Aid"] = { wofuer = "Du machst Verbände aus Stoff. Damit füllst du Leben auf, ohne Mana und ohne Essen.", klasse = "Jede Klasse, besonders alle ohne eigene Heilzauber. Zählt nicht als Hauptberuf.", dazu = "Passt zu allem. Den Stoff lassen Menschen, Orcs und andere Humanoide fallen.", braucht = {  }, tipps = { "Heb Stoff auf, statt ihn zu verkaufen.", "Ein Verband wirkt nur, solange dich niemand trifft." } },
+    ["Alchemy"] = { wofuer = "Du braust Tränke und Elixiere für dich und deine Gruppe.", klasse = "Jede Klasse.", dazu = "Kräuterkunde, sonst kaufst du alle Kräuter.", braucht = {  }, tipps = { "Leere Phiolen gibt es beim Händler für Handwerkswaren.", "Vor einem Dungeon kaufen viele Tränke. Schau vorher auf die Preise im Auktionshaus." } },
+    ["Blacksmithing"] = { wofuer = "Du schmiedest Rüstung und Waffen aus Metall, dazu Wetzsteine und Schlüssel.", klasse = "Krieger und Paladin.", dazu = "Bergbau, denn du brauchst sehr viele Barren.", braucht = { 5956 }, tipps = { "Du brauchst einen Schmiedehammer im Gepäck und einen Amboss in der Nähe.", "Der Beruf ist teuer. Sammle das Erz am besten selbst." } },
+    ["Engineering"] = { wofuer = "Du baust Bomben, Zielfernrohre, Munition und allerlei Spielzeug.", klasse = "Besonders Jäger, wegen Munition und Zielfernrohren.", dazu = "Bergbau.", braucht = { 6219 }, tipps = { "Vieles kannst nur du selbst benutzen. Zum Verkaufen eignet sich der Beruf weniger.", "Für viele Teile brauchst du einen Schraubenschlüssel im Gepäck." } },
+    ["Enchanting"] = { wofuer = "Du verbesserst Ausrüstung dauerhaft. Den Stoff dafür gewinnst du, indem du grüne und bessere Gegenstände entzauberst.", klasse = "Jede Klasse.", dazu = "Schneiderei, dann stellst du selbst her, was du entzauberst.", braucht = { 6218 }, tipps = { "Entzaubern zerstört den Gegenstand für immer.", "Deine Verzauberstäbe trägst du immer bei dir.", "Entzaubern bringt am Anfang auch Punkte." } },
+    ["Leatherworking"] = { wofuer = "Du machst Rüstung aus Leder und Kette, Verstärkungen für alle und Köcher.", klasse = "Jäger, Schurke, Druide und Schamane.", dazu = "Kürschnerei, dann kostet dich dein Leder nichts.", braucht = {  }, tipps = { "Rüstungsverstärkungen gehen schnell und werden gern gekauft.", "Salz und Fäden gibt es beim Händler für Handwerkswaren." } },
+    ["Tailoring"] = { wofuer = "Du nähst Stoffkleidung und Taschen. Taschen braucht jeder.", klasse = "Magier, Priester und Hexenmeister.", dazu = "Verzauberkunst, denn Schneider brauchen keinen Sammelberuf. Der Stoff fällt von Gegnern.", braucht = {  }, tipps = { "Taschen verkaufen sich immer.", "Färbemittel und Fäden gibt es beim Händler für Handwerkswaren." } },
+}
+MichikusaKern.ANGELN = { { 6256, 0 }, { 12225, 1 }, { 6365, 10 }, { 6367, 100 }, { 19022, 100 }, { 19970, 300 } }
+
+end)(...)
+;(function(...)   -- Kern/FarmDaten.lua
+-- Erzeugt von ratgeber/farm_bauen.py, nicht von Hand aendern. Fundpunkte und Gegner aus QuestieDB fuer WoW Forever (GPL-3.0), haeutbare Tiere laut CMaNGOS classic-db (GPL), Ortsnamen aus den Spieldaten.
+MichikusaKern.FARM = {
+ Mining = [[
+1411|H|Mitte|0|67|1468|3-7|3-7|0|1,0|43,53.3;42.8,51.5;44.6,52.5;44.9,55.1;46.2,58.2;46.9,62.2;39.7,64.2;39.8,60.8;41.5,61.9;42.9,59.3|2770:1:1
+1411|H|Staubwindklamm|1|35|1268|6-12|6-12|0|1,0|52.7,27.6;52.2,24.9;52,22.8;54.7,18.8;53,18;51.5,19.1;50.4,17.1;49.7,20.1;47.9,19.5;50,26.1|2770:1:1
+1411|H|Donnergrat|1|26|1404|7-11|7-11|0|0,0|39.2,25.2;40.5,24;42.2,27.4;40.7,30.7;36.4,33.7;35.6,35.5;36.1,28.9;36,26.3;39,29.6;40,27.6|2770:1:1
+1412|H|Dornrankenklamm|1|43|1474|3-4|3-4|0|0,0|55.1,90.3;56.1,88.1;55.8,83.8;57.2,82.9;58.5,82.2;56.4,80.2;57.7,78.2;57,76.5;54.1,79.9;54.6,82.2|2770:1:1
+1412|H|Red Cloud Mesa|1|26|1250|0-0|0-0|0|7,0|42,88.8;42.9,90.7;44.8,90.7;46.4,90.5;42.1,79.2;41.6,80.5;41.5,83.9|2770:1:1
+1412|H|Mitte|0|17|1475|7-10|7-10|0|0,0|57.4,40.6;57.9,44.4;58,46.7;56.6,51.5;55.1,49;54.5,45.4;56.4,44.1;55.7,39.4;57.5,37.9;59.3,40.2|2770:1:1
+1413|H|Bael Modan|1|14|601|21-34|21-34|1|1,59|47.2,84.5;48.2,85;48.5,86.1;48.7,88;47.6,86|2770:1:1;2771:65:1;2775:75:1
+1413|H|Schwarzdorngrat|1|7|825|21-25|21-25|0|0,0|41,79.1;42,78.2;43,83.2;41.9,82|2770:1:0.57;2771:65:0.43
+1413|H|Dornenhügel|1|6|1061|10-19|10-19|1|0,0|54.4,25.4;55.4,27.7;58.9,27.7;58.1,26.8;57.4,25.6;55.8,26|2770:1:0.83
+1416|B|Crushridgehöhle|1|69|1490|34-37|34-37|1|0,0|50.4,45.2;52.7,49.8;53.2,46.7;52.4,40.9;53.4,35.9;47.6,33.6;42,33.1;44,41;38.4,41;42,51.2|2775:75:1;2772:125:1;2776:155:1;3858:175:0.96;7911:230:0.96
+1416|B|Südwesten|0|36|1329|32-36|32-36|1|0,55|37.3,66.8;33,64;31,76.7;29.4,81.5;28.3,86.5;30.6,88.8;36.2,88.3;35.4,81.2;38.3,73.7;41,72.2|2775:75:1;2772:125:1;2776:155:1;3858:175:0.25;7911:230:0.25
+1416|B|Strahnbrad|1|11|1290|33-36|33-36|0|19,0|66,44.5;66.2,40.1;76.4,44.2;77.7,53.4;75.3,54.6;67.4,47.9;67,51.7;63.4,55.1;63.6,49.3|2775:75:1;2772:125:1;2776:155:1
+1417|B|Südosten|0|58|1406|32-36|32-36|0|0,0|67.4,80.7;69.3,82.2;69.2,77.8;69.7,74.3;71.1,70.4;71.4,67.1;73.2,63;67.8,67.3;62.1,66.7;67.1,74.8|2771:65:1;2775:75:1;2772:125:1;2776:155:1;3858:175:1;7911:230:1
+1417|B|Nordosten|0|48|1268|31-37|31-37|0|1,0|84.1,33.2;86.5,31.2;84.5,29.2;77.6,29.6;80.2,32.8;79.7,37;76.9,44.6;79.7,43;82.8,39|2771:65:0.35;2775:75:1;2772:125:0.35;2776:155:1;3858:175:1;7911:230:1
+1417|B|Westen|0|35|1552|30-38|30-38|0|4,5|32.7,45;34.5,42.8;35.7,46.3;38.7,43.1;40.2,49;38.6,61.7;34.9,61.9;31.3,61.7;36.2,56.1|2771:65:1;2775:75:1;2772:125:1;2776:155:1;3858:175:1;7911:230:1
+1418|B|Camp Cagg|1|52|1618|38-44|38-44|0|0,0|15.5,81.1;20.1,82.5;22.8,71.8;24.2,62.5;20.5,62.5;13.7,59.4;10.3,56.8;5.8,80.8;9.2,88;12.9,88.4|2775:75:1;2772:125:1;2776:155:1;3858:175:1;7911:230:1
+1418|B|Fangzahntal|1|31|1512|36-40|36-40|0|0,0|43.3,76.2;39.6,76.3;41.5,65.5;35,53;37.7,48.2;41.5,51.4;44.8,48.5;50.5,52.2;46.4,54.9;48,67.4|2775:75:1;2772:125:1;2776:155:1;3858:175:1;7911:230:0.97
+1418|B|Camp Boff|1|18|1284|36-41|36-41|0|1,0|63.3,72.4;63.5,64;62.5,56.3;59.6,45.1;66.3,44.1;68.7,51.1;72.2,61;71.8,67.2|2775:75:1;2772:125:1;2776:155:1;3858:175:1;7911:230:1
+1419|B|Norden|0|35|1711|46-53|46-53|0|0,0|42.4,29;42,37;38.1,34;38.9,28.9;42.1,24.1;43.7,20;42,14.6;44.9,13.8;47.1,16.5;49.9,34.2|2776:155:1;3858:175:1;7911:230:1;10620:245:1
+1419|B|Schlangenschlinge|1|26|1604|45-60|45-60|0|0,2|65.5,30.8;68.9,30.7;64.5,42.4;57.6,52.3;58.2,47.8;55.3,42;59.7,40.7;57.4,36.7;58.6,33;61.4,30.6|2776:155:1;3858:175:1;7911:230:1;10620:245:1
+1419|B|Garnison-Waffenkammer|1|20|1330|45-46|45-46|0|0,99|57,9.9;57.7,13.8;68.8,9.4;65,2.9;62,2.4;60.8,7.4;54.9,5.9;53.1,10.1|2776:155:1;3858:175:0.7;7911:230:0.7;10620:245:1
+1420|H|Deathknell|1|40|1586|3-4|3-4|0|6,0|24.2,59.6;26.6,59.7;28.8,60.8;29.2,64.9;30.9,67.5;29.2,70.4;30.8,72.5;33,69.6;32.2,55.9;27.7,57.7|2770:1:1
+1420|H|Giftwebertal|1|14|1444|8-30|8-30|1|0,0|77.8,32.6;75.7,36.2;79.1,37.2;78.3,40.6;80,43.6;82,41.4;83.6,38.4;85.8,37.8;85.5,35;83.1,28.3|2770:1:1
+1420|H|Deathknell|1|10|1504|3-8|3-8|0|19,0|38.5,65.6;38.4,67.8;37.9,70.7;42,66.3;45.1,69.9;47.4,68.9;40.3,57.2;38,57.2|2770:1:1
+1421|H|Das Huschdunkel|1|25|1639|12-18|12-18|1|2,0|35.3,10.7;35.8,13.7;33.3,15.4;33.1,20.5;35.1,19.6;37.4,18.9;39.7,23;43.2,27.3;43.2,23.8;45,15.7|2770:1:1;2771:65:1;2775:75:1
+1421|H|Mitte|0|22|1669|10-16|10-16|1|0,0|57.4,45.7;54,48.9;50.2,46;49.2,41.9;48.3,37;48,33.5;51,27.1;54.5,30.4;51.9,32.3;53.1,37|2770:1:1;2771:65:1;2775:75:1
+1421|H|Beren's Peril|1|13|1273|15-21|15-21|1|1,0|58.9,71.3;59.4,75.5;62.8,79.8;63.3,82.5;60.8,80.8;53.5,84.9;56,80.3|2770:1:1;2771:65:1;2775:75:1
+1422|B|Thondroril|1|11|1219|54-56|54-56|0|0,0|64.4,37;64.2,33.5;62.1,34;55.8,44.6;63.3,44.4;62.1,37.8|7911:230:1;10620:245:0.64;10620:275:0.36
+1422|B|Hearthglen|1|11|1466|53-57|53-57|1|0,0|45.5,10.5;48.3,13.5;48.6,20.5;52.9,21.8;50.2,24.8;47.4,27.8;42,20.5|7911:230:1;10620:245:0.36;10620:275:0.64
+1422|B|Südwesten|0|10|1847|50-56|50-56|0|0,2|29.9,65.8;30.6,71.3;32.9,74.6;34.8,79.7;39.9,73.3;41.1,65.4;38.1,67.6;35.3,68.5;33,67.2;33.2,58.7|2776:155:1;3858:175:1;7911:230:1
+1423|B|Mitte|0|18|1772|53-57|53-57|0|0,0|49,59.2;46.1,61;48.5,66.1;44.5,69.1;41,60.4;44.9,49.5;47.2,54.6;51,51.1;49.8,54.5;49.1,56.8|2776:155:1;3858:175:1;7911:230:1;10620:245:1;10620:275:1
+1423|B|Ostwallturm|1|18|1452|55-59|55-59|0|0,0|66,40.7;63.4,40.5;58.9,51.2;63.5,53.2;64.8,56.1;66.3,59.2;67.2,53.8;68.1,51.6;67,48|2776:155:0.94;3858:175:0.94;7911:230:1;10620:245:1;10620:275:1
+1423|B|Norden|0|16|1359|57-59|57-59|0|0,0|53,22.8;54,19.1;57.4,16.6;60.7,15.6;64.4,12.4;63.9,21.9;56,24.1|2776:155:1;3858:175:1;7911:230:1;10620:245:1;10620:275:1
+1424|B|Norden|0|25|1511|22-32|22-32|0|10,6|44.1,26.6;37.5,25.9;39,36.7;41.7,31.6;44.6,30.8;44.8,33.8;50.9,29.4;53.8,28;54.9,23.7;48.9,26.4|2770:1:0.36;2771:65:0.36;2775:75:0.36;2772:125:0.64;2776:155:0.64;3858:175:0.64;7911:230:0.64
+1424|B|Die Felder von Hillsbrad|1|16|1678|21-26|21-26|0|0,58|27.9,57.4;23.6,60.6;17.1,56.3;18.1,51;28.1,51;31.4,52.6;36.4,53.7;32.7,56.7;32.4,65.7;30.7,58.2|2770:1:0.44;2771:65:1;2775:75:1
+1424|B|Nordosten|0|15|1218|20-26|20-26|0|2,2|88.2,36.4;90.5,39.3;87.7,45;84.7,46;85.3,42;81.1,39.6;79.5,29.4;83.1,32.1;88.4,30.9|2770:1:0.47;2771:65:0.47;2775:75:0.47;2772:125:0.53;2776:155:0.53;3858:175:0.53;7911:230:0.53
+1425|B|Jintha'Alor|1|26|1888|46-51|46-51|0|4,60|52.5,65.6;55.3,67.8;57.6,67;62.6,59.4;60.2,58.1;55.5,44.9;50,48.2;54.9,55;52.4,59.7;49.8,65.3|2775:75:1;2772:125:1;2776:155:1;3858:175:1;7911:230:1;10620:245:1
+1425|B|Südwesten|0|19|1849|42-45|42-45|0|0,3|41.2,59;40.6,66.5;35.5,74.8;30.5,68.6;28,58.9;30.1,55;31.3,59.7;33.3,60.6;33.9,64.1;37.2,67.4|2775:75:1;2772:125:1;2776:155:1;3858:175:1;7911:230:1;10620:245:1
+1425|B|Shaol'watha|1|10|1122|46-51|46-51|0|12,2|73.5,62;71.7,66.2;68,55.3;72.2,52.4;75.2,57.1;77.3,56;77.3,59.5|2775:75:1;2772:125:1;2776:155:1;3858:175:1;7911:230:1;10620:245:1
+1426|A|Das Coldridgetal|1|34|1227|3-4|3-4|0|0,0|29,82.3;30.4,81.9;30,79.9;29.6,75.6;24,71.9;21.7,78.9;24,80.4;27.4,80.6|2770:1:1
+1426|A|Steinbruch Gol'Bolar|1|27|1424|8-10|8-10|0|0,9|71.5,53.6;71.7,50.9;68.9,52.9;67,50.2;64.9,51.4;65.6,56;68,60.8;71.2,62.6;71.8,57.8;69.5,56.8|2770:1:1
+1426|A|Mitte|0|21|1604|6-8|6-8|0|0,0|39.5,48;39,46.5;34.5,41.4;36,41.2;39.3,37.3;38.2,42.8;40.6,45.2;42.8,47.9;40.8,49.4;37.8,53.7|2770:1:1
+1427|B|Firewatchgrat|1|43|1652|47-60|47-60|1|0,1|22.7,53.8;23.2,43.4;17.4,35.6;22.2,30.8;23.2,37.8;28,38.6;42.2,29.3;42.7,36.4;40.5,41;29.6,50.9|2776:155:0.98;3858:175:1;11370:230:1;7911:230:0.95;10620:245:0.98
+1427|B|Staubfeuertal|1|18|1381|43-50|43-50|0|0,1|53.6,49.4;55.4,40.1;56.6,30.1;60.6,25.8;66.2,32.3;66.2,37.8;61.8,43.7;64.5,50.6;67.4,57.8;64.2,59.8|2775:75:0.94;2772:125:0.94;2776:155:1;3858:175:1;11370:230:1
+1427|B|Blackcharhöhle|1|9|865|47-62|47-62|1|5,1|21,77.7;23.8,73.3;37.7,71;36.7,78;31.4,75.9|2776:155:1;3858:175:1;11370:230:1;7911:230:1;10620:245:1
+1428|B|Schreckensfels|1|78|1868|50-57|50-57|0|1,0|77.8,44;71.8,29.5;71.1,39.7;64.7,43.9;75.1,55.9;81.6,52.2;81.8,46.8;83.3,42.9;82.9,36.2;81.2,40.3|2776:155:1;3858:175:1;11370:230:1;7911:230:0.97;10620:245:0.97;10620:275:0.97
+1428|B|Festung der Blackrock|1|46|1638|55-60|55-60|0|1,0|42.7,62;48.3,62.2;52.6,53.5;47.5,43.8;46.2,39.9;42.6,37.8;38.2,41.5;41.1,44.4;36.3,57.4;37.1,63.3|2776:155:1;3858:175:1;11370:230:1;7911:230:1;10620:245:1;10620:275:0.98
+1428|B|Draco'dar|1|26|1520|55-61|55-61|1|0,0|21.1,43.1;26.1,45.8;27.2,64.6;25.5,70.5;23,73.2;22.4,67.8;22.5,63.2;16.9,58.1;18.6,53.1;16.4,50.6|2776:155:1;3858:175:1;11370:230:1;7911:230:1;10620:245:0.96;10620:275:1
+1429|A|Nordhaintal|1|33|1354|1-4|1-4|0|0,3|48.5,29.6;49.8,26.4;49.7,32.4;53.8,34.2;55.4,37.6;57.2,39.8;44.6,42.5;44.6,38.1;44.7,34.2|2770:1:1
+1429|A|Tiefenschachtmine|1|32|1506|5-9|5-9|0|0,2|39.8,81.5;38.4,86.7;50.8,84.2;47.6,73.8;45.6,72.6;43.7,74.1;41.3,73;38.1,71.1;40.6,78.2;41.7,80.5|2770:1:1
+1429|A|Mitte|0|22|1599|3-9|3-9|0|0,0|61,48.6;61.4,53.2;70.1,47.6;72.5,52.5;65.4,56.5;62.3,63.5;60.2,64.5;57.3,56.8;57.3,50.4|2770:1:1
+1431|B|Ogerhort Vul'Gol|1|31|1320|24-28|24-28|0|0,0|36.7,82.6;37.1,77.9;40.4,77.1;42,73.8;36.6,68.6;33.3,75.8;30.3,76.7;30.5,71.4;28.1,69.8;25.9,80.2|2770:1:1;2771:65:1;2775:75:1;2772:125:1;2776:155:1
+1431|B|Südosten|0|27|1511|22-30|22-30|0|0,0|73.3,77.5;74.6,72.2;77.8,72.9;81.1,75.7;78.4,63.3;69.1,72.7;60.9,78.6;63.2,83.8;64.7,79.5;68.5,77.7|2770:1:1;2771:65:1;2775:75:1;2772:125:1;2776:155:1
+1431|B|Schattenhain|1|14|1191|25-29|25-29|0|0,5|67.7,41.2;68.2,47.7;64,52.5;52.6,55.5;58.4,46.8;59.4,42.8;59.5,37.8|2770:1:1;2771:65:1;2775:75:1;2772:125:1;2776:155:1
+1432|A|Splittersteintal|1|29|1321|11-37|11-37|0|0,1|34.2,89.2;36.9,93.2;38.6,88.4;34,70.4;29.3,72.5;31,76.6;28.6,80.1;27.1,85.6;29.8,87.5;31.4,82.3|2770:1:0.69;2771:65:0.69;2775:75:1;2772:125:0.28;2776:155:0.28;3858:175:0.28;7911:230:0.28
+1432|A|Ironbands Ausgrabungsstätte|1|23|1703|13-19|13-19|0|3,3|70,67.7;69.6,63;73.3,57.2;78.2,55;69,47;59.2,66.9;62.4,67.1;63.5,73;67.4,77.2;70.8,75.6|2770:1:1;2771:65:1;2775:75:1
+1432|A|Silberbachmine|1|20|1347|10-13|10-13|0|0,6|34.8,25.4;32.2,20;35.1,15;36.5,10.1;40.9,8.9;41.6,13.1;41.6,19.1;40.9,33.8;37.9,22.3;35.8,19.4|2770:1:1;2771:65:1;2775:75:1
+1433|B|Nordwesten|0|41|1325|18-24|18-24|0|0,16|12.1,18.3;14.5,23.8;13.6,33.3;21,38.8;22.1,29.7;21.7,16.7;26.7,9.1;23.4,10.3;17.4,19;15.5,14|2770:1:1;2771:65:1;2775:75:0.49
+1433|B|Osten|0|25|2012|18-24|18-24|1|0,0|58.8,53.5;56.7,42.2;54.8,47;55.2,59.8;57.3,66.2;73.2,67.9;73.3,45.6;70.5,29.9;68.4,52;61.2,57|2770:1:1;2771:65:1;2775:75:1
+1433|B|Südwesten|0|16|1523|14-17|14-17|0|0,28|10.5,56;13.5,61.8;15.9,58.1;19.4,65.2;21.4,73;26.1,84.9;19.4,80.5;15.9,74.8;3.4,77.5;7.1,68.2|2770:1:1;2771:65:1;2775:75:1
+1434|B|Kristalladermine|1|33|1482|37-44|37-44|0|0,0|42.2,46.8;42,48.9;41.1,51.4;39.5,53.2;37.9,49.5;40.1,45.5;41.7,43.3;42,41.5;44.8,45.2;43.8,48.5|2771:65:1;2775:75:1;2772:125:1;2776:155:1;3858:175:1
+1434|B|Ogerhügel der Mosh'Ogg|1|25|1473|37-44|37-44|1|0,0|50.7,27.9;51.5,26.9;52.7,28.2;49.9,30.4;47.8,28.6;44.7,26.5;47,22.6;48.6,21.4;48.1,24.5;48.2,26.9|2771:65:1;2775:75:1;2772:125:1;2776:155:1;3858:175:1
+1434|B|Südwesten|0|21|1646|36-41|36-41|0|0,0|29.5,69.5;28.3,67.7;31.4,65.3;32.5,62.1;33.6,62;34.8,66.2;33.1,68;34.8,72.5;33,72;32.2,75|2771:65:0.95;2775:75:0.95;2772:125:0.95;2776:155:0.95;3858:175:1
+1435|B|Itharius' Höhle|1|27|1606|34-38|34-38|0|1,1|19.2,58.8;19.5,38.1;14.5,41.9;11.5,53.4;10.4,58.3;10.4,66;13.7,71.5;17.9,65.9;24.4,66;29.8,64.5|2775:75:1;2772:125:1;2776:155:1;3858:175:0.96
+1435|B|Stagalbog|1|20|1487|39-45|39-45|0|1,0|65.9,86.7;61.7,83.4;65.7,80.1;64.5,73.3;62.5,65.5;56.5,66;57.9,59.5;69.6,60;73.3,60|2775:75:0.9;2772:125:0.9;2776:155:1;3858:175:1
+1435|B|Der Wabersumpf|1|9|1114|35-38|35-38|0|2,0|48.1,26;42.9,27.3;38.9,28.2;35.6,29.3;59.1,20.4|2775:75:1;2772:125:1;2776:155:1;3858:175:1
+1436|A|Der Jangoschacht|1|58|1373|10-15|10-15|1|0,0|45.2,21.6;54.3,21.9;49.5,14.6;45.5,19.1;36.3,20.9;40.9,22.2|2770:1:1;2771:65:1;2775:75:1
+1436|A|Die Dolchhügel|1|40|1364|14-18|14-18|1|0,4|40.5,80.7;42.9,77.6;45,75.5;42.8,72.9;39.8,75.2;37.8,76.9;33.2,81.8;37,87.8;41.1,92.5;39.2,85.1|2770:1:1;2771:65:1;2775:75:1
+1436|A|Der Goldküstensteinbruch|1|35|1416|12-16|12-16|0|0,0|30.1,47.9;30.1,45.2;29.4,40.9;27.9,33;30.4,34.5;32,30.9;34.6,34.5;31.5,38.8;33,45.5;28.9,54.8|2770:1:1;2771:65:1;2775:75:1
+1437|B|Süden|0|39|1152|20-28|20-28|1|1,12|50,60.1;49.6,58.3;46.8,61.1;46,64.3;48,71.9;50.4,75.1;50.2,72.4;49.7,68.9;48.7,63.2;51.1,61.9|2770:1:0.28;2771:65:1;3340:65:0.74;2775:75:1;2772:125:0.28;2776:155:0.28
+1437|B|Raptorgrat|1|32|1018|25-30|25-30|1|0,0|66.3,31.2;67.8,27.8;70.1,30.6;68.8,33.9;69.8,36.2;68,42.9;66,39.4;67.8,37.5|2770:1:0.97;2771:65:0.97;2775:75:1;2772:125:1;2776:155:1
+1437|B|Whelgars Ausgrabungsstätte|1|22|1608|22-32|22-32|1|0,1|38.2,45.2;36.6,49.9;34.1,51.5;33.1,48.5;30.3,46.8;32.2,43.8;35.4,45;36.6,35.5;36.8,33;41.8,45.3|2770:1:1;2771:65:1;2775:75:1;2772:125:1;2776:155:1
+1439|A|Wirrbarts Ausgrabung|1|19|1455|16-20|16-20|0|0,1|35.9,86;36.2,90.7;33.6,88.5;32.7,89.6;31.1,87;32.4,86.4;34.1,86;33.2,84.1;33.2,81.2;33.9,79.6|2770:1:0.95
+1439|A|Die Ruinen von Mathystra|1|19|1683|16-21|16-21|0|0,1|60.4,20.3;59.3,19.6;62,16.2;59.5,13.4;57.3,14.8;55.7,19.1;57.8,24.2;59.2,27.1;60.2,24.9;61.6,22.1|2770:1:0.58;2771:65:0.37
+1439|A|Cliffspring|1|14|1313|13-17|13-17|0|0,0|54.1,33.3;55.8,35;55.4,28.5;49.4,34.3;50.4,37|2770:1:0.93
+1440|B|Felfire Hill|1|21|1362|25-30|25-30|0|3,0|82.2,79.7;82.9,78.2;84.5,76.1;84.8,73.5;86.7,68.7;85.1,69.8;81.9,72;79.8,70.7;79.2,72.7;80.5,73.8|2775:75:0.52;2772:125:0.48
+1440|B|Night Run|1|21|1676|24-28|24-28|0|25,0|62.7,60.5;64.5,57.4;65.1,59.1;69,58.4;69.9,65.6;70,68.1;68.4,67.9;66.9,64.3;64.8,69;62.7,64.7|2775:75:0.48;2772:125:0.43
+1440|B|Irissee|1|17|1695|20-23|20-23|0|0,0|51.7,50;47,49.1;47.1,45.8;43.2,46.5;43.4,50.6;44.7,50.6;46.2,53.4;46.8,57.8;48.4,54.3;47.4,52.2|2770:1:0.53;2775:75:0.18;2772:125:0.18
+1441|B|Der Steilhang|1|48|1844|26-29|26-29|0|6,0|18.1,35.2;22.1,41.6;19.6,40.2;17.5,41.3;14.7,39.4;15.2,33.9;11.8,32.6;14.4,26.6;21.7,23.8;19.7,32.8|2770:1:0.23;2772:125:0.48;2776:155:0.15
+1441|B|Der Kreischende Canyon|1|37|1642|26-30|26-30|0|0,4|26.6,54.2;26.1,55.9;37.2,55.3;35.3,52.3;29.8,44.1;27.5,41.9;25.4,45.2;27.1,46.2;28.9,48.9;27.1,51.8|2772:125:0.7
+1441|B|Spalthufklippe|1|32|1398|24-38|24-38|0|1,0|42.9,34.2;44.6,40.1;40.9,41.5;37.2,37.4;33.9,34.6;35.5,32.4;35.8,27.8;38.4,30.9;41.5,33.3;42.9,31.9|2770:1:0.22;2771:65:0.16;2772:125:0.53
+1442|B|Das Verbrannte Tal|1|28|1513|23-27|23-27|0|2,0|29.7,65.7;31.2,64.5;35.8,59.8;37.5,61.1;36.6,63.6;38.3,65.7;37.8,69.2;37.7,73;35.1,74.8;31.8,75.1|2772:125:0.25;2776:155:0.29;3858:175:0.21
+1442|B|Der Steinkrallengipfel|1|18|1554|22-25|22-25|0|0,18|40.5,18.3;38.5,21.1;36.9,19.5;34.2,16.4;34.4,11.1;35.4,9.2;40.7,9;40.7,14;44,14.3;44,19|2770:1:0.22;2771:65:0.28;2772:125:0.5
+1442|B|Die Scherwindklippe|1|11|1554|18-22|18-22|0|0,0|68.4,44.7;68.7,52.6;72.9,61.2;73.1,59;76.7,52.7;72,54.1;72.2,51.7|2770:1:0.64;2771:65:0.27
+1443|B|Das Tal der Speere|1|41|1276|36-42|36-42|1|0,0|29.6,58;27.4,57.9;29,62.1;31.1,61;31.7,64.3;33,61.7;36,60;35.5,55.9;35.2,52.7;31.3,52.2|2772:125:0.41;3858:175:0.54
+1443|B|Osten|0|20|1820|30-36|30-36|0|0,0|67.9,57.2;69.5,54.8;72.6,41;68.5,39.5;65.6,40.7;68.5,45.8;66.3,47;64.9,44.9;62.3,47.7;64.2,55.2|2772:125:0.95
+1443|B|Süden|0|15|1715|29-34|29-34|0|0,0|35.8,79.1;39.4,85.4;43.4,83.7;44.7,82.1;41.7,76.1;42.5,73;45.3,68;42.3,65.7;40.9,73.8;39.4,74.7|2771:65:0.2;2772:125:0.53;3858:175:0.13
+1444|B|Wildschrammtal|1|25|1076|43-46|43-46|0|0,0|52.4,58.7;52.5,57.2;53.9,55.2;54,59;55,60.6;54.3,64.2;52.7,60.6;51.1,59.6|2772:125:0.84;3858:175:0.12
+1444|B|Die Gewundene Tiefe|1|17|1112|44-46|44-46|0|0,0|77.1,62.7;78.7,62.9;79.2,65.4;77.3,65.9;74,64.7;72.2,64.2;73.8,62|2776:155:0.82;3858:175:0.82;7911:230:1
+1444|B|Die Insel des Schreckens|1|11|933|43-45|43-45|0|0,0|28,68.5;26.9,68;25.1,66.4;25.8,68.7;25.4,73.1;27.1,70.5;28.7,70.5|3858:175:0.45;7911:230:0.55
+1445|B|Der Flammenbau|1|9|1337|39-43|39-43|0|0,0|38.5,66.9;39.8,74.8;33.5,72.4;30.9,65.8;36.5,69|2772:125:0.33;3858:175:0.44
+1445|B|Der Morast|1|6|1097|39-43|39-43|0|0,0|49.1,39.3;51.7,39.9;54.5,46.5;54.2,50.9;50.5,47.2;49.4,45|2772:125:0.83
+1446|B|Die Klaffende Schlucht|1|23|1372|47-50|47-50|0|0,0|56,73.1;55.2,75.8;54.8,77.2;55.9,77.2;58.1,75;57.7,70.9;57,68.9;56.9,67.7;55.5,69.9;53.3,69.1|2776:155:0.26;3858:175:0.48;7911:230:0.26;10620:245:0.22
+1446|B|Der Giftige Unterschlupf|1|21|1585|47-50|47-50|0|0,0|32.5,44.2;33.3,42.2;34.5,40.2;34.9,42.3;35.1,46.8;35.8,51;33.4,46.4;31.3,45.9;29.7,47.6;30.9,44|2776:155:0.19;3858:175:0.48;7911:230:0.33;10620:245:0.24
+1446|B|Disteltal|1|20|1153|47-50|47-50|0|0,0|27.2,71.5;27.2,69.7;26.8,65.6;29.6,65.1;31,64;32.4,65.2;31.4,66.8;29.7,68.3;28.7,69.8|2776:155:0.45;3858:175:0.15;7911:230:0.4;10620:245:0.25
+1447|B|Nordosten|0|13|1273|52-54|52-54|0|0,0|62.2,26.3;64.2,22.1;63.7,19.5;63.5,16.1;68.1,18.9;70.1,19.6;70.5,22.3;68.8,23.3|3858:175:0.62;10620:275:0.31
+1447|B|Westen|0|7|661|46-48|46-48|0|0,0|33.3,41.5;34.3,39.3;35.8,36.9;31.8,44.6|3858:175:0.71
+1447|B|Die Ruinen von Eldarath|1|7|859|48-52|48-52|0|0,1|37.3,61.9;36.8,64.3;43,62.8;41,57.3|7911:230:0.29;10620:275:0.71
+1449|B|Die Wuchernde Narbe|1|17|1560|51-53|51-53|0|0,0|49.2,81.5;48,86.1;46,83.6;44.3,88.5;42.1,84.7;37.8,81.1;39,77.5;43.4,80.9;50.3,71.1;50.5,75.9|2776:155:0.18;3858:175:0.18;7911:230:0.82;10620:245:0.18
+1449|B|Eisensteinplateau|1|14|1251|48-50|48-50|0|0,0|75.7,39.7;78.5,40;80.3,42.4;78.9,57.7;75.3,60.3;76.6,56.5;76.7,50;76.9,43.6|2776:155:0.14;3858:175:0.14;7911:230:0.14;10620:245:0.86
+1449|B|Nordosten|0|13|1111|50-53|50-53|0|0,0|68.4,16.6;69.8,19.2;63.3,17.2;57.3,15.4;56.6,11.7;66.5,14.3|2776:155:0.15;3858:175:0.15;7911:230:0.15;10620:245:0.85
+1451|B|Bau des Ashischwarms|1|38|1299|57-60|57-60|1|0,0|40.2,15.9;39.4,13;42.4,11.9;45.2,11.6;45.3,15.6;50.5,23.4;48.3,28.2;45.2,30.7;43.1,26.8;42.6,18.4|7911:230:0.79;10620:245:0.21;10620:275:0.63
+1451|B|Bau des Zoraschwarms|1|12|1441|58-60|58-60|1|0,0|20.1,55;24,56.6;27.1,71.1;23.1,76;19.7,76.1;17.6,78.4;17.6,69.6;18.8,66|2776:155:0.25;3858:175:0.25;7911:230:0.25;10620:245:0.17;10620:275:0.58
+1451|B|Süden|0|8|1090|56-60|56-60|0|0,0|36.8,71.2;35.9,65.1;37.7,61.1;41.4,67.1;44,78.2;40.4,79.9|10620:245:0.88
+1452|B|Kel'Therilsee|1|18|1655|53-57|53-57|0|0,1|53.3,44.2;51.3,45;50.1,43.4;49.9,41;51.8,39.9;53,41.1;55.1,39.2;56.8,42.6;55.7,44.2;54.7,49.7|7911:230:0.17;10620:245:0.33;10620:275:0.5
+1452|B|Die Flüsternde Schlucht|1|15|1409|57-60|57-60|1|0,0|59.1,78;60.3,78.8;61.2,80.4;60.6,82;61.1,84.3;59.6,87.9;58.7,88.7;57.1,89.5;59.4,86.3;59,84.4|10620:245:0.6;10620:275:0.33
+1452|B|Lager der Winterfelle|1|14|1008|55-58|55-58|0|0,0|69.3,38.2;69.1,39.8;67.7,41.5;67.5,38.8;66.5,37.5;68,35.6;70.7,37.3;70.5,39.8|7911:230:0.29;10620:245:0.14;10620:275:0.64
+2521|B|Thendalhain|1|36|1774|3-4|3-4|0|0,0|37.5,25.2;38.5,27.5;38.6,29.4;40.4,27.5;44.5,24.8;44.9,29.2;39.4,31.6;37.2,34.8;36.9,30.1;35.8,22.9|2770:1:1
+2521|B|Norden|0|8|900|2-3|2-3|0|0,0|48.3,26.1;48.9,28.4;49.8,23.6;48.7,20.5;46.5,17.6|2770:1:1
+]],
+ Herbalism = [[
+1411|H|Das Tal der Prüfungen|1|62|1493|3-4|3-4|0|11,0|44.3,66.1;45.8,64.5;46.7,62.8;44.9,58.4;42.8,57.5;40.2,62.7;43,63.3;41.8,66;40.1,68.1;44.9,70.2|765:1:0.87;2447:1:0.77
+1411|H|Burg Tiragarde|1|40|1832|5-6|5-6|0|0,0|60.4,54.5;58.5,57.9;54.9,62;52.3,59.2;50.5,56.8;50.1,53.7;50.2,51;51.9,55;54.7,55.1;56.5,47.3|765:1:0.68;2447:1:0.2;2449:15:0.12
+1411|H|Donnergrat|1|37|1378|9-30|9-30|1|0,0|41,15;43.2,13.8;42.4,16.8;42.5,20.7;44.5,20.8;43.1,24.3;39.4,24.8;38.1,20.8;38.7,17.5;40.5,19.5|765:1:0.59;2447:1:0.16;2449:15:0.16
+1412|H|Süden|0|33|1419|7-11|7-11|0|0,0|61,62.2;62.3,63;59,64.3;57.4,63.9;55.2,67;55.8,61.8;56.9,59.9;57.9,56.6;59.5,60.2;59.1,61.9|765:1:0.79;2447:1:0.18
+1412|H|Dornrankenklamm|1|31|1398|3-5|3-5|0|0,0|56.1,78.5;57.9,79.1;60,76.8;60.3,79.7;58.4,81;57.3,82.6;52.9,81.4;52,79;53.6,77.4;53.6,75.5|2447:1:0.87;765:1:0.87
+1412|H|Red Cloud Mesa|1|22|1429|0-0|0-0|0|6,0|46.5,85;46,82;44,81.8;43.2,83.1;42.4,85.4;42.9,88.7;43,90.9;45.4,89.9;49,90;45,86.5|2447:1:0.91;765:1:0.91
+1413|H|Die Blühende Oase|1|81|1258|12-16|12-16|0|0,0|45.5,36.6;46,35.3;46.5,36.3;46.5,37.7;48.2,40.6;46.6,40.7;46,41.5;44.7,40.6;45.6,39.8;45.3,38.3|765:1:0.37;785:50:0.43
+1413|H|Die Händlerküste|1|69|1338|12-15|12-15|0|0,0|61.9,42;64.4,42.9;64.3,44.1;64.2,45;64.9,47.4;64.1,48.4;63.5,47.5;64,46.4;61.9,44.8;62.6,43.5|2449:15:0.55;3820:85:0.35
+1413|H|Die Vergessenen Teiche|1|49|1302|12-16|12-16|0|0,6|40.6,21.7;40.6,22.8;41.7,24.4;42.8,24.4;44,23.8;44.2,21.6;43,21.1;41.7,19.1;41.4,18.1;40.2,20.5|765:1:0.12;2449:15:0.41;785:50:0.27;2450:70:0.18
+1416|B|Die Ruinen von Alterac|1|89|1544|34-40|34-40|1|0,0|38.4,55.1;36.1,47.9;41.7,40.5;45.3,35.1;48.7,40;52.4,40;53.7,46.5;46.3,44.2;44.7,50.1;45.7,57.5|3355:115:0.13;3821:170:0.42;3819:195:0.3
+1416|B|Dandreds Senke|1|52|1482|33-40|33-40|0|0,0|39.6,20.7;37.2,25.9;32.9,30.6;30.3,18.7;32.4,8.1;34.8,9.8;36.9,13.3;40.5,15.4;48.8,19.1;44.2,20.9|3357:150:0.37;3818:160:0.25;3821:170:0.17;3358:185:0.13
+1416|B|Westen|0|28|1589|5-36|5-36|0|9,99|19.9,57.5;16.8,53.5;13.6,55.1;11.8,51.9;17.1,48.4;20.5,49.8;23.6,46.6;25.9,43.5;27.1,58;19.8,71.2|2453:100:0.25;3357:150:0.54
+1417|B|Kreis der Östlichen Bindung|1|72|1507|30-39|30-39|0|0,14|51.9,36.4;52.1,31.9;55.4,32.5;59.2,31.3;60.4,33;62.8,29.2;64.7,26.6;66,34.2;65.6,40.8;60,36.9|3355:115:0.29;3821:170:0.14;3358:185:0.33
+1417|B|Witherbark|1|72|1642|32-36|32-36|0|0,0|66.9,63.9;70.9,63.7;69.4,68.8;69.2,75.1;63.3,73;57.2,73.9;56,68.2;58.6,66;58.6,70.1;66.2,70.1|3355:115:0.19;3357:150:0.35;3358:185:0.32
+1417|B|Burg Stromgarde|1|59|1632|32-34|32-34|0|5,34|28.3,56.8;21.5,59.7;19.4,57;17.9,47.8;21.5,46.7;23.5,52.3;24.9,49.2;29.4,42;32,44.2;29.6,53.8|3355:115:0.14;3369:120:0.14;3357:150:0.25;3821:170:0.2
+1418|B|Mitte|0|50|1586|35-40|35-40|0|0,2|50.6,44.9;48.8,55.7;43.6,68.3;38.2,70;34,68.2;32.1,53.2;33.7,47.2;40.2,50.6;42.5,55.9;45.7,50.4|3356:125:0.18;3818:160:0.22;3821:170:0.24;4625:205:0.2
+1418|B|Camp Cagg|1|32|1202|40-44|40-44|0|0,0|7.4,77.9;6.6,74;9.3,69;10.9,63.9;10.3,60;15.1,63.8;14.6,75.1;11.7,82.7;10.6,88.7;4.3,82.7|3355:115:0.19;3821:170:0.41;3358:185:0.22
+1418|B|Westen|0|23|1066|37-40|37-40|0|0,0|22.1,44.6;25.6,49.7;24.3,58.6;22.9,54.7;20.7,50.6;12.8,38;15.9,34.2;18.8,42.7|3355:115:0.26;3821:170:0.35;4625:205:0.22
+1419|B|Mitte|0|53|1483|50-55|50-55|0|0,0|54.7,52.4;52.6,55.1;46.2,47.2;47.7,41.2;48.5,37.2;50.8,39;59.8,42.5;62.5,46.5;60.8,51.1;57.6,49.3|4625:205:0.36;8838:230:0.34;8846:250:0.3
+1419|B|Norden|0|21|1065|46-51|46-51|0|0,0|39.3,33.5;40.5,30.7;45,19.9;48.9,15.7;47.7,21;45.3,24.8;44.2,30|4625:205:0.29;8838:230:0.38;8846:250:0.33
+1420|H|Deathknell|1|59|1589|3-4|3-4|0|8,0|33.7,64.9;34.2,62.5;35.9,66.1;35.2,69.1;38,67.2;37.6,60.8;37,58.1;31,62;29.4,69.4;32.4,71|2447:1:0.85;765:1:0.85
+1420|H|Alptraumtal|1|31|1502|5-9|5-9|0|5,0|50.8,65.3;48.5,68.1;49,64;45.3,61.4;42.9,61;43.8,57.5;45.7,51.8;48,52;51.2,54.1;52.9,60.8|765:1:0.58;2447:1:0.39
+1420|H|Garrens Schlupfwinkel|1|20|1639|5-9|5-9|0|1,0|53.6,46.1;56.8,47.9;60,46.3;55,40.8;56.5,38.8;55.3,31;50.8,33.4;49.9,37.3;51.1,43.5;53.3,43.3|765:1:0.55;2447:1:0.2;2449:15:0.25
+1421|H|Der Leuchtende Strand|1|41|1326|10-16|10-16|1|1,0|47.9,20.2;51.5,20;52,16.9;54.8,13.9;55.9,19.6;56.2,22.6;54.5,26.6;51.8,29.7;48.9,30.1;47.8,27.7|765:1:0.44;2447:1:0.15;785:50:0.29
+1421|H|Ambermill|1|40|1465|12-16|12-16|0|1,3|61.4,61.7;63.9,61.2;60,66.2;55.5,66.5;52.6,64.6;51.8,62.2;51.9,57.5;53.9,55.7;56.2,60.1;55.2,63.2|2447:1:0.15;2450:70:0.25;2453:100:0.55
+1421|H|Burg Shadowfang|1|27|1443|15-25|15-25|1|0,50|46.4,68.4;42.8,70.6;39.7,72.6;41.1,74.4;43.5,79.1;45.2,80.1;45.6,83.3;50.1,81;52.9,76.7;49.8,73.3|2447:1:0.15;785:50:0.15;2450:70:0.22;2453:100:0.41
+1422|B|Dalsons Tränenfeld|1|41|1506|50-55|50-55|0|0,2|46,46.5;44.5,51.3;41.5,52.5;39.4,53.1;37.8,55;41,55.3;39.8,62.6;44.2,59.2;47,58.4;45.8,54.1|8836:220:0.27;8838:230:0.12;13463:270:0.32;13466:285:0.27
+1422|B|Gahrrons Trauerfeld|1|39|1477|54-58|54-58|0|0,0|60.7,54.2;59.3,51.2;56.8,53;59.3,59.1;62.1,58.3;65,57.5;65.9,54.7;65.6,46.5;66.1,43.5;63.2,48.9|8836:220:0.23;13463:270:0.31;13466:285:0.33
+1422|B|Das Trostlose Feld|1|21|1326|51-56|51-56|0|0,5|51.9,64.4;49.4,66.8;49.3,69.4;47.2,68.9;44.6,73.2;49.5,79.5;52.2,78.8;51.9,69.2;53.5,67.1|8836:220:0.57;13466:285:0.33
+1423|B|Südwesten|0|49|1555|53-60|53-60|0|0,2|24.8,58.9;25.6,61.1;25.6,67.2;28,71.7;35.2,64.8;33.8,60.5;32.7,57.7;30.4,63.3;27.7,62.2;26.7,57.4|8836:220:0.24;13463:270:0.33;13466:285:0.29
+1423|B|Der Pestwald|1|46|1669|53-58|53-58|0|0,0|39.8,31.2;39.3,32.8;35.6,32.7;35.7,27.9;40.4,19.8;42.8,19.2;40,26.3;42.2,30.6;45.6,31.3;43,36|13464:260:0.13;13463:270:0.24;13466:285:0.46
+1423|B|Nordpassturm|1|42|1706|57-59|57-59|0|0,0|53.3,39.3;55.2,43.8;59,40;60.6,42;62.5,30.3;58.2,26.6;57.8,29.5;54.7,30;56.7,33.2;58.7,34.6|8838:230:0.21;13464:260:0.14;13463:270:0.21;13466:285:0.36
+1424|B|Weststrand|1|45|1654|24-31|24-31|0|0,54|34.3,69.3;29.2,67.6;28.7,57.5;31.6,57.5;33.5,53.8;37.3,54.8;43.4,53.9;43.7,64.4;39.8,68.2;37,60.7|785:50:0.13;2450:70:0.16;3820:85:0.2;2453:100:0.33;3356:125:0.18
+1424|B|Nordosten|0|39|1575|20-25|20-25|0|4,0|65,38.5;63,35.4;67.2,34.1;68.2,28.3;68.1,21.8;71.3,29.2;76.8,28.5;79.1,28.9;76.9,40.3;69.2,37.8|2453:100:0.31;3355:115:0.15;3357:150:0.33
+1424|B|Nethander-Siedlung|1|36|1400|24-32|24-32|0|1,2|69.7,64.4;68.6,69.5;66.2,68.2;60.3,70.2;58.1,71.2;56.2,65.6;58.2,57.8;63.9,53.8;68.7,56.4;71.1,56.1|2450:70:0.14;2453:100:0.56;3356:125:0.14
+1425|B|Skulk Rock|1|80|1657|46-51|46-51|0|15,99|57.1,43.5;56.8,52;54.6,55.5;61.2,53.1;63.8,50.2;58.7,47.4;59.7,41.2;57.1,39.6;54.6,41.6;51.5,42.1|3821:170:0.14;8838:230:0.28;8845:245:0.28
+1425|B|Hiri'watha|1|61|1522|41-45|41-45|0|0,12|34.2,52.4;36.3,58.4;31.7,63.4;31.4,68.1;27.6,68.2;28.9,65.2;24.8,59;25.6,55.4;27.8,54.1;30.4,58.3|3818:160:0.23;3821:170:0.13;8838:230:0.43
+1425|B|Shaol'watha|1|44|1584|45-51|45-51|1|29,6|74.4,51.4;75.9,55.7;77.2,59.5;70.5,54.5;69.3,59.2;67.7,62.4;66,65.4;63.8,62;66.1,57.8;70.4,48.3|3821:170:0.25;8838:230:0.27;13464:260:0.16
+1426|A|Das Coldridgetal|1|53|1317|3-4|3-4|0|0,15|32,72.6;30.1,76.5;27.5,78.2;25.5,80;25.6,77;22.8,76.6;21.9,73.2;23.6,70.7;26.8,72.2;28.7,71.4|2447:1:0.85;765:1:0.85
+1426|A|Steinbruch Gol'Bolar|1|35|1435|8-10|8-10|0|0,9|73.5,55.5;70.5,59.5;69.3,56.5;67.8,58;63.8,55.8;65.2,53.7;66.3,50.5;69.4,50.9;70.9,52.1;72.8,48.7|765:1:0.26;2447:1:0.2;2449:15:0.54
+1426|A|Mitte|0|32|1458|5-8|5-8|0|0,14|44.8,57.9;47,59.5;47,62.8;48.9,63.8;49.3,61.4;49.4,58.7;49.8,53.5;48.4,55.8;41.6,55.7;40.2,58.8|765:1:0.41;2447:1:0.38;2449:15:0.22
+1427|B|Der Kessel|1|32|1735|45-60|45-60|1|1,1|32.1,42.4;25.6,54.3;29.2,61.4;33,65.9;49.7,62.2;48.1,56.2;46.3,48.4;40.6,45.8;37.5,50.5;38.1,33.6|4625:205:1
+1427|B|Staubfeuertal|1|11|1511|43-50|43-50|0|0,1|56.3,33;60.8,29.4;68,40.5;70.1,50;62.7,64.5;58.5,64.5;58.3,56.9;64.9,47.5;59.3,46.4|4625:205:1
+1428|B|Schreckenspfad|1|33|1514|50-54|50-54|0|0,0|90.7,33.4;87,36.9;82.2,39.2;79,38.6;75.5,32.6;73.6,36.3;74.3,44.3;76.5,47.4;80.5,52.7;87.5,44.3|8838:230:0.24;13464:260:0.12;13463:270:0.18;13465:280:0.24;13468:300:0.21
+1428|B|Mitte|0|32|1511|55-60|55-60|0|1,0|35.2,48.3;38,47.5;38.3,41.6;42.2,37.5;44.8,39.9;47.9,42;51.8,53.8;47.5,53.7;45.2,57.7;33.3,55.2|13464:260:0.38;13463:270:0.38;13465:280:0.12;13468:300:0.12
+1428|B|Draco'dar|1|24|1335|55-61|55-61|1|0,0|22.1,46.9;18.5,48.7;15.3,57.4;23.8,69.5;28.2,63.5;26.4,59.2;25.1,62.5;22.5,59|13464:260:0.21;13463:270:0.46;13468:300:0.25
+1429|A|Nordhaintal|1|57|1265|1-4|1-4|0|0,15|46.2,43.5;46.1,39.4;50.2,35.6;54.9,38;55.1,41.5;56.5,48.2;51.7,49.1;51.8,42.7;49.7,45.5;46.8,46.4|765:1:0.81;2447:1:0.79
+1429|A|Turm von Azora|1|27|1396|6-10|6-10|0|0,6|64.2,63.9;67,64.2;68.2,68.7;65.7,71.4;66.2,79.6;61.1,80;58.1,78.8;57.6,75.5;56.3,66.9;61.4,61.8|765:1:0.48;2447:1:0.33;2449:15:0.19
+1429|A|Westen|0|23|1497|5-15|5-15|1|0,4|40.7,54.1;36.5,61.4;35.2,68.2;35,70.8;35.1,74.5;30.8,66.7;28.2,64.7;30.7,56.7;32.8,54.5;34.6,58.1|765:1:0.61;2447:1:0.26;2449:15:0.13
+1431|B|Friedhof von Rabenflucht|1|70|1397|24-30|24-30|0|0,1|20,44.8;23.1,45;28.9,49.2;33.9,40.2;29.1,39.6;28.5,33.9;23,35.6;21.3,30.7;16.5,39.4;15.2,45.2|2450:70:0.3;2453:100:0.14;3369:120:0.44
+1431|B|Südosten|0|54|1431|22-29|22-29|0|0,2|79.6,71.8;79,76.3;72.2,73.9;66.1,75.8;65.6,68.8;68.9,65.4;71.7,64.5;71.5,55.3;81.6,59.3;80.9,62.8|2450:70:0.2;2453:100:0.54;3369:120:0.17
+1431|B|Ogerhort Vul'Gol|1|45|1208|24-27|24-27|0|0,0|21.8,70.6;22,78.1;25.6,79;30.6,77;34,77.3;39.5,74.8;36.5,73.4;33.8,66.9;32.5,70.5;26,69.5|2450:70:0.29;2453:100:0.49
+1432|A|Der Loch|1|64|1487|13-19|13-19|1|0,0|54.7,27.4;53.7,23.5;56.5,15.2;64.8,24.2;68.8,25.5;69.1,30.6;59.1,26.6;55.8,33.9;56.3,37.1;53.4,35.7|765:1:0.56;2453:100:0.25
+1432|A|Osten|0|35|1677|13-18|13-18|0|0,12|69,49.6;71,44.2;77.4,38.5;78,43.7;73.3,47.9;77.5,55.5;82.4,62.6;73.3,57.6;65.9,60.6;70.4,53.5|2450:70:0.17;2453:100:0.69
+1432|A|Westen|0|26|1417|10-12|10-12|0|0,7|26,47.9;29.2,46.1;28.1,42.1;24.7,38.6;27.4,34.4;27.5,30.2;36.5,31.4;37.9,35.6;30.6,53;25.9,53.4|765:1:0.5;2447:1:0.15;785:50:0.23
+1433|B|Osten|0|61|1575|18-24|18-24|1|0,0|61.7,54.1;57,48.5;53.9,63.7;58.3,69.6;68.1,73.2;70.9,63.3;76.4,59.5;75.2,50.7;71.2,43.3;68.2,54.2|2453:100:0.67
+1433|B|Südwesten|0|45|1361|14-18|14-18|0|0,40|17.4,63.3;20.8,68.8;30.3,65.5;29.9,71.9;20.4,74.7;14.7,74.7;9.9,67.5;9.8,60.9;11.2,54.2;19.2,57.9|785:50:0.18;2450:70:0.36;2453:100:0.24
+1433|B|Nordwesten|0|40|1571|18-23|18-23|0|0,9|29.1,7.1;35.2,14.9;42.1,16.8;44.2,24.5;39.3,30.7;38.2,38.7;33.1,40.6;19.5,32.3;23.1,28;23.5,22.4|2449:15:0.12;785:50:0.2;2453:100:0.57
+1434|B|Norden|0|98|1545|37-40|37-40|0|0,0|48.4,40.1;47.1,42.7;42.3,40.6;41.3,39.5;42.1,34.5;42.7,36.1;44.8,37.5;45.2,34;47.4,35.3;46.6,37|3356:125:0.12;3821:170:0.5;3358:185:0.29
+1434|B|Nordwesten|0|63|1514|30-36|30-36|0|0,0|38.4,19.5;38.2,17.7;37.8,15.4;34,13.8;33.8,16.2;32.2,17.5;31.9,22.2;35,21.8;35.5,24;39.3,21.4|3357:150:0.19;3821:170:0.21;3358:185:0.37
+1434|B|Die Arena der Gurubashi|1|53|1195|39-41|39-41|0|0,0|27.4,42.4;27.2,45.1;29,44;30.2,43.8;32.1,43.6;32.8,41.6;30.6,37.1;29.4,37.9;29.1,39.9;27,39.7|3358:185:0.58
+1435|B|Westen|0|121|1513|35-38|35-38|0|9,2|33.1,49.6;39.1,45.1;36,38.3;32,32.6;26.2,40.7;20.2,54.9;22.9,60.7;27.5,63.3;27,47.3;31.5,44.3|3818:160:0.25;3821:170:0.17;3358:185:0.13;8839:235:0.4
+1435|B|Der Wabersumpf|1|70|1469|35-40|35-40|0|6,0|48.4,36.1;48.1,27.4;53.9,26.6;54,32.8;59,31.2;63.7,28.4;60.4,52;55.3,54.2;56.9,47.2;53.3,39.1|3358:185:0.21;8839:235:0.53
+1435|B|Südosten|0|51|1527|39-41|39-41|0|9,0|78.7,49.4;80.8,59;77.5,67.6;72.1,68.8;66.7,76.5;72.8,77.7;77.9,82.3;79,78.2;85.1,73.8;84.8,60.3|3821:170:0.16;3358:185:0.43;8839:235:0.33
+1436|A|Norden|0|81|1358|11-15|11-15|1|0,0|36.7,32.3;35.9,37.3;39.1,38.2;47.3,37.8;46.4,30.9;45.7,26;43.9,22.9;43.9,27.1;41.6,33.8;39.3,31.7|2449:15:0.21;785:50:0.27;2450:70:0.25;2453:100:0.16
+1436|A|Jansens Hof|1|41|1502|10-15|10-15|1|0,4|56.1,30.3;56.7,26;51.5,15.7;56,13.4;57.4,9.8;59.2,14.3;56.7,18.5;61,18.6;59.5,22;61.6,25.9|765:1:0.2;785:50:0.15;2453:100:0.49
+1436|A|Süden|0|37|1821|13-18|13-18|0|0,3|42.9,71.5;41.8,66.4;39.1,68.4;33.6,72.5;30.4,70.9;31.1,78.5;34.3,87.8;38.4,83.9;36.8,77.7;44.7,80.7|2450:70:0.24;2453:100:0.41
+1437|B|Ironbeards Grabmal|1|68|1497|23-32|23-32|1|0,5|44,25.5;46.5,26.5;45.2,30.5;47.2,31.9;44.2,34.5;40.3,29;41.3,20.9;47.6,16.8;46.7,18.1;44,22.4|2453:100:0.31;3369:120:0.22;3357:150:0.26
+1437|B|Salzgischtschlucht|1|41|1661|24-29|24-29|0|0,2|26.8,26;23.9,24.4;23.5,17.9;25,14.8;29.8,12.4;34.2,15.6;34.9,22.2;31.2,22.6;29,20.9;26.4,17.1|3820:85:0.32;2453:100:0.24;3357:150:0.22
+1437|B|Südwesten|0|37|1458|25-29|25-29|0|0,65|12.3,65.4;16.4,63.7;13.8,62.4;13,57.6;6.1,56.1;4.8,60.4;7.6,61.5;4.9,65;6.9,67.4;10.2,67.5|3820:85:0.65;2453:100:0.35
+1438|A|Shadowglen|1|75|1548|3-4|3-4|0|0,7|55.3,46.9;54.8,44.5;55,41.2;53.8,39.1;55.4,37;57,33.4;57.7,37.1;63,40.6;58.5,46.4;57,43.4|2447:1:0.84;765:1:0.87
+1438|A|Starbreeze|1|24|1465|5-7|5-7|0|0,0|65.8,52.2;68.1,52;69.5,55.7;67.3,58.8;68.2,61.7;63.5,64.3;63.7,61.2;61.8,61.3;61,58.1;60.9,55.2|765:1:0.42;2447:1:0.42;785:50:0.17
+1438|A|Wellspringsee|1|20|1408|6-9|6-9|0|0,2|46.3,41.9;46.6,39.7;44.1,39.2;41.8,44.6;41,47.5;41.6,53.2;45.2,53.6;44.3,48.6;44.3,46.3;46.5,45.8|765:1:0.25;2447:1:0.4;2449:15:0.3
+1439|A|Bashal'Aran|1|41|1569|10-14|10-14|0|0,1|41.1,34.5;43.1,38.2;45,37;46.1,35.8;46.7,37.3;45.5,43;44.4,41.1;42.1,43.2;41.2,39;39.6,38.9|765:1:0.22;785:50:0.12;2450:70:0.27;2453:100:0.27
+1439|A|Die Ruinen von Mathystra|1|38|1676|16-21|16-21|0|0,1|57.4,27.3;56.8,25.2;53.7,23.8;54,21.5;56.4,20.8;57,18.9;57.4,16.4;57.9,21.6;61.8,21.3;58.8,23.3|765:1:0.26;785:50:0.32;2453:100:0.24
+1439|A|Ameth'Aran|1|35|1496|10-14|10-14|0|0,0|43.1,57.3;43,60.6;41.8,62.6;39.7,62.4;37.7,61;39.5,64.6;42,67.7;43.2,66.5;44,62.6;44.6,60.7|765:1:0.14;785:50:0.17;2450:70:0.34;2453:100:0.29
+1440|B|Falathimsee|1|38|1429|19-21|19-21|0|33,1|17.2,35.5;20,42.3;20.6,44.1;22.8,44.5;22.6,40.6;21.3,38.6;22.8,35.9;22.3,34.2;22.3,31.2;19,33.9|785:50:0.5;3820:85:0.18;3356:125:0.13
+1440|B|Satyrnaar|1|35|1414|27-41|27-41|0|0,1|78.6,52.7;76.9,49.4;76.8,45;78.2,45.4;80.3,48;82.4,46.8;83.4,50.1;81.9,49.3;80.3,51.5;79.3,56.6|785:50:0.17;3820:85:0.31;2453:100:0.29
+1440|B|Der Zoramstrand|1|34|1420|18-20|18-20|0|0,0|13.6,26.7;11.4,26.7;12.8,23.8;13.2,21;11.4,17.4;12.9,16.8;14.1,18.1;17.9,19.5;15.6,25.1;15.8,27.4|3820:85:0.56;2453:100:0.21
+1441|B|Der Steilhang|1|24|1838|26-29|26-29|0|6,0|14.3,30.6;12.5,36.1;14.4,38.8;17,37;17.9,40.6;21.4,35.8;18.6,31.5;15.7,31.8;20.4,22.9;13.5,25.9|2453:100:0.33;3355:115:0.62
+1441|B|Schlucht der Heulenden Winde|1|11|1304|27-30|27-30|1|1,0|55.6,48.7;51,41.9;52.7,47.5;51.5,54.2;58.8,53.3;59.4,48.4|2453:100:0.64;3355:115:0.27
+1441|B|Der Kreischende Canyon|1|10|1131|26-30|26-30|0|0,0|33.9,53.2;36,49.3;31,46.4;27.8,40.7;27.8,44.5;29.3,51.2|2453:100:0.4;3355:115:0.3;3356:125:0.3
+1442|B|Posten der Grimmtotem|1|50|1422|14-16|14-16|0|1,0|81.1,87.4;83.4,86.7;81,90.7;77.7,94.9;75.5,90.5;73.3,90.6;75,88;73.9,85.6;75.6,83.1;78.9,85.2|2453:100:0.64;3355:115:0.22
+1442|B|Das Verbrannte Tal|1|42|1525|23-26|23-26|1|2,0|28.2,69.2;28.4,72;34.7,67;38.5,67.5;36.5,65.2;35,61.4;32.3,61;29.9,62.8;28.1,62.5;29.9,67|2453:100:0.5;3356:125:0.26
+1442|B|Der Steinkrallengipfel|1|33|1451|22-25|22-25|0|0,40|37.4,19.9;40.5,19.7;38.5,21.7;36.6,22.2;30.2,15.8;30.2,13.2;31.6,10.5;33,13.1;36.1,17.7;37.5,16.4|2453:100:0.45;3355:115:0.3
+1443|B|Mannorocs Koven|1|32|1352|36-39|36-39|0|0,0|50.1,73.4;50.8,70.7;51.2,68.5;54,74;53.8,78.6;52.7,83.2;46.7,82.7;45.4,81.3;49,79.6;49.5,77.2|2453:100:0.28;3357:150:0.12;8846:250:0.59
+1443|B|Das Tal der Speere|1|26|1258|36-42|36-42|1|0,0|36.7,60.8;34.4,56.7;33.4,53.9;28.8,54.3;28.6,57.7;30.1,60.7;28.4,63.6;29.9,65.7;30.4,63.2;32.2,63|2453:100:0.5;8845:245:0.5
+1443|B|Der Kodofriedhof|1|18|1088|35-37|35-37|0|12,0|49.2,59.5;53,61.6;54.7,62.8;54.6,59.5;52.9,56.6;51.2,56.4;51,58.2;45.2,56.1|3369:120:0.94
+1444|B|Mitte|0|25|1737|42-60|42-60|0|0,0|57.2,47.7;58.1,51.3;60.1,48.5;60.5,51.2;62.3,52.5;60,57.5;58.5,55.5;56.9,56.9;56.4,50.2;55.3,49.5|3357:150:0.12;3821:170:0.2;8831:210:0.12;8838:230:0.44;13464:260:0.12
+1444|B|Ruinen von Isildien|1|19|1385|42-46|42-46|0|0,0|56.1,63;57.3,61.2;60.1,62.3;60.5,64.2;59.2,66.5;60.4,69.4;59.5,70.1;56.5,69.2;57,65.2;57.8,64.1|3821:170:0.16;8831:210:0.42;8838:230:0.26;13464:260:0.16
+1444|B|Truppenlager der Grimmtotem|1|18|1383|40-42|40-42|0|0,9|69.3,41.8;69.3,44.3;70.4,47;70.6,45;71.5,42.7;74.8,39.8;73.7,36.9;71.5,40;70.7,38.8;69.4,39.8|3357:150:0.22;3358:185:0.17;8838:230:0.56
+1445|B|Der Morast|1|23|1422|36-39|36-39|0|1,3|45.2,43.2;42.4,38.6;40.9,40.3;39.6,42.8;39.8,46;41.7,47.9;41.8,52;44.2,49.7;43.4,45.6;46.9,46.1|3356:125:0.17;3357:150:0.26;3818:160:0.13;3821:170:0.13;3358:185:0.26
+1445|B|Der Drachensumpf|1|8|1114|40-43|40-43|0|0,0|47.2,71.3;45.5,74.2;47,79.2;50.6,73.2;52.6,74.2;51.3,70.7;49.5,69.1|3357:150:0.38;3358:185:0.38
+1445|B|Hexenhügel|1|8|1381|35-37|35-37|0|0,5|47.1,15.8;49.1,16.4;51.4,17.4;53,15;55.8,18.3;51.3,21.5;49.1,26.2;47.9,21.7|3357:150:0.25;3821:170:0.38
+1446|B|Die Höhlen der Zeit|1|13|1645|44-46|44-46|0|0,0|59.8,50.9;63.6,49.3;62.9,51.2;63.5,52.8;65.1,52.2;63.8,58.2;61.4,55.2;58.8,58.2|4625:205:0.54;8831:210:0.46
+1446|B|Zerbrochene Säule|1|12|1068|43-45|43-45|0|0,0|54,47.4;52.8,45.1;49.8,44.3;54.6,40.7;55.5,44.3|4625:205:0.25;8831:210:0.75
+1446|B|Die Ewigen Sande|1|12|1437|41-44|41-44|0|0,0|46.8,27.1;47.2,32.3;49.8,33.6;48.7,37.2;47.1,36.2;44.1,36.5;43.9,34.5;44.9,30|4625:205:1
+1447|B|Die Ruinen von Eldarath|1|72|1713|46-52|46-52|0|0,0|32.4,44.9;30.1,47.2;29.4,49.9;30.6,54.2;34.9,56.9;39,53.8;34.8,52.6;34.6,50.1;36.7,48.5;38.2,45.3|8831:210:0.57;13464:260:0.21;13463:270:0.14
+1447|B|Lager der Haldarr|1|42|1437|46-49|46-49|0|0,1|19.5,65.1;21.3,62.2;23.7,60;25.8,54.5;23.4,57.2;22.1,57.9;18.1,52.9;17.8,55;17.7,61.6;19.2,62.9|8831:210:0.38;8838:230:0.31;13463:270:0.17
+1447|B|Süden|0|39|1464|48-52|48-52|0|0,1|40.2,64.2;40.4,61.7;38,63.2;36.5,66.8;36,69.5;37.7,71.5;39,76.4;40.8,75.7;39.9,73;43.8,64.8|8831:210:0.26;8838:230:0.13;13464:260:0.18;13463:270:0.26;13465:280:0.18
+1448|B|Norden|0|45|1498|51-54|51-54|0|0,0|56.4,21.5;56.6,23.3;53.3,23.1;52.5,25.8;48.9,20.7;49.6,18;49.2,15.2;52.4,15.5;54.8,16.2;57.3,18.5|8846:250:0.13;13464:260:0.24;13463:270:0.27;13466:285:0.24
+1448|B|Jaedenar|1|41|1398|49-52|49-52|0|0,0|37.6,60.9;38.6,58.9;40,57.8;40.2,59.4;41.8,58.3;42.8,63.1;43.4,66.1;41,65.3;40.6,68.5;37.8,68.9|8836:220:0.17;8846:250:0.24;13463:270:0.29;13466:285:0.2
+1448|B|Jadefeuertal|1|37|1582|47-51|47-51|0|0,0|42.2,81.3;41.9,77.8;40.7,77.4;39.6,80.2;39.8,84.3;42.4,86.3;44.8,85.8;46.2,85.5;44.4,82.3;46.5,76.8|8836:220:0.14;8846:250:0.32;13463:270:0.22;13466:285:0.19
+1449|B|Teergruben von Lakkari|1|36|1490|51-54|51-54|0|0,0|47.2,29.5;47.9,33.2;52.5,34.2;52.3,24.4;54.2,23.2;51.8,18.2;48.1,18.6;46.1,15.7;42.8,19;48.1,24.5|8839:235:0.42;13464:260:0.28;13463:270:0.25
+1449|B|Süden|0|30|1558|48-52|48-52|0|0,0|53.8,66.2;55.9,64.7;56,61.1;60.6,69.3;59.8,73.8;55.4,83;53.6,76.6;50.6,74.9;48.9,70.1;50,64.2|8838:230:0.13;13464:260:0.3;13463:270:0.57
+1449|B|Die heißen Quellen von Golakka|1|26|1438|52-55|52-55|1|0,0|38.5,55.4;36,54;30.1,57.3;28.4,64.8;31.1,67;30.9,73.3;32.8,72.2;36.8,70.8;35.5,65.3;36.5,60.3|8838:230:0.15;13464:260:0.38;13463:270:0.46
+1451|B|Mitte|0|16|1721|56-60|56-60|0|0,0|51.5,50.4;54.2,59.5;52.2,62.9;49.7,61.3;46,64.5;47.1,54.4;40.7,53.5;40.2,46.8;43,47.6;44.6,42.8|13463:270:0.56;13468:300:0.38
+1451|B|Süden|0|11|1507|57-60|57-60|1|0,0|45.4,91.4;39.4,85;45.5,77.2;46.9,82.3;50.3,82;53.6,76.5;49.9,92.5|13463:270:0.18;13468:300:0.64
+1451|B|Südwesten|0|9|1183|57-60|57-60|0|0,0|16.2,89.1;19.7,84.6;23.7,82.8;23.8,74.5;16.9,70.7;16.5,78.1|13464:260:0.67
+1452|B|Frostwhisperschlucht|1|48|1541|56-60|56-60|1|0,1|60.1,62.3;61.2,65.3;59.9,67.2;61.2,68.2;64.9,64.6;62.5,61.6;61.5,63.1;61,61.1;59.8,58.3;58.8,60.6|13465:280:0.12;13467:290:0.83
+1452|B|Norden|0|33|1685|53-55|53-55|0|0,0|47.4,36.2;48.2,35.1;44.5,38.1;44,36;43.1,37;42.5,34.6;40.6,36.1;43.3,42.5;45,43.1|13465:280:0.21;13467:290:0.76
+1452|B|Kel'Therilsee|1|29|1549|53-56|53-56|0|0,1|54.8,44.5;56.3,43.7;56.8,40.8;53.4,42.3;52.3,40.3;51.5,38.2;50.4,41.8;50.2,43.1;51.9,46.8;54.9,47.2|13465:280:0.21;13467:290:0.72
+]],
+ Skinning = [[
+1411|H|Donnergrat|1|40|1075|8-11|8-11|0|0,0|36.4,28.2;36.8,30.6;39.1,30;40.3,29;39.2,25.6;41.1,24.3;39.2,22.7;38.1,20.2;36.6,22.2;35.9,25.3|Donnerechse:1:0.28:9:10;Blitzechse:10:0.2:10:11;Siechstachelskorpid:1:0.2:9:10;Schaudermagenkrokilisk:10:0.15:9:11
+1411|H|Revier der Grimmhauer|1|35|1246|6-11|6-11|0|0,0|36.1,49.6;34.7,53.3;36.4,53.2;37.2,55.6;37.9,49.8;41.2,49.8;39.9,47.3;37.9,46.5;36.5,47;34.3,48.1|Siechstachelskorpid:1:0.34:9:10;Blutkrallensensenschlund:1:0.17:8:10;Blutkrallenschwanzpeitscher:1:0.14:6:8;Gepanzerter Skorpid:1:0.14:7:8
+1411|H|Die Knochenhöhle|1|25|1148|8-11|8-11|0|10,0|53.7,12.3;52.1,10.6;51.6,14.3;50.7,17.7;52.8,19.4;53.4,15.8;54.7,18.6;56,18.3;56.1,14.8;55.8,12|Blutkrallensensenschlund:1:0.48:8:10;Siechstachelskorpid:1:0.4:9:10
+1412|H|Die Goldenen Ebenen|1|54|1197|7-9|7-9|0|0,0|52,47.5;52.3,50.4;50.4,50.9;49.4,49.4;49,47;47.5,48.4;47.6,45;48.8,43.7;50.9,44.5;52,42.7|Flachlandpuma:1:0.5:7:8;Präriepirscher:1:0.5:7:8
+1412|H|Norden|0|45|1105|9-10|9-10|0|0,0|51.6,31;52.5,29;54.6,29.8;53.6,32;54.3,34.1;52,33.8;50.5,33.6;49.4,31.7;49.9,29.9;50.6,27.7|Flachlandstreuner:1:0.69:9:9;Präriewolfalpha:1:0.31:9:10
+1412|H|Die wogenden Ebenen|1|39|1154|7-10|7-10|0|0,0|58.7,61.1;59.6,62.6;60.3,63.9;62,61.6;62.4,63.3;61.6,68;58.7,68.5;57.2,66.6;57.8,64.4;57.3,62.3|Präriewolfalpha:1:0.74:9:10;Präriepirscher:1:0.18:7:8
+1413|H|Feld der Riesen|1|57|1127|20-22|20-22|0|0,1|42.8,71.4;42.7,69.9;43.7,69.7;45.2,69.6;45.1,72.4;44.6,74.1;43.8,73.2;44.2,71.7;42.7,72.6|Silithidschwärmer:110:0.32:21:22;Silithidlarve:100:0.32:20:20;Silithidkrabbler:105:0.28:20:21
+1413|H|Norden|0|52|1171|13-16|13-16|0|0,0|53.6,15.4;53.8,13.8;52.9,13.1;54.8,11.8;54.6,12.8;55.7,14.7;56.5,15.4;55.7,16.4;54.8,15.6;54.8,14.6|Savannenstreuner:50:0.58:14:15;Bluthornkreischer:50:0.23:13:15;Fleischreißerhyäne:60:0.13:15:16
+1413|H|Agama'gor|1|46|1248|15-19|15-19|0|1,0|43.5,46.3;43.4,44.8;44.3,43.4;45.9,43.2;45.3,44.5;46.4,46.7;45.5,48.2;44.5,47.4;45,45.9;44.4,45.2|Sturmschnauze:90:0.41:18:19;Fleischreißerkläffer:90:0.26:18:19;Bluthornsensenklaue:80:0.15:16:18
+1416|B|Gavins Landspitze|1|24|1002|5-36|5-36|1|0,99|32.9,81.7;35.6,84.5;30.2,86.1;26.9,81.9;24.2,81.9;24.8,77;28.9,69.7;31.1,72.2;30.1,76.9|Berglöwe:165:0.67:32:33;Alter Graubär:130:0.29:25:26
+1416|B|Chillwindspitze|1|10|769|32-34|32-34|0|0,0|75.5,52.6;78.5,51.5;81.4,48.8;82.9,59.3;74.1,59.8|Titanischer Berglöwe:170:0.6:33:34;Berglöwe:165:0.4:32:33
+1416|B|Das Oberland|1|9|830|33-38|33-38|0|0,0|51.6,23.7;56.2,32.7;53.3,30.9;45.3,23.7;45.5,19.4|Titanischer Berglöwe:170:1:33:34
+1417|B|Norden|0|43|1134|30-36|30-36|0|0,1|39,29.2;41.6,31.7;43.8,30.7;44.4,35.5;43.2,39.9;40.9,42;37.4,37.6;37.2,33.8;39.8,37.6;40.8,34.7|Hochlandhauer:170:0.51:33:34;Riesiger Ebenenkrabbler:180:0.33:35:36;Hochlandschreiter:155:0.16:30:31
+1417|B|Halle der Felsfäuste|1|33|1028|33-37|33-37|0|5,0|50.8,68.4;53.1,68.8;56.2,68.2;58.5,65.7;56.9,62;56.4,59.2;54,56.4;53.6,59.3;53.4,65.7;50.3,64.2|Riesiger Ebenenkrabbler:180:0.52:35:36;Hochlandfleischpirscher:185:0.36:36:37;Hochlandhauer:170:0.12:33:34
+1417|B|Osten|0|30|1030|30-33|30-33|0|0,7|60.8,43.7;58.7,42.4;60.7,41;60.3,37.2;65.3,36.6;68.1,37.6;68,41.7;64.9,41.2;65.7,44.4;63.4,46|Hochlandschreiter:155:1:30:31
+1418|B|Mitte|0|53|1226|35-40|35-40|0|1,2|51.4,58.5;55.1,62;56.1,56.9;59.1,60.3;59.5,53;58,45.9;49.7,43;46.5,46.4;47.7,51;53.8,50.4|Wilder Klippenkojote:190:0.45:37:38;Klippenkojote:180:0.3:35:36;Kammjägerin:195:0.23:38:39
+1418|B|Das Staubbecken|1|45|1279|38-40|38-40|0|0,0|29.6,65;33,70.8;38.8,68.3;36.2,62.8;39.8,59.5;34.6,53.9;35.9,49.1;31.1,49.8;32.8,59.8;26.6,62.1|Alter Klippenkojote:200:0.58:38:40;Kammjägerin:195:0.33:38:39
+1418|B|Apocryphans Ruheplatz|1|38|1219|38-41|38-41|0|0,0|12.2,65.9;11.5,70.5;20.2,70.6;17.8,66.3;20.4,61;21.2,56.6;16.4,51.2;15.4,58;16.1,61.6;9.4,58.3|Kammpirscherpatriarch:205:0.42:40:41;Riesenbussard:205:0.29:39:41;Alter Klippenkojote:200:0.29:38:40
+1419|B|Norden|0|97|866|46-51|46-51|0|0,0|46,20.7;47.3,17.9;49.8,17.5;48.7,22.9;50.9,28.5;44.4,29.8;44.3,26.7|Skorpokstecher:255:0.8:50:51
+1419|B|Mitte|0|43|930|45-60|45-60|0|0,0|59.8,36.4;59.5,42.9;54.8,44.1;51.2,40;52.3,38.1;55.5,36.2;58.2,30.4|Schwarzer Töter:240:0.3:46:48;Skorpokstecher:255:0.26:50:51;Rotsteinkristallhaut:260:0.16:51:52
+1420|H|Das Bollwerk|1|23|1077|7-10|7-10|0|9,0|78.9,70.3;80.7,70.5;80.8,66.9;82.1,65.3;79.5,63.4;76.1,63.7;76.4,66.2;76.3,72;78.6,73.4;80.1,72.8|Vampirnachtsauger:1:1:8:9
+1420|H|Alptraumtal|1|22|1082|7-9|7-9|0|0,0|44.5,62.9;44.7,60.3;42,59.6;41.6,63.4;43.5,67.6;44.9,69.1;46,66.6;48,67.8;48.6,62.9;46.9,61.9|Vampirnachtsauger:1:1:8:9
+1420|H|Blendwassersee|1|21|1100|7-10|7-10|0|0,0|70.2,34;67.8,33.4;68.5,28.3;70.9,30.8;73,29.9;74.8,33.8;73.6,35;73,39.3;71.9,37;71.9,33.7|Vampirnachtsauger:1:1:8:9
+1421|H|Das Todesfeld|1|36|1186|11-16|11-16|1|0,0|50.6,18.1;52,20.6;49.9,22.3;48.2,19.8;47.5,23.3;48.2,26;45.4,25.4;44,17.9;46.1,17.5;49.9,14.5|Wilder ergrauter Bär:20:0.47:11:12;Scheckiger Worg:20:0.39:11:12;Ergrauter Riesenbär:30:0.14:12:13
+1421|H|Norden|0|28|1158|10-13|10-13|0|0,0|57.2,9.4;58.5,6.8;64.5,6.8;66,9.6;64,11.1;61.6,8.8;61.2,11.9;59.5,16;58.6,13.8;59.4,10|Scheckiger Worg:20:0.64:11:12;Worg:10:0.36:10:11
+1421|H|Süden|0|21|909|15-25|15-25|1|2,13|48.6,81.3;50,84.5;52.5,81.8;51.7,77.7;49.8,76.5;49.8,74;47.5,77.2;45.3,80|Blutschnauzenworg:70:1:16:17
+1422|B|Mitte|0|36|1150|53-56|53-56|0|0,0|55.4,52.4;56.5,50.4;59.8,51;58.2,53;57.2,58;56.1,59.9;53,59.2;51.7,53.7;52.5,50.6;54,48.3|Kranker Grizzly:280:0.94:55:56
+1422|B|Holzlager Northridge|1|29|930|52-54|52-54|0|0,2|44.6,46.1;45.3,48.9;47.1,46.7;47.4,43.7;47.3,40.2;49.1,37.8;45.8,37.4;44.2,40.2;45.7,42.6|Kranker Wolf:270:1:53:54
+1422|B|Thondroril|1|28|901|54-56|54-56|0|0,0|65.9,53.9;67,55.9;66,50.1;67.2,47.7;68,45.5;66,44.9;64.4,46.6;62.5,47.3;63.4,49.9|Kranker Grizzly:280:1:55:56
+1423|B|Das Fungustal|1|20|968|53-60|53-60|0|0,0|39.9,54.4;42.8,50.5;44.4,50.4;42.8,53.7;42.5,57.1;41.7,60.2;39.8,59.8;36.6,59;38.7,57.1|Giftige Seuchenfledermaus:280:0.75:54:56;Seuchenfledermaus:275:0.25:53:55
+1423|B|Mitte|0|18|1271|55-57|55-57|0|0,0|60.7,47.3;61,52.8;59.3,55.7;56.9,58.4;58.5,52.9;58.3,50.2;56.6,54.5;54.6,52.9;54,50.2;56,49.1|Giftige Seuchenfledermaus:280:1:54:56
+1423|B|Südwesten|0|17|1015|53-60|53-60|0|0,1|13.6,67.7;15.8,69.2;15.8,65.7;17.5,57.9;15.2,56.7;14.6,59.5;14.2,63.4;11.8,64.2;11.5,66.7|Seuchenfledermaus:275:1:53:55
+1424|B|Darrow Hill|1|51|1114|22-24|22-24|0|13,15|51.5,32;52.5,36.4;54.2,41;56,43.8;53.2,45.9;50.3,42;48.9,46;45.9,45.9;45.1,39.2;48.5,36|Heimtückischer Graubär:115:0.57:22:23;Verhungernder Berglöwe:120:0.43:23:24
+1424|B|Die Felder von Hillsbrad|1|22|1204|24-26|24-26|0|0,57|38.7,51.1;40.5,57.4;38,64.3;35.1,60.9;34.1,64.4;29.4,62.9;29.9,56;30.6,52.6;32.4,55.3;34.7,55.5|Alter Graubär:130:1:25:26
+1424|B|Tarrens Mühle|1|22|1253|20-26|20-26|0|14,0|65.4,34.7;63.7,29.4;66.8,24;67.1,19.5;70.5,22.2;74.3,28.5;74.3,34;70.6,34.6;69.4,29;66.9,28.9|Graubär:110:0.45:21:22;Alter Graubär:130:0.36:25:26;Heimtückischer Graubär:115:0.18:22:23
+1425|B|Shaol'watha|1|29|1117|46-51|46-51|0|21,51|72.9,56.5;71.6,60.1;66.6,60.6;66.8,57.8;64.7,54.2;63.1,52.4;64.2,48.9;67.2,49.8;68.9,53.6;70.1,57.2|Silbermähnenpirscher:240:1:47:48
+1425|B|Aerie Peak|1|23|1042|40-42|40-42|0|0,94|18.2,48.6;21.7,47.6;24.7,51.1;22.6,52;20.5,50.3;19.2,52.7;20.8,56.1;15.5,54.8|Räudige Silbermähne:210:0.96:41:42
+1425|B|Die Quel'Danil-Hütte|1|20|1158|42-45|42-45|0|0,14|35.2,44.8;39.3,46;39.9,50.6;41,55.1;37.6,55;37.3,52.4;34.9,53.1;32.1,55.3;36.2,48.9|Silbermähnenwolf:220:0.85:43:44;Silbermähnenheuler:230:0.15:45:46
+1426|A|Iceflowsee|1|32|1246|7-8|7-8|0|0,5|34.1,42.3;34,41;30.2,42.3;31.1,39.7;33.2,37.3;35,35.7;37.2,37.2;38.6,39.3;37.9,43.4;35.9,46.9|Eisklauenbär:1:0.34:7:8;Schneeleopard:1:0.34:7:8;Winterwolf:1:0.25:7:8
+1426|A|Der Graufelsbau|1|25|871|5-6|5-6|0|0,17|39,60.9;40.1,59.6;44.8,55.3;45.4,58.4;43.2,58.2;43.3,60.3;41.5,60;41.1,61.5|Halbwüchsiger Schneeleopard:1:0.52:5:6;Junger Schwarzbär:1:0.48:5:6
+1426|A|Mitte|0|23|968|5-8|5-8|0|0,27|43.7,46.1;44.3,47.8;44.8,50.2;45.9,46.7;48.1,49.9;49.2,44.6;45.1,42.2|Winterwolf:1:0.39:7:8;Junger Schwarzbär:1:0.35:5:6;Schneefährtenleserwolf:1:0.26:6:7
+1427|B|Norden|0|13|618|45-60|45-60|0|0,0|49.9,26.3;50.7,33.2;50.8,38.2;44,26.6;46.4,21|Incendosaurier:245:1:47:49
+1428|B|Draco'dar|1|11|784|55-60|55-60|0|0,0|27.7,56.6;25.3,60.3;24.5,69.2;26.5,62.8;32.5,55.4|Feuerschwanzskorpid:285:0.64:56:57;Riesiger Glutworg:280:0.36:55:56
+1428|B|Morgans Wacht|1|9|834|51-61|51-61|1|0,0|86.7,57.6;89.7,55.5;89.6,51.2;88.9,45.5;91.9,44.3;91.9,59.3|Giftstichskorpid:265:0.56:52:53;Glutworg:260:0.44:51:52
+1428|B|Mitte|0|9|981|53-61|53-61|1|0,0|62.1,57.7;63,54.3;55.7,54.1;51,53.4;54.7,66.4;58.4,63.9|Todespeitschenskorpid:270:0.44:54:54;Sabbernder Glutworg:270:0.33:53:54;Worg der Blackrock:275:0.22:54:55
+1429|A|Turm von Azora|1|50|1022|7-9|7-9|0|0,9|68.7,64.3;66.2,66.7;65.2,62.9;68,58.3;71.4,61.6;73.8,63.6;72.9,65.8;74.8,68;69.9,69.5|Grauer Forstwolf:1:0.6:7:8;Junger Waldbär:1:0.32:8:9
+1429|A|Kammwacht|1|43|1062|8-12|8-12|1|0,5|80.7,79.3;82.6,84;85.5,84;87.5,81.5;87.9,77.7;90.4,77.2;88,72.1;87.6,69.5;85.9,72.3;83.8,72|Streuner:1:0.79:9:10;Junger Waldbär:1:0.21:8:9
+1429|A|Kristallsee|1|41|1142|5-9|5-9|0|0,2|60.1,64.8;60.9,61.5;57.1,61;56.4,70.2;53,70.8;54,75.4;57.1,75.6;60.7,75.4;60.4,71.3;59.8,69.1|Grauer Forstwolf:1:0.46:7:8;Räudiger Wolf:1:0.32:5:6;Junger Waldbär:1:0.22:8:9
+1430|B|Totmannsfurt|1|9|891|55-56|55-56|0|0,0|36.7,40.7;40.9,41.3;43.2,44.9;48.1,50.9;41.3,58.8;40.7,51|Himmelsschatten:280:1:55:56
+1431|B|Das Dunkle Ufer|1|24|810|19-29|19-29|0|0,1|21.4,27.7;25.4,26;18,23.9;14.5,27.3;11.6,31.5;16.1,29.7|Tollwütiger Terrorwolf:105:0.62:20:21;Ausgehungerter Terrorwolf:100:0.38:19:20
+1431|B|Das Dunkle Ufer|1|22|727|19-24|19-24|0|0,0|30.7,26.4;34,27.6;38.9,23.9;42.5,18.7;39.5,19.6;35.9,22.1;33,23.6|Ausgehungerter Terrorwolf:100:0.73:19:20;Tollwütiger Terrorwolf:105:0.27:20:21
+1431|B|Süden|0|20|982|24-27|24-27|1|0,3|52.6,63.3;59.6,59.8;56,64.1;53,74.1;47.8,72.1;50,69.1;48.1,63.4|Junger schwarzer Verheerer:120:0.8:23:24;Schwarzer Verheerer:125:0.15:24:25
+1432|A|Der Loch|1|26|1173|14-17|14-17|0|0,1|56.2,36.8;58.8,36.9;58.4,30.9;59.5,26.1;64.4,29.4;63.5,33.7;61.4,43.5;53.8,39.6;51.2,34.9|Lochkrokilisk:50:0.65:14:15;Schwarzbärenpatriarch:70:0.31:16:17
+1432|A|Osten|0|15|906|13-18|13-18|0|0,0|72.2,38.1;77.2,41.7;74.3,44.6;75.4,51.2;74.9,55.1;67.9,49.3|Schwarzbärenpatriarch:70:0.67:16:17;Ergrauter Schwarzbär:40:0.33:13:14
+1432|A|Nordwesten|0|10|1046|10-12|10-12|0|0,2|33.3,29.9;36,32.1;29.4,40.3;26.3,40.3;24.8,36.5;23.8,25.4;27.5,28.7;30.1,24.7|Alter Schwarzbär:20:1:11:12
+1434|B|Ruinen von Zul'Kunda|1|94|1079|30-34|30-34|0|0,0|30.2,8.7;28.7,10;28.4,12;28.6,13.5;29.6,15.7;31.1,15.6;30.5,13.1;30.2,10.8;33.2,10;31.8,9.2|Panther:165:0.47:32:33;Schlingendorntiger:165:0.36:32:33
+1434|B|Ruinen von Ziata'jai|1|83|1210|37-40|37-40|0|1,0|36.4,35.7;36.1,38.2;38,39.1;39.6,40.9;40.8,39.9;39.9,37.7;41.3,35.5;39,34.9;38.1,32.9;38.3,36.3|Schattentatzenpanther:190:0.45:37:38;Schlingendorntigerin:190:0.45:37:38
+1434|B|Nesingwarys Expedition|1|62|1071|30-35|30-35|0|0,0|35.9,12.9;35.3,14.8;34.7,17.1;35.5,19.1;37.3,17.4;38.2,19.8;39.3,18.1;38.7,15.5;37.5,13.4;37.3,11.5|Junger Schlingendorntiger:155:0.35:30:31;Nebeltalgorilla:165:0.18:32:33;Schlingendorntiger:165:0.18:32:33
+1435|B|Zuflucht der Verirrten|1|165|1094|39-40|39-40|0|2,0|70.5,11.6;73.7,8.5;79.3,13.7;83,18.3;83.4,24.2;77.6,28.8;74.8,25.5;74.6,20.7;69.4,24.9;71.3,17.9|Schattenpanther:200:0.88:39:40
+1435|B|Nebelschilfstrand|1|126|1234|39-41|39-41|0|9,0|82.8,78.5;82.6,74.6;82.4,67.9;80.9,64.1;86.9,67.1;87.4,74.2;85.1,80.7;76.8,86.5;73.3,79.9;74.4,74|Schattenpanther:200:0.99:39:40
+1435|B|Nebelschilfstrand|1|80|679|39-40|39-40|0|0,0|91.8,42.2;94.6,45;91.1,49.3;88,36.9;87.9,30.6|Schattenpanther:200:0.96:39:40
+1436|A|Norden|0|18|1001|10-15|10-15|1|0,0|40.8,27.1;43.4,29.1;41.9,32;41.5,35;36.2,28.6;37.3,25;39.6,20.8;41.4,18.5|Kojote:10:0.67:10:11;Kojotenrudelanführer:20:0.33:11:12
+1436|A|Jansens Hof|1|16|1088|9-15|9-15|1|0,4|55.3,28;53.3,22.5;56,22.4;57.5,17.4;59.1,15;58.8,22.4;61.8,22.1;61.6,27.7;59.1,29.3|Kojote:10:0.94:10:11
+1436|A|Mitte|0|8|1035|10-60|10-60|1|0,1|50.9,45.6;53.3,38.2;52,35.1;60.1,37;61.1,39.7;55,40.7|Kojote:10:0.75:10:11;Kojotenrudelanführer:20:0.25:11:12
+1437|B|Schwarzkanalmarschen|1|44|1138|21-26|21-26|0|0,0|23.6,51.5;22.9,55.3;20.9,57.4;18.7,56.6;17.8,52.8;20.6,52.2;19.1,47.7;20.6,44.8;24.2,47.1;25.9,48.8|Scheckiger Raptor:115:0.34:22:23;Scheckiger Kreischer:125:0.25:24:25;Sumpflandkrokilisk:120:0.23:23:24;Junger Sumpflandkrokilisk:110:0.18:21:22
+1437|B|Raptorgrat|1|43|792|27-29|27-29|0|0,0|67.8,32;65.5,29.7;69.1,29;70.7,30.8;69.7,33.2;70,38;67.6,36.6|Hochlandscharfzahn:140:0.67:27:28;Alter Scharfzahn:145:0.33:29:29
+1437|B|Salzgischtschlucht|1|42|1231|23-28|23-28|0|0,0|37.9,23.1;38.2,27.1;36.5,28.3;34.1,27.7;30.6,20.5;32.9,18.2;35.2,20.3;37.7,19.7;38.6,16.4;40.2,22|Hochlandsensenklaue:130:0.26:25:26;Sumpflandkrokilisk:120:0.24:23:24;Hochlandschmetterschwanz:125:0.17:24:25;Alter Scharfzahn:145:0.14:29:29
+1438|A|Dolanaar|1|18|781|5-7|5-7|0|0,8|51.4,61.3;51.1,58.3;49.8,55.6;53.6,55.6;52.9,58.5;53.4,62.9|Nachtsäbler:1:1:5:6
+1438|A|Höhle der Knarzklauen|1|12|977|7-8|7-8|0|0,0|50.3,76.8;50.3,79.1;47,75.1;45.4,75.1;43.1,74.3;45.2,72.1;46.8,71.1|Pirschender Nachtsäbler:1:1:7:8
+1438|A|Starbreeze|1|11|791|5-6|5-6|0|0,5|59.5,62.4;62.2,61.7;62.3,60.1;64.1,56;58.7,58.3|Nachtsäbler:1:1:5:6
+1439|A|Norden|0|53|1185|11-17|11-17|0|0,0|45.3,26.8;44.1,29.4;44.4,31;45.5,30.5;47.4,28.4;47.3,23.7;46.2,24.3;44.9,24.2;43.3,23.1;43.2,25.8|Distelbär:20:0.53:11:12;Tollwütiger Distelbär:40:0.25:13:14;Mondpirscherwicht:70:0.21:16:17
+1439|A|Süden|0|46|1152|13-15|13-15|0|0,0|38.7,70;40.1,70.5;43.3,70.3;43.3,68.4;42.4,67.7;42.3,65.1;40.6,66.8;39.3,63.6;38.8,65.2;38.9,67.8|Tollwütiger Distelbär:40:0.5:13:14;Mondpirscher:50:0.46:14:15
+1439|A|Der Hain der Uralten|1|29|979|13-17|13-17|0|0,0|39.8,81;41.1,81.3;40.3,76;38.4,74.7;38.4,77.1;37.9,79.1;38.1,82.2;39.9,82.5|Ergrauter Distelbär:70:0.52:16:17;Tollwütiger Distelbär:40:0.24:13:14;Mondpirscher:50:0.14:14:15
+1440|B|Mystralsee|1|28|1199|23-25|23-25|0|0,20|54.3,70.5;56.5,70.3;57.6,65.4;58.8,66.5;58.4,68.3;60.2,71.4;58,72.1;57.7,74.4;56.1,74.8;56.4,71.8|Geisterpfotenheuler:120:1:23:24
+1440|B|Süden|0|25|1268|21-22|21-22|0|16,2|40.9,66.6;39.6,62.8;41.9,61.5;43,59.2;45,58;45.7,60.5;44,63.1;45.8,64.1;44.5,66.3;42.1,64.5|Ashenvalebär:110:1:21:22
+1440|B|Night Run|1|19|893|24-27|24-27|0|0,0|69.3,50.8;70.8,54.5;72,55.6;73.5,55.1;72.5,51.6;73,47.5;71.1,49.7|Alter Ashenvalebär:130:0.84:25:26;Geisterpfotenalpha:140:0.16:27:28
+1441|B|Die Schimmernde Ebene|1|33|931|32-35|32-35|0|0,0|77.7,89.4;79.4,89.6;82,87.3;79.4,87.7;77.7,83.6;77,86.3;73.2,88.8|Salzsteinkristallhaut:165:0.45:32:33;Salzsteinstarrer:175:0.45:34:35
+1441|B|Die Schimmernde Ebene|1|28|946|30-32|30-32|0|0,0|71.9,56.4;73.8,56.3;74.3,54;76.6,52.5;78.3,52.8;78.6,55.9;76.2,56.6;77.1,60.3;75.3,59.8;73.3,60|Skorpidhäscher:160:0.5:31:32;Salzsteinbasilisk:155:0.46:30:31
+1441|B|Der Steilhang|1|28|1066|28-29|28-29|0|1,0|10.2,34.6;11.3,32.3;15.3,31.7;15.9,35.1;17.5,36.7;15.8,41.1;13.7,38.3;10.4,39.7;11.7,36.9|Steilhangflügeldrache:145:0.5:28:29;Steilhangkonsort:145:0.18:28:29
+1442|B|Mirkfallonsee|1|35|1079|17-24|17-24|0|0,0|51.5,44.4;50.5,43.2;49,40.2;48.9,36.7;50.8,34.9;53.6,35.7;53,38.3;55,37.6;54.8,41.9;54.5,43.4|Prachtschwingenhimmelsjäger:120:0.29:23:24;Prachtschwingenflügeldrache:110:0.29:21:22;Prachtschwingenkonsort:115:0.26:22:23;Tobender Klippenstürmer:90:0.17:18:19
+1442|B|Das Verbrannte Tal|1|18|1033|24-27|24-27|1|0,0|30.9,72.3;32.9,72.5;34.1,73.7;35.4,70.9;36.1,65.8;32.7,67.4;29.3,66.6;31.5,69.2|Versengter Basilisk:140:0.56:27:28;Schimärenjunges:135:0.17:25:27;Angesengter Basilisk:130:0.17:25:26
+1442|B|Der Steinkrallengipfel|1|13|378|23-24|23-24|0|0,11|31.9,10.5;31.6,12.7;33.3,12.3;33.9,9|Mondlichtläufer:120:1:23:24
+1443|B|Sargeron|1|53|1173|30-32|30-32|0|0,0|70,26.9;70.7,30.4;72.3,28.4;73.1,32;71.4,33.5;73,35.2;70.9,36.7;68.7,33.4;65.8,27.9;67,25.7|Skorpashischnapper:155:0.47:30:31;Knirschkieferbasilisk:160:0.43:31:32
+1443|B|Mitte|0|36|1373|33-37|33-37|0|0,0|53.8,45.3;56.1,46.1;57.9,45.6;57.8,48.3;55.5,48.8;52.2,49.3;51.1,47.5;50.8,40.2;54.7,39.3;57.9,40.7|Titanischer Knirschkieferbasilisk:180:0.39:35:36;Tobende Donnerechse:170:0.17:33:34;Skelettpfotenhyäne:175:0.14:33:35;Tollwütige Skelettpfote:190:0.14:36:38
+1443|B|Ethel Rethor|1|28|1165|31-34|31-34|0|0,0|46.7,29.7;44.3,29.2;45.3,23.1;47.2,21.9;49,26.6;51.3,25.6;49.9,29.5;49.5,32.3;47.6,35.1|Tobende Donnerechse:170:0.68:33:34;Skelettpfotenhyäne:175:0.18:33:35;Knirschkieferbasilisk:160:0.14:31:32
+1444|B|Fransenfederhochland|1|37|992|44-46|44-46|0|0,0|55.4,71.6;56.3,73.4;55.3,73.4;53.8,72.7;53.9,70.7;54,67.9;54.4,65.6;55.5,65.2;55.6,66.6;55.5,69.3|Fransenfederhimmelsstürmer:230:0.51:45:46;Fransenfederflügler:225:0.38:44:45
+1444|B|Ruinen von Isildien|1|35|1117|41-44|41-44|0|0,0|58,58;57.4,60.2;55.3,61.5;56.4,62.4;58,62.8;60.6,61;59.2,60.4;58,55.6|Groddoc-Affe:215:0.46:42:43;Fransenfederhippogryph:220:0.26:43:44;Eisenfellbär:210:0.2:41:42
+1444|B|Die Zwillingskolosse|1|32|1002|8-51|8-51|1|0,1|40.3,18.8;40.6,20.6;39.7,22.6;41.9,23.7;43.2,23.9;44,22.2;43.4,20.5;41.8,20.6;41.3,17.3|Groddoc-Donnerer:250:0.38:49:50;Tollwütiger Langzahn:240:0.34:8:48;Eisenfellpatriarch:245:0.28:48:49
+1445|B|Der Morast|1|46|1286|37-39|37-39|0|0,9|37.3,47.5;37,51.1;39,49;39.9,51.3;38.7,53.6;41.2,54.5;41.9,49.7;43.5,48.4;41.2,47.2;41.1,44.8|Scheckiger Staubsuhlerkrokilisk:195:0.57:38:39;Giftiger Schredder:195:0.33:38:39
+1445|B|Hexenhügel|1|42|1026|35-37|35-37|0|0,12|47.3,16.6;47.7,18.7;49.6,17.9;49.2,15.9;50.7,15.8;51.2,20.5;49,21;46.2,21.7;45,20.7;45.4,19.4|Blutsumpfraptor:180:0.4:35:36;Blutsumpfkreischer:185:0.36:36:37;Staubsuhlerkrokilisk:180:0.24:35:36
+1445|B|Der Flammenbau|1|28|905|39-43|39-43|0|0,0|32.3,65.2;33.8,64.8;34.8,66.6;36.3,66.1;37.5,67.8;36.5,69.3;34.4,73.3;33.9,71.2;34.2,69|Blutsumpfschmetterschwanz:205:0.54:40:41;Blutsumpfscharfzahn:200:0.46:39:40
+1446|B|Norden|0|39|1209|40-43|40-43|0|0,0|49.9,36.2;50.1,33.7;51.7,32.6;53.5,35.7;54.3,38.2;53.1,37.9;51.6,39.3;50.1,39;51.5,37.1;51.7,35.3|Verhungernde Eiterpfote:210:0.28:41:42;Glashautbasilisk:215:0.26:42:43;Skorpidjäger:205:0.23:40:41;Skorpidschwanzpeitscher:220:0.21:43:44
+1446|B|Die Ewigen Sande|1|38|1297|42-45|42-45|0|0,0|42,40.7;41,38.7;40.8,36;41.4,34.3;44.4,33.3;45.7,35.4;45.9,38;44.9,39.4;42.9,36.6;43.2,38.6|Eiterpfotenhyäne:225:0.45:44:45;Glashautbasilisk:215:0.37:42:43;Skorpidschwanzpeitscher:220:0.16:43:44
+1446|B|Die Ewigen Sande|1|36|1209|44-48|44-48|0|0,0|43.4,51.1;44.8,49.6;44.1,47.4;42.9,48;43,46;44.2,45;45.3,45.3;46.7,46.2;46.8,50.9;46.2,52.8|Tollwütige Eiterpfote:240:0.44:47:48;Skorpiddünenpirscher:235:0.25:46:47;Glashautstarrer:230:0.17:45:46;Eiterpfotenhyäne:225:0.14:44:45
+1447|B|Lager der Legashi|1|30|1129|50-53|50-53|0|0,0|55.3,16.6;55.3,14.3;59.9,16.8;59.5,18.5;60.4,19.6;58.1,22.3;58.3,24.5;55.6,21.9;57.4,19.6;57.2,17.3|Donnerkopfhimmelsstürmer:255:1:50:51
+1447|B|Nordosten|0|21|1177|52-54|52-54|0|0,0|73.1,28.2;73.5,30.4;74.5,33.8;75.7,29.5;76.9,27.1;73.9,24.3;70.4,27.2;70,30.3;72.2,31.2|Donnerkopfkonsort:270:0.62:52:54;Donnerkopfpatriarch:270:0.19:52:54;Nebelschwingenverheerer:265:0.19:52:53
+1447|B|Ursolan|1|20|979|49-52|49-52|0|0,0|47.7,22.8;48.6,25.5;50,28.4;51.3,29.5;51.7,27.7;53.5,27.3;52.5,25.4;50.3,24.1;47.9,19.3|Donnerkopfhimmelsstürmer:255:1:50:51
+1448|B|Süden|0|31|1107|47-50|47-50|0|0,0|45.1,70.1;44.7,67.9;44.7,63.3;43.3,63.3;44,65.3;41.6,70.1;45.4,73.1;46.6,72.5|Wutklauenraufer:250:0.48:49:50;Teufelspfotenaasfresser:250:0.32:49:50;Wutklauenbär:240:0.19:47:48
+1448|B|Das Smaragdrefugium|1|30|1161|47-49|47-49|0|0,1|49.1,82.2;49.5,85.1;48.2,86.8;45.5,84.7;44.5,83;45,81.2;46.7,77.6;47.8,80.5;49.1,79.6;50.9,80.4|Teufelspfotenwolf:240:0.5:47:48;Wutklauenbär:240:0.5:47:48
+1448|B|Morlos'Aran|1|23|1044|47-48|47-48|0|0,0|53.6,83.9;54.6,85.6;52.5,88.1;54,91.2;55.1,89.2;56.6,90.4;58,87.1;56.8,84.9;55.5,83.6|Teufelspfotenwolf:240:0.61:47:48;Wutklauenbär:240:0.39:47:48
+1449|B|Teergruben von Lakkari|1|81|762|50-53|50-53|0|0,0|66.2,16;68.5,14.8;69,17.6;70.5,20.6;68.2,21.3;62.6,19.7;62.2,17.4|Un'Goro-Gorilla:255:0.32:50:51;Un'Goro-Stampfer:260:0.32:51:52;Un'Goro-Donnerer:265:0.32:52:53
+1449|B|Die heißen Quellen von Golakka|1|70|1230|52-54|52-54|0|0,0|34,30.2;35.9,34.5;37.2,41.2;34.5,44.8;32.6,42.2;31.3,44.5;28.6,41.2;30.1,37.5;32.4,37.3;30,32.5|Rasender Pterrordax:270:0.89:51:54
+1449|B|Die Marschen|1|44|1189|48-50|48-50|0|0,0|60.5,74.5;62.1,77.6;64.4,78.3;63,80.3;60.7,81.9;58.3,78.2;57.2,71.9;60.7,70.5;62.1,66.6;63.9,73.4|Ravasaurus:245:0.61:48:49;Ravasaurusläufer:250:0.32:49:50
+1451|B|Westen|0|51|1108|56-59|56-59|0|0,16|37.3,62.8;38.8,60.7;41.7,61.7;42,55.8;40.1,52.6;38.5,55.9;34.7,55.1;36.1,58.5;33.7,60.9;33.6,66.2|Steinpanzerzange:280:0.63:56:56;Baggerbrecher:290:0.33:57:58
+1451|B|Nordwesten|0|46|1184|54-58|54-58|0|0,0|32.3,35;30,39.4;32.7,42.7;34.1,39.2;36.5,38.9;39.9,36.9;37.8,34.4;35.7,27.4;33.7,30.5;31.1,28.6|Steinpanzerzange:280:0.39:56:56;Baggerbrecher:290:0.24:57:58;Steinpanzerskorpid:275:0.22:54:55;Baggerschläger:280:0.15:55:56
+1451|B|Norden|0|45|1260|54-60|54-60|0|0,0|59.4,27.2;62.2,27.3;63.2,31.9;60.4,32.5;55.2,31.4;53.5,27.6;56.2,24.1;59.7,21.1;59.8,18;63.1,21.5|Steinpanzerskorpid:275:0.58:54:55;Baggerschläger:280:0.42:55:56
+1452|B|Frostsäblerfelsen|1|54|1254|55-60|55-60|0|0,0|49.7,16.6;50.5,18;51.2,15.9;50.9,14.3;52.5,14.9;53.3,16.3;53.3,11.7;51.9,11.2;48.9,11.9;48.9,14.5|Frostsäblerpirscherin:300:0.46:59:60;Frostsäblerjägerin:295:0.31:58:59;Frostsäblerjunges:280:0.15:55:56
+1452|B|Norden|0|46|1218|56-59|56-59|0|2,0|58.6,16;60,14.4;59.6,12.3;58.2,13.4;56.5,12.4;55.8,14.1;56.8,14.6;56.2,16.7;57.8,19.3;60,17.8|Alter Splitterzahn:290:0.41:57:58;Eiswindverheerer:295:0.24:57:59;Frostsäblerpirscherin:300:0.15:59:60;Frostsäbler:285:0.15:56:57
+1452|B|Norden|0|25|1046|57-59|57-59|0|0,0|59.5,23.6;60.8,24.4;60.4,21.5;57.6,22.9;55.8,22.4;56.6,24.9;56.6,26.4;58.8,25.5|Eiswindverheerer:295:0.6:57:59;Alter Splitterzahn:290:0.4:57:58
+]],
+}
+
+end)(...)
+;(function(...)   -- Kern/Farm.lua
+-- Michikusa: Farmstellen fuer Sammelberufe (Wunsch vom 01.01.2027). Gefragt wird nach der FERTIGKEIT, nicht nach der Stufe: eine klare Stelle, was danach kommt, rechtzeitig der Lehrer.
+-- Daten: kern/FarmDaten.lua (ratgeber/farm_bauen.py: Fundpunkte aus QuestieDB fuer WoW Forever, GPL-3.0). Gesammelt, gekauft und geteilt wird nur von dir; die Runde setzt nur das Ziel im Quest-Fenster weiter.
+local K = MichikusaKern
+local Q, B = K.questbuch and K.quest, K.questbuch
+local rein = K.planer.rein
+local M = { WEITER = 35 }
+K.farm = M
+local NEU = { [2521] = true, [2548] = true }   -- Gebiete, die es nur in Forever gibt: dort kennt die Quelle noch nicht alle Punkte (eigene Gegenprobe vom 01.01.2027)
+M.SELTEN = { [2775] = true, [2776] = true, [7911] = true, [13468] = true, [3340] = true }   -- liegt zwischen anderem
+M.BAUT = { Blacksmithing = "Mining", Engineering = "Mining", Alchemy = "Herbalism", Leatherworking = "Skinning" }   -- Herstellberuf -> Sammelberuf
+local function qf() return K.an("QuestFenster") and _G.QuestFenster or nil end
+local function seite() return (UnitFactionGroup("player") or ""):sub(1, 1) end
+local function stufe() return tonumber(rein(UnitLevel("player"))) or 1 end
+local fertig = {}
+function M.liste(p)   -- einmal aufschluesseln
+    if fertig[p] then return fertig[p] end local r = {}
+    for z in (K.FARM[p] or ""):gmatch("[^\n]+") do
+        local f = {}; for x in (z .. "|"):gmatch("(.-)|") do f[#f + 1] = x end local a1, a2 = f[7]:match("(%d+)%-(%d+)"); local h1, h2 = f[8]:match("(%d+)%-(%d+)")
+        local s = { beruf = p, nr = #r + 1, k = tonumber(f[1]), seite = f[2], ort = f[3], amtlich = f[4] == "1", punkte = tonumber(f[5]), meter = tonumber(f[6]), A = { tonumber(a1), tonumber(a2) }, H = { tonumber(h1), tonumber(h2) }, elite = f[9] == "1", weg = {}, gibt = {}, neu = NEU[tonumber(f[1])] }
+        for x, y in f[11]:gmatch("([%d.]+),([%d.]+)") do s.weg[#s.weg + 1] = { tonumber(x) / 100, tonumber(y) / 100 } end
+        for i in f[12]:gmatch("[^;]+") do local t = {}; for v in i:gmatch("[^:]+") do t[#t + 1] = v end s.gibt[#s.gibt + 1] = { id = tonumber(t[1]), name = not tonumber(t[1]) and t[1] or nil, ab = tonumber(t[2]), teil = tonumber(t[3]), von = tonumber(t[4]), bis = tonumber(t[5]) } end
+        r[#r + 1] = s
+    end
+    fertig[p] = r; return r
+end
+-- Bringt dieses Vorkommen bei diesem Wert noch Punkte? 1 sicher, 0 nichts
+function M.nutzen(ab, w) local d = w - ab; if d < 0 then return 0 elseif d < 25 then return 1 elseif d < 50 then return 0.8 elseif d < 100 then return 0.4 end return 0 end
+function M.gefahr(s, lvl)   -- in Worten, vom Gegner am Weg aus gesehen
+    local g = s[seite()] or s.A; local hi = g[2] or 0; if hi == 0 then return "ruhig", 0 end local d = hi - lvl; if d >= 4 then return "gefährlich", 3 elseif d >= -4 then return "passt", 1 end return "leicht", 0
+end
+local function gewicht(s, w)   -- Anteil der Vorkommen, die jetzt gehen und Punkte bringen; und der Anteil, den man ueberhaupt abbauen kann
+    local a, n, z = 0, 0, 0; for _, x in ipairs(s.gibt) do local t = x.teil * (M.SELTEN[x.id] and 0.3 or 1); a = a + t; n = n + t * M.nutzen(x.ab, w); if x.ab <= w then z = z + t end end if a == 0 then return 0, 0 end return n / a, z / a
+end
+function M.waehle(p, w, hoechst, lvl)   -- die besten Stellen der eigenen Seite und der neutralen Gebiete, hoechstens zwei je Gebiet
+    lvl = lvl or stufe(); w = math.max(1, w); local l, mein = {}, seite()
+    for _, s in ipairs(M.liste(p)) do if s.seite == "B" or s.seite == mein then
+        local n, geht = gewicht(s, w); local _, gef = M.gefahr(s, lvl); if w >= 300 then n = geht * (s.gibt[#s.gibt].ab >= 245 and 1 or 0.1) end
+        if n > 0.05 and geht > 0.2 then local nah = ({ hier = 14, land = 6, fern = 0 })[B.naehe(s.k) or ""] or 0; l[#l + 1] = { s, n * 100 + math.min(15, s.punkte / 3) + nah - (gef == 3 and 70 or 0) - (s.elite and 12 or 0) - (s.neu and 8 or 0) } end
+    end end
+    table.sort(l, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1].nr < b[1].nr end); local r, je = {}, {}
+    for _, x in ipairs(l) do local k = x[1].k; if (je[k] or 0) < 2 and #r < (hoechst or 4) then je[k] = (je[k] or 0) + 1; r[#r + 1] = x[1] end end return r
+end
+function M.ding(x) return x.name or K.berufeSeite.ding(x.id) or "Vorkommen" end
+function M.gibt(s, w)   -- "Kupfererz, mit Glück Silbererz. Zinnerz geht erst ab 65"
+    local jetzt, selten, spaeter, schon = {}, {}, nil, {}; for _, x in ipairs(s.gibt) do local n = M.ding(x); if not schon[n] then schon[n] = x.ab <= w; if s.beruf == "Skinning" then n = n .. " (" .. (x.von == x.bis and x.von or x.von .. " bis " .. x.bis) .. ")" end
+        if x.ab <= w then if M.SELTEN[x.id] then selten[#selten + 1] = n elseif s.beruf == "Skinning" or M.nutzen(x.ab, w) > 0 or w >= 300 then jetzt[#jetzt + 1] = n end elseif not spaeter then spaeter = n .. " geht erst ab " .. x.ab end end end
+    local t = table.concat(jetzt, ", "); if #selten > 0 then t = t .. (t ~= "" and ", mit Glück " or "Mit Glück ") .. table.concat(selten, " oder ") end return t .. (spaeter and (t ~= "" and ". " or "") .. spaeter or "")
+end
+function M.wo(s) local g = Q.gebiet(s.k) or ""; if s.amtlich then return s.ort .. ", " .. g end return g .. (s.ort == "Mitte" and ", in der Mitte" or ", im " .. s.ort) end
+-- Zielfuehrung: Punkt fuer Punkt im Kreis, bis man das Ziel loescht oder ein anderes setzt ------------------------------------------
+local lauf, takt, da = nil, nil, 0
+local function weltOrt(k, x, y) local ok, c, p = pcall(C_Map.GetWorldPosFromMapPos, k, CreateVector2D(x, y)); if ok and p and rein(p.x) then return rein(c), rein(p.x), rein(p.y) end end
+local function ich() local k = rein(K.sicher(C_Map.GetBestMapForUnit, "player")); local p = k and K.sicher(C_Map.GetPlayerMapPosition, k, "player"); if p and rein(p.x) then return weltOrt(k, rein(p.x), rein(p.y)) end end
+function M.weit(s, i) local c, x, y = ich(); local c2, x2, y2 = weltOrt(s.k, s.weg[i][1], s.weg[i][2]); if c and c == c2 then return math.sqrt((x - x2) ^ 2 + (y - y2) ^ 2) end end
+function M.lauf() return lauf end
+local function setze()
+    local s, i = lauf.s, lauf.i; local F = qf(); if not (F and F.SetzeZiel) then return false end local p = s.weg[i]; da = 0
+    F.SetzeZiel({ k = s.k, x = p[1], y = p[2], name = M.wo(s) .. (#s.weg > 1 and ", Punkt " .. i .. " von " .. #s.weg or ""), titel = K.berufe.name(s.beruf) .. ": " .. M.gibt(s, lauf.w), zusatz = "", farm = { s.beruf, s.nr, i, lauf.w } }); M.zeichneKarte(); return true
+end
+local function meins() local F = qf(); local z = F and F.Ziel and F.Ziel(); return type(z) == "table" and type(z.farm) == "table" and z.farm or nil end
+function M.istZiel(s) local f = meins(); return f ~= nil and f[1] == s.beruf and f[2] == s.nr end
+function M.ende() lauf = nil; if takt then takt:Cancel(); takt = nil end M.zeichneKarte() end
+function M.pruefe()   -- einmal je Sekunde, nur waehrend einer Runde
+    local f = meins(); if not lauf or not f or f[1] ~= lauf.s.beruf or f[2] ~= lauf.s.nr then M.ende() return end if #lauf.s.weg < 2 then return end
+    local d = M.weit(lauf.s, lauf.i); if d and d < M.WEITER then da = da + 1; if da >= 2 then lauf.i = lauf.i % #lauf.s.weg + 1; setze() end else da = 0 end
+end
+local function laufe() if not takt then takt = C_Timer.NewTicker(1, function() K.sicher(M.pruefe) end) end end
+function M.starte(s, w)   -- beginnt am Punkt, der dir am naechsten liegt
+    local i, best = 1, nil; for n = 1, #s.weg do local d = M.weit(s, n); if d and (not best or d < best) then i, best = n, d end end
+    lauf = { s = s, i = i, w = w or 1 }; M.haken(); if not setze() then lauf = nil; K.sag("Dafür braucht es das Quest-Fenster (Menü, Quests).") return false end laufe(); return true
+end
+-- Karte: nur die Punkte der laufenden Runde oder der Stelle, die man sich gerade ansieht
+local pins, haengt = {}, false
+function M.zeichneKarte()
+    for _, p in ipairs(pins) do p:Hide() end local W = WorldMapFrame; local kind = W and W.ScrollContainer and W.ScrollContainer.Child; if not kind or not W:IsShown() then return end
+    local s = lauf and lauf.s or M.schau; if not s or rein(K.sicher(W.GetMapID, W)) ~= s.k then return end local w, h = kind:GetWidth(), kind:GetHeight(); local gr = 18 / math.max(0.2, kind:GetScale() or 1)
+    for i, d in ipairs(s.weg) do
+        local p = pins[i]; if not p then p = CreateFrame("Frame", nil, kind); p:SetFrameStrata("HIGH"); p:EnableMouse(false); p.t = p:CreateTexture(nil, "OVERLAY"); p.t:SetAllPoints(); p.n = p:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall"); p.n:SetPoint("CENTER"); pins[i] = p end
+        local dran = lauf and lauf.i == i; p.t:SetColorTexture(dran and 0.9 or 0.05, dran and 0.65 or 0.04, dran and 0.1 or 0.03, 0.9); p.n:SetText(i); p.n:SetTextColor(dran and 0.1 or 1, dran and 0.08 or 0.82, dran and 0.05 or 0.2); if p.n.SetTextScale then p.n:SetTextScale(gr / 18) end
+        p:SetSize(gr, gr); p:ClearAllPoints(); p:SetPoint("CENTER", kind, "TOPLEFT", w * d[1], -h * d[2]); p:Show()
+    end
+end
+function M.haken() local W = WorldMapFrame; if haengt or not (W and W.HookScript) then return end haengt = true; W:HookScript("OnShow", function() C_Timer.After(0.1, function() K.sicher(M.zeichneKarte) end) end); W:HookScript("OnHide", function() M.schau = nil end); if W.OnMapChanged then hooksecurefunc(W, "OnMapChanged", function() K.sicher(M.zeichneKarte) end) end end
+function M.zeige(s) M.haken(); M.schau = s; K.bereit.karte({ k = s.k }); C_Timer.After(0.3, function() K.sicher(M.zeichneKarte) end) end
+-- Laeuft die Suche auf der Minikarte? Nur, was das Spiel selbst sagt
+local SUCHE = { Mining = 2580, Herbalism = 2383 }
+function M.suche(p)   -- Name der Suche, ist sie an?, was sonst laeuft
+    local id = SUCHE[p]; if not id then return end local n = rein(K.sicher(C_Spell and C_Spell.GetSpellName or GetSpellInfo, id)); if type(n) ~= "string" then return end
+    local C = C_Minimap; if not (C and C.GetNumTrackingTypes and C.GetTrackingInfo) then return n end local da_, an, andere
+    for i = 1, tonumber(rein(K.sicher(C.GetNumTrackingTypes))) or 0 do local ok, a, _, akt, art = pcall(C.GetTrackingInfo, i); if not ok then a, akt = nil, nil end if type(a) == "table" then a, akt, art = a.name, a.active, a.type end a, akt = rein(a), rein(akt)
+        if a == n then da_, an = true, akt == true elseif akt == true and rein(art) == "spell" then andere = a end end
+    if da_ then return n, an, andere end return n
+end
+local e = CreateFrame("Frame"); M.e = e; e:RegisterEvent("PLAYER_LOGIN"); e:SetScript("OnEvent", function() C_Timer.After(3, function() K.sicher(function()   -- nach dem Neuladen geht die Runde weiter
+    local f = meins(); local s = f and M.liste(f[1])[f[2]]; if s and s.weg[f[3]] then lauf = { s = s, i = f[3], w = f[4] or 1 }; M.haken(); laufe() end end) end) end)
+
+end)(...)
+;(function(...)   -- Kern/BerufeSeite.lua
+-- Michikusa: Berufe zum Nachlesen (Wunsch vom 31.12.2026). Je Beruf eine Seite: wofuer, passt zu wem, was man braucht, die Stufen mit Gebieten, und immer zuerst "Als Naechstes".
+-- Stufen, Gebiete, Raenge und Lehrer sind die Forever-Daten des Handbuchs (GATHER_GUIDE, PROFESSION_FEES, PROFESSION_TRAINERS), die Texte stehen in ratgeber/berufe.json. Gelernt und gekauft wird nur von dir.
+local K = MichikusaKern
+local B, Q, G, R = K.questbuch, K.quest, K.ratgeber, K.berufe
+local rein = K.planer.rein
+local S = {}
+K.berufeSeite = S
+S.ALLE = { "Herbalism", "Mining", "Skinning", "Alchemy", "Blacksmithing", "Enchanting", "Engineering", "Leatherworking", "Tailoring", "Cooking", "Fishing", "First Aid" }
+local NEBEN = { Cooking = true, Fishing = true, ["First Aid"] = true }
+local RANG = { "Lehrling", "Geselle", "Experte", "Fachmann" }
+local function F() return K.an("OneForAll") and K.teil("OneForAll").ns end
+local function seite() return (UnitFactionGroup("player") or ""):sub(1, 1) end
+function S.wert(p) local f = F(); if not (f and f.ProfSkill) then return end local a, b = f.ProfSkill(p); a, b = tonumber(rein(a)), tonumber(rein(b)); if a and a > 0 then return a, b and b > 0 and b or math.ceil(math.max(a, 1) / 75) * 75 end end
+function S.zahlHaupt() local n = 0; for _, p in ipairs(S.ALLE) do if not NEBEN[p] and S.wert(p) then n = n + 1 end end return n end
+-- naechster Lehrer der eigenen Seite, der diesen Rang wirklich lehrt (1 Lehrling, 2 Geselle, 3 Experte, 4 Fachmann)
+function S.lehrer(p, rang)
+    local f = F(); local wer = f and f.PROFESSION_FEES and f.PROFESSION_FEES[p] and f.PROFESSION_FEES[p].trainers or {}; local bit = 2 ^ (rang - 1); local best, bn
+    for _, t in ipairs(f and f.PROFESSION_TRAINERS and f.PROFESSION_TRAINERS[p] or {}) do local m = wer[t[1]]; if m and math.floor(m / bit) % 2 == 1 and (t[4] == "" or t[4]:find(seite(), 1, true)) then local n = ({ hier = 1, land = 2, fern = 3 })[B.naehe(t[5]) or ""] or 4; if not bn or n < bn then best, bn = t, n end end end
+    return best and { name = f.NPCName and f.NPCName(best[1], best[2]) or best[2], k = best[5], x = best[6] / 100, y = best[7] / 100 } or nil
+end
+local function ding(id) local f = F(); local n = f and f.ItemName and f.ItemName(id) or (C_Item.GetItemInfo or GetItemInfo)(id); return rein(n) end
+S.ding = ding
+function S.gebiete(st)   -- Namen und Karten der eigenen Seite
+    local r, f = {}, F(); for _, k in ipairs({ seite(), "B" }) do for _, z in ipairs(st[k] or {}) do r[#r + 1] = { name = f.ZoneName and f.ZoneName(z) or z, k = f.MAP_IDS and f.MAP_IDS[z] } end end return r
+end
+local function reihe(l, n) local t = {}; for i, x in ipairs(l) do if i > (n or 3) then break end t[i] = x end if #t < 2 then return t[1] or "" end return table.concat(t, ", ", 1, #t - 1) .. " oder " .. t[#t] end
+function S.stufen(p) local f = F(); local g = f and f.GATHER_GUIDE and f.GATHER_GUIDE[p]; return g and g.steps or nil end
+function S.stufe(p, w) for i, st in ipairs(S.stufen(p) or {}) do if w >= st[1] and w < st[2] then return st, i end end end
+function S.raenge(p) local f = F(); local x = f and f.PROFESSION_FEES and f.PROFESSION_FEES[p]; return x and x.ranks or {} end
+function S.naechstes(p)   -- ein Satz und wohin: Lehrer { name, k, x, y } oder Gebiet
+    local n, w, max = R.name(p), S.wert(p); local st = UnitLevel("player") or 1; local ra = S.raenge(p); local L = S.lehrer(p, 1)
+    if not w then
+        if not NEBEN[p] and S.zahlHaupt() >= 2 then return "Du hast schon zwei Hauptberufe. Für " .. n .. " müsstest du einen davon verlernen.", nil end
+        if ra[1] and st < (ra[1][6] or 0) then return n .. " kannst du ab Stufe " .. ra[1][6] .. " lernen.", nil end
+        return "Als Nächstes: Lerne " .. n .. " bei " .. (L and L.name .. " " .. K.bereit.imGebiet(L.k) or "einem Lehrer") .. ".", L
+    end
+    local lehrer = ""; for i = 2, #ra do local x = ra[i]; if max < x[3] then
+        if w >= x[5] then
+            if st < (x[6] or 0) then if w >= max then return "Mehr geht gerade nicht: " .. RANG[i] .. " gibt es ab Stufe " .. x[6] .. ".", nil end break end
+            local wo = x.quest and "Dafür machst du eine Quest: „" .. Q.name(x.quest) .. "“." or x.item and "Dafür liest du ein Buch, das es beim Händler gibt" .. (ding(x.item) and ": „" .. ding(x.item) .. "“." or ".") or nil; L = S.lehrer(p, i); local o = x.quest and Q.fundort(x.quest) or not x.item and L or nil
+            return "Als Nächstes: Werde " .. RANG[i] .. ", dann kommst du bis " .. x[3] .. ". " .. (wo or L and "Das lernst du bei " .. L.name .. " " .. K.bereit.imGebiet(L.k) .. "." or "Das lernst du beim Lehrer."), o and (o.k or 0) ~= 0 and o or nil, x.item
+        elseif w >= x[5] - 15 then lehrer = " Ab " .. x[5] .. " zum Lehrer, sonst bleibst du bei " .. max .. " stehen." end
+        break end end
+    if w >= 300 then return "Du bist bei 300, mehr geht nicht. Glückwunsch!", nil end
+    local s = S.stufe(p, w); local fs = s and K.FARM[p] and K.farm.waehle(p, w, 1)[1]; if fs then return "Du bist bei " .. w .. ". " .. (p == "Skinning" and "Häute" or "Sammle") .. " jetzt: " .. K.farm.gibt(fs, w) .. ".\nGute Stelle: " .. K.farm.wo(fs) .. ", bis du " .. s[2] .. " hast." .. lehrer, nil, nil, nil, fs end if s then
+        local d, g = {}, S.gebiete(s); for _, i in ipairs(s.items or {}) do d[#d + 1] = ding(i) end local z = {}; for i, x in ipairs(g) do z[i] = x.k and K.bereit.imGebiet(x.k) or "in " .. x.name end
+        return "Du bist bei " .. w .. ". Als Nächstes: " .. (#d > 0 and reihe(d, 2) or "Weiter üben") .. (#z > 0 and " " .. reihe(z, 2) or "") .. ", bis du " .. s[2] .. " hast.", nil, nil, g[1] end
+    return "Du bist bei " .. w .. ". Als Nächstes: Stell her, was im Berufsfenster orange oder gelb ist. Grau bringt nichts mehr.", nil
+end
+function S.braucht(p)   -- Werkzeug: Name, hast du es dabei?
+    local r = {}; for _, i in ipairs((K.BERUFETEXTE[p] or {}).braucht or {}) do r[#r + 1] = { id = i, name = ding(i) or "Werkzeug", da = (tonumber(rein(K.sicher(C_Item.GetItemCount or GetItemCount, i))) or 0) > 0 } end return r
+end
+function S.haendler(id) local q = K.an("QuestFenster") and _G.QuestFenster; local n = ding(id); if not (q and q.HaendlerListe and n) then return end for _, o in ipairs(K.sicher(q.HaendlerListe, n, {}) or {}) do if o.k and o.ware and o.ware.nr == id then return { name = o.name, k = o.k, x = o.x, y = o.y } end end end
+function S.leiter(p)   -- Zeilen { von, bis, Text, dran, Karte }
+    local r, w = {}, S.wert(p); local st = S.stufen(p)
+    if st then for _, s in ipairs(st) do local d, z = {}, {}; for _, i in ipairs(s.items or {}) do d[#d + 1] = ding(i) end local g = S.gebiete(s); for i, x in ipairs(g) do z[i] = x.name end
+        local f = F(); r[#r + 1] = { s[1], s[2], (#d > 0 and table.concat(d, ", ") .. "\n" or "") .. "|cff80c8ff" .. table.concat(z, ", ") .. "|r" .. (s.lv and "  |cffb3ab99Tiere Stufe " .. s.lv .. "|r" or "") .. (s.note and "\n|cffb3ab99" .. (f.L and f.L[s.note] or s.note) .. "|r" or ""), w ~= nil and w >= s[1] and w < s[2], g[1] and g[1].k } end
+    else local ra = S.raenge(p); for i, x in ipairs(ra) do local von = i == 1 and 1 or ra[i - 1][3]; r[#r + 1] = { von, x[3], RANG[i] .. (x[5] > 0 and ", ab Wert " .. x[5] or "") .. ((x[6] or 0) > 0 and ", ab Stufe " .. x[6] or "") .. (x.quest and "\n|cffb3ab99Quest: " .. Q.name(x.quest) .. "|r" or x.item and "\n|cffb3ab99Buch beim Händler" .. (ding(x.item) and ": " .. ding(x.item) or "") .. "|r" or ""), w ~= nil and w >= von and w < x[3] } end end
+    return r
+end
+local f
+local function wahl() local d = G.wd(); if d.beruf then return d.beruf end for _, p in ipairs(S.ALLE) do if S.wert(p) then return p end end return "Skinning" end
+-- Gute Stellen: Gebiet, Ort, Gegner in Worten, was es gibt. Bei Herstellberufen die Stelle fuer das Material
+local GEF = { ["leicht"] = "|cff59d966leicht für dich|r", ["passt"] = "|cffffd166passt zu deiner Stufe|r", ["gefährlich"] = "|cffff6a5cgefährlich für dich|r", ["ruhig"] = "|cff59d966kaum Gegner|r" }
+local function qf() return K.an("QuestFenster") and _G.QuestFenster or nil end
+local function knopf(text, x, y, br, klick) f.kz = f.kz + 1; local k = f.kn[f.kz]; if not k then k = K.goldknopf(f.c, "", 92, 20, function(s) s.klick() end); f.kn[f.kz] = k end k.t:SetText(text); k:SetWidth(br); k.klick = klick; k:ClearAllPoints(); k:SetPoint("TOPLEFT", x, -y); k:Show() end
+function S.farm(p, w, zeile, lage, setzeLage, BR)
+    f.kz = 0; local M = K.farm; local sammel = M.BAUT[p] or p; if not K.FARM[sammel] then return end local fuer = sammel ~= p; local wert = w; if fuer then wert = S.wert(sammel) end
+    if fuer then
+        zeile("Material selbst sammeln", G.GOLD, 0, BR, 3, "GameFontNormal"); local y = lage(); zeile("Das meiste dafür sammelst du mit " .. R.name(sammel) .. (wert and ". Du bist dort bei " .. wert .. "." or ". Den Beruf hast du noch nicht, ohne ihn kaufst du das Material."), G.HELL, 0, 560, 6); knopf(R.name(sammel) .. " öffnen", 590, y, 130, function() G.wd().beruf = sammel; f.sf:SetVerticalScroll(0); S.zeichne() end); setzeLage(math.max(lage(), y + 24))
+    else
+        zeile("Gute Stellen für dich", G.GOLD, 0, BR, 5, "GameFontNormal"); local n, an, andere = M.suche(p)
+        if not wert then zeile("Du hast den Beruf noch nicht. Hier fängst du an, sobald du ihn gelernt hast.", G.GRAU, 0, BR, 4)
+        elseif n and an == false then zeile("„" .. n .. "“ ist gerade aus. Schalte es ein, dann siehst du die Vorkommen auf der Minikarte." .. (andere and " Im Moment läuft „" .. andere .. "“." or ""), { 1, 0.6, 0.36 }, 0, BR, 4)
+        elseif n and an == nil then zeile("Schalte „" .. n .. "“ ein, dann siehst du die Vorkommen auf der Minikarte. Kräuter und Erz gleichzeitig suchen geht nicht." .. (select(2, UnitClass("player")) == "HUNTER" and " Läuft noch eine Tiersuche, schalte sie um." or ""), G.GRAU, 0, BR, 4) end
+    end
+    local l = M.waehle(sammel, wert or 1, fuer and 1 or 4); if #l == 0 then zeile("Für deinen Wert kenne ich gerade keine gute Stelle.", G.GRAU, 0, BR, 8) end
+    local grenze; for _, s in ipairs(l) do
+        local wort_ = M.gefahr(s, tonumber(rein(UnitLevel("player"))) or 1); local g = s[seite()] or s.A; local y = lage(); local mein = M.istZiel(s)
+        zeile(M.wo(s) .. "  |r" .. (GEF[wort_] or "") .. (g[2] > 0 and "  |cffb3ab99Gegner Stufe " .. (g[1] == g[2] and g[1] or g[1] .. " bis " .. g[2]) .. (s.elite and ", auch Elite" or "") .. "|r" or ""), mein and G.GOLD or G.HELL, 6, 570, 4)
+        zeile(M.gibt(s, wert or 1) .. ". " .. (#s.weg > 2 and "Rundweg mit " .. #s.weg .. " Punkten, etwa " .. (s.meter < 1000 and math.floor(s.meter / 100 + 0.5) * 100 .. " Meter" or (("%.1f"):format(s.meter / 1000):gsub("%.", ",")) .. " Kilometer") .. "." or "") .. (s.neu and " Hier kennt die Quelle noch nicht alle Punkte." or ""), G.GRAU, 6, 570, 0, "GameFontHighlightSmall"); local F = qf()
+        if mein then knopf("Ziel löschen", 590, y, 130, function() F.ZielLoeschen(); M.ende(); S.zeichne() end); if F.ZielTeilbar and F.ZielTeilbar() then knopf(F.ZielGeteilt() and "Geteilt" or "Ziel teilen", 590, y + 22, 130, function() F.TeileZiel(); S.zeichne() end) else knopf("Karte zeigen", 590, y + 22, 130, function() M.zeige(s) end) end
+        else knopf(#s.weg > 2 and "Runde starten" or "Hinführen", 590, y, 130, function() M.starte(s, wert or 1); S.zeichne() end); knopf("Karte zeigen", 590, y + 22, 130, function() M.zeige(s) end) end
+        setzeLage(math.max(lage(), y + 44) + 8)
+    end
+    if not fuer and wert and wert < 300 then   -- was danach kommt
+        local st; for _, x in ipairs(S.stufen(p) or {}) do if x[1] > wert then st = x break end end local s = st and M.waehle(p, st[1], 1)[1]
+        if s then zeile("|cffffd166Als Nächstes ab " .. st[1] .. ":|r " .. M.gibt(s, st[1]) .. ". Gute Stelle: " .. M.wo(s) .. ".", G.HELL, 0, BR, 8) end
+    end
+    if #l > 0 then zeile((sammel == "Mining" and "An vielen Adern kann verschiedenes Erz stehen. " or "") .. "Die Punkte stammen aus der QuestieDB für WoW Forever, ein Vorkommen ist nicht immer da.", G.GRAU, 0, BR, 10, "GameFontHighlightSmall") end
+end
+function S.zeichne()
+    if not f or not f:IsVisible() then return end local p = wahl(); local t = K.BERUFETEXTE[p]; local w, max = S.wert(p)
+    for i, b in ipairs(f.wahl) do local q = S.ALLE[i]; local v = S.wert(q); b:an(q == p); b.t:SetText(R.name(q) .. (v and "  " .. v or "")) end
+    f.name:SetText(R.name(p) .. (w and "  |cffb3ab99" .. w .. " von " .. max .. "|r" or "  |cffb3ab99noch nicht gelernt|r")); local satz, o, buch, geb, stelle = S.naechstes(p); f.satz:SetText(satz)
+    local ziel = o or buch and S.haendler(buch) or nil; f.hin:SetShown(ziel ~= nil or stelle ~= nil); f.hin.o, f.hin.s, f.hin.w = ziel, stelle, w or 1; f.karte:SetShown(geb ~= nil and geb.k ~= nil); f.karte.k = geb and geb.k
+    local y = 8 + 22 + 8 + math.max(24, f.satz:GetStringHeight() or 16) + 16; f.kasten:SetHeight(y - 8); f.sf:ClearAllPoints(); f.sf:SetPoint("TOPLEFT", 178, -y - 8); f.sf:SetPoint("BOTTOMRIGHT", -26, 4)
+    local c, n, py = f.c, 0, 0; local function zeile(text, farbe, x, br, luft, art) n = n + 1; local z = f.t[n]; if not z then z = G.text(c, "GameFontHighlight", G.HELL, br, true); f.t[n] = z end z:SetFontObject(art or "GameFontHighlight"); z:SetTextColor(farbe[1], farbe[2], farbe[3]); z:SetWidth(br); z:SetText(text); z:ClearAllPoints(); z:SetPoint("TOPLEFT", x, -py); z:Show(); local h = z:GetStringHeight() or 14; py = py + h + (luft or 6); return h end
+    local BR = 730; f.kz = 0; if K.FARM[p] then S.farm(p, w, zeile, function() return py end, function(y) py = y end, BR) end zeile("Wofür ist das gut?", G.GOLD, 0, BR, 3, "GameFontNormal"); zeile(t.wofuer, G.HELL, 0, BR, 8); zeile("|cffffd166Passt zu:|r " .. t.klasse .. "  |cffffd166Zweiter Beruf:|r " .. t.dazu, G.HELL, 0, BR, 8)
+    local br = S.braucht(p); for _, z in ipairs(f.kauf) do z:Hide() end
+    if #br > 0 then zeile("Das brauchst du", G.GOLD, 0, BR, 3, "GameFontNormal"); for i, x in ipairs(br) do local h = py; zeile(x.name .. (x.da and "  |cff59d966hast du dabei|r" or "  |cffff9a5cfehlt dir noch|r"), G.HELL, 0, 420, 8); local k = f.kauf[i]; if not k then k = K.goldknopf(c, "Zum Händler", 110, 20, function() local v = S.haendler(f.kauf[i].id); if v then Q.fuehreOrt(v, x.name) else K.sag("Einen Händler dafür kenne ich nicht.") end end); f.kauf[i] = k end k.id = x.id; k:SetShown(not x.da); k:ClearAllPoints(); k:SetPoint("TOPLEFT", 440, -h + 2) end end
+    if p == "Fishing" then local l = {}; for _, a in ipairs(K.ANGELN) do local kann = (w or 0) >= a[2]; l[#l + 1] = (kann and "|cff59d966" or "|cffff9a5c") .. (ding(a[1]) or "?") .. ": " .. (a[2] == 0 and "sofort" or "ab Angeln " .. a[2]) .. "|r" end zeile("Welche Angel kannst du benutzen?", G.GOLD, 0, BR, 3, "GameFontNormal"); zeile(table.concat(l, "\n"), G.HELL, 0, BR, 8) end
+    if not K.FARM[p] then S.farm(p, w, zeile, function() return py end, function(y) py = y end, BR) end
+    zeile("So geht es Schritt für Schritt", G.GOLD, 0, BR, 4, "GameFontNormal"); f.dran:Hide(); for _, x in ipairs(S.leiter(p)) do local von = py; local g = w and w >= x[2]; zeile("|cffffd166" .. x[1] .. " bis " .. x[2] .. "|r" .. (g and "  |cff59d966geschafft|r" or x[4] and "  |cffffffffHier bist du gerade|r" or ""), G.HELL, 10, 250, 0); py = von; local h = zeile(x[3], g and G.GRAU or G.HELL, 270, BR - 280, 0); py = von + math.max(18, h) + 10; if x[4] then f.dran:ClearAllPoints(); f.dran:SetPoint("TOPLEFT", 0, -von + 5); f.dran:SetSize(BR, py - von - 2); f.dran:Show() end end
+    if not S.stufen(p) then zeile("Welche Rezepte dich am günstigsten weiterbringen, zeigt der Reiter Berufe.", G.GRAU, 0, BR, 8) end
+    zeile("Gut zu wissen", G.GOLD, 0, BR, 3, "GameFontNormal"); for _, x in ipairs(t.tipps) do zeile("• " .. x, G.HELL, 0, BR, 4) end
+    for i = f.kz + 1, #f.kn do f.kn[i]:Hide() end for i = n + 1, #f.t do f.t[i]:Hide() end c:SetHeight(math.max(10, py + 10))
+end
+local function baue(eltern)
+    f = CreateFrame("Frame", "MichikusaBerufeSeite", eltern); f:SetAllPoints(); S.f = f; f.wahl, f.t, f.kauf, f.kn, f.kz = {}, {}, {}, {}, 0
+    for i, p in ipairs(S.ALLE) do local b = B.chip(f, 160, 26, function() G.wd().beruf = p; f.sf:SetVerticalScroll(0); S.zeichne() end); b:SetPoint("TOPLEFT", 0, -8 - (i - 1) * 30 - (i > 9 and 14 or 0)); f.wahl[i] = b end
+    f.kasten = G.karton(f); f.kasten:SetPoint("TOPLEFT", 172, -6); f.kasten:SetPoint("RIGHT", -8, 0); f.name = G.text(f.kasten, "GameFontNormalLarge", G.GOLD, 500); f.name:SetPoint("TOPLEFT", 14, -10); f.satz = G.text(f.kasten, "GameFontHighlight", G.HELL, 540, true); f.satz:SetPoint("TOPLEFT", 14, -36)
+    f.hin = K.goldknopf(f.kasten, "Hinführen", 110, 24, function() if f.hin.s then K.farm.starte(f.hin.s, f.hin.w); S.zeichne() elseif f.hin.o then Q.fuehreOrt(f.hin.o, "") end end); f.hin:SetPoint("BOTTOMRIGHT", -12, 12); f.karte = K.goldknopf(f.kasten, "Karte zeigen", 110, 24, function() K.bereit.karte({ k = f.karte.k }) end); f.karte:SetPoint("BOTTOMRIGHT", -12, 12)
+    f.sf = CreateFrame("ScrollFrame", nil, f, "UIPanelScrollFrameTemplate"); f.c = CreateFrame("Frame", nil, f.sf); f.c:SetSize(740, 10); f.sf:SetScrollChild(f.c); local o = F(); if o and o.UI and o.UI.AutoHideScrollBar then K.sicher(o.UI.AutoHideScrollBar, f.sf) end
+    f.dran = f.c:CreateTexture(nil, "BACKGROUND"); f.dran:SetColorTexture(1, 0.82, 0.2, 0.10)
+end
+G.seite("lernen", "Berufe lernen", "Wofür ein Beruf gut ist und was du als Nächstes tust.", baue, function() S.zeichne() end)
+
+end)(...)
+;(function(...)   -- Kern/Warnung.lua
+-- Michikusa: "Kannst du noch nicht benutzen" beim Haendler und im Auktionshaus (Wunsch vom 31.12.2026: eine Angel gekauft, fuer die der Angelwert fehlte). Liest die Anforderungen aus dem Infofenster
+-- des Spiels und vergleicht sie mit deinen Werten. Nur ein Hinweis, gesperrt wird nichts.
+local K = MichikusaKern
+local rein = K.planer.rein
+local W = {}
+K.warnung = W
+function W.an() return not (MichikusaDB and MichikusaDB.ohneWarnung) end
+local function muster(name, ersatz) local t = _G[name]; t = type(t) == "string" and t or ersatz; return "^" .. t:gsub("(%W)", "%%%1"):gsub("%%%%%%?%d?%%?%$?s", "(.-)"):gsub("%%%%%%?%d?%%?%$?d", "(%%d+)") .. "$" end
+local BERUFE   -- deutscher Name -> Schluessel
+local function beruf(n) if not BERUFE then BERUFE = {}; for _, p in ipairs(K.berufeSeite.ALLE) do BERUFE[K.berufe.name(p)] = p end end return BERUFE[n] end
+function W.fehlt(zeilen)   -- Saetze zu allem, was noch fehlt; zeilen wie im Infofenster { leftText }
+    local r = {}; local mS, mL = muster("ITEM_MIN_SKILL", "Benötigt %s (%d)"), muster("ITEM_MIN_LEVEL", "Benötigt Stufe %d")
+    for i, z in ipairs(type(zeilen) == "table" and zeilen or {}) do if i > 40 then break end local t = rein(z.leftText); if type(t) == "string" then
+        t = t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""); local n, w = t:match(mS); w = tonumber(w); local l = tonumber((t:match(mL)))
+        if n and w then local p = beruf(n); if p then local hat = K.berufeSeite.wert(p) or 0; if hat < w then r[#r + 1] = "braucht " .. n .. " " .. w .. ", du hast " .. (hat > 0 and hat or "es noch nicht gelernt") end end
+        elseif l then local st = UnitLevel("player") or 1; if st < l then r[#r + 1] = "braucht Stufe " .. l .. ", du bist " .. st end end end end
+    return r
+end
+local da
+local function haken()
+    if da or not (TooltipDataProcessor and Enum.TooltipDataType) then return end da = true
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tip, d) if tip ~= GameTooltip or not W.an() or type(d) ~= "table" or not K.anprobe.offen() then return end local l = K.sicher(W.fehlt, d.lines); if l and l[1] then tip:AddLine("Kannst du noch nicht benutzen: " .. table.concat(l, "; ") .. ".", 1, 0.45, 0.35, true) end end)
+end
+function W.setze(v) MichikusaDB.ohneWarnung = not v or nil end
+local e = CreateFrame("Frame"); e:RegisterEvent("MERCHANT_SHOW"); e:RegisterEvent("AUCTION_HOUSE_SHOW"); e:SetScript("OnEvent", function() if W.an() then haken() end end)
+
+end)(...)
 ;(function(...)   -- Kern/Vermaechtnis.lua
 -- Michikusa: Vermaechtnispunkte im Ratgeber (Wunsch vom 29.12.2026): Wohin mit den Punkten, je nach Ziel, und warum. Es liest nur, was gesetzt ist. Vergeben und zurueckgesetzt wird nie von selbst.
 -- Fakten aus den Spieldaten 1.60.1.71619 (TraitNode, TraitCond, Waehrung 4225: hoechstens 16 Punkte; hintere Reihen ab 5 und 10 Punkten im selben Baum). Die Gewichtung ist unsere Meinung,
@@ -12310,5 +14065,467 @@ local function baue(eltern)
 end
 G.seite("punkte", "Vermächtnis", "Wohin mit den Vermächtnispunkten, je nach Ziel.", baue, function() V.zeichne() end)
 local e = CreateFrame("Frame"); for _, n in ipairs({ "TRAIT_CONFIG_UPDATED", "TRAIT_TREE_CURRENCY_INFO_UPDATED" }) do pcall(e.RegisterEvent, e, n) end; e:SetScript("OnEvent", function() if f and f:IsVisible() then C_Timer.After(0.3, function() K.sicher(V.zeichne) end) end end)
+
+end)(...)
+;(function(...)   -- Kern/WissenDaten.lua
+-- Erzeugt von wissen_bauen.py aus ratgeber/wissen.py, nicht von Hand aendern.
+MichikusaKern.TIPPS = {
+    { k = "magie", thema = "Dungeons", titel = "Heb instabile Magiepartikel auf", text = "Sammeln kannst du sie nur mit der Stärkung aus der Quest „Instabile Magie“. Verkauf sie nicht. Zuerst brauchst du 10, danach gibst du je 5 beim Questgeber ab.", ab = 48, bis = 60, ort = { quest = { 96603, 98477 } } },
+    { k = "essen", thema = "Erfahrung", titel = "Iss Gekochtes, bevor du kämpfst", text = "Gekochtes Essen, das satt macht, gibt dir 5 Prozent mehr Erfahrung für besiegte Gegner. Das hält etwa 15 Minuten.", ab = 1, bis = 59 },
+    { k = "gasthaus", thema = "Erfahrung", titel = "Logg dich im Gasthaus aus", text = "In Gasthäusern und großen Städten sammelst du Ruhebonus, auch wenn du nicht spielst. Damit gibt jeder Gegner doppelt Erfahrung.", ab = 1, bis = 59, ort = { art = "gasthaus" }, stelle = "gasthaus" },
+    { k = "feuer", thema = "Lager", titel = "Setz dich eine Minute ans Lagerfeuer", text = "Wer eine Minute an einem Lagerfeuer sitzt, bekommt die Vorteile von allem, was dort steht. Sie halten eine Stunde.", ab = 5, bis = 60 },
+    { k = "teilen", thema = "Lager", titel = "Stellt verschiedene Dinge ans Feuer", text = "Jeder kann nur eine Sache je Stunde aufstellen, alle deine Lagerdinge teilen sich die Wartezeit. Sprecht euch ab, dann bekommt ihr mehr Vorteile.", ab = 10, bis = 60 },
+    { k = "zelt", thema = "Lager", titel = "Ein Zelt gibt Ruhebonus", text = "Mit dem Lagerzelt sammelt ihr am Feuer Ruhebonus für 5 Prozent einer Stufe. Lederer können es ab Wert 20 aufstellen.", ab = 10, bis = 59 },
+    { k = "glas", thema = "Lager", titel = "Angler machen die Gruppe stärker", text = "Ein Fischglas am Lagerfeuer erhöht alle Grundwerte um 8 Prozent. Es wirkt nicht zusammen mit „Segen der Könige“.", ab = 10, bis = 60 },
+    { k = "stuhl", thema = "Lager", titel = "Kürschner bringen einen Lagerstuhl mit", text = "Sitzt ihr daneben, trefft ihr alle öfter kritisch: 2 Prozent mehr bei Angriffen und Zaubern.", ab = 10, bis = 60 },
+    { k = "bot", thema = "Lager", titel = "Reparieren mitten in der Wildnis", text = "Ein Ingenieur kann am Lagerfeuer einen Reparaturbot aufstellen. Alle in der Nähe können dort ihre Ausrüstung reparieren.", ab = 20, bis = 60 },
+    { k = "spuren", thema = "Lager", titel = "Tiere aufspüren, ohne Jäger zu sein", text = "Kürschner können am Lagerfeuer einen „Leitfaden“ aufstellen. Wer ihn liest, lernt „Wildtiere aufspüren“.", ab = 20, bis = 60 },
+    { k = "sack", thema = "Erfahrung", titel = "Hol dir den Gemütlichen Schlafsack", text = "Er gibt bis zu 3 Prozent mehr Erfahrung, je Minute darin 1 Prozent. Die Questreihe beginnt an verbrannten Überresten. Sie führt weit herum, auch in Gebiete für höhere Stufen.", ab = 14, bis = 59, ort = { A = { 1436, 37.1, 50.1, "Verbrannte Überreste" }, H = { 1413, 46.1, 74.3, "Verbrannte Überreste" } } },
+    { k = "sackruhe", thema = "Erfahrung", titel = "Schlafsack statt Gasthaus", text = "Liegst du im Gemütlichen Schlafsack, zählt das als Ruhebereich. Du kannst dich dort ausloggen und sammelst trotzdem Ruhebonus.", ab = 14, bis = 59 },
+    { k = "ruf", thema = "Gold", titel = "Ruf macht das Reiten billiger", text = "Bist du bei deiner eigenen Hauptstadt wohlwollend, kosten Reitunterricht und Reittier 10 Prozent weniger.", ab = 20, bis = 60 },
+    { k = "reiten", thema = "Gold", titel = "Spar ab jetzt für Stufe 40", text = "Reiten lernen kostet auf Stufe 40 rund 100 Gold. Das erste Reittier bekommst du danach über eine Quest geschenkt.", ab = 25, bis = 40, klasse = { "WARRIOR", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "DRUID" } },
+    { k = "ross", thema = "Gold", titel = "Dein Reittier kommt aus einer Klassenquest", text = "Paladine und Hexenmeister lernen auf Stufe 40 das Reiten über ihre eigene Questreihe. Kauf dir vorher keins.", ab = 30, bis = 42, klasse = { "PALADIN", "WARLOCK" } },
+    { k = "zweite", thema = "Gold", titel = "Zwei Spielweisen ab Stufe 40", text = "Für 50 Gold schaltet dein Klassenlehrer eine zweite Verteilung deiner Talente frei. Danach wechselst du außerhalb des Kampfes kostenlos.", ab = 36, bis = 60, ort = { art = "lehrer" } },
+    { k = "talente", thema = "Gold", titel = "Warte mit dem Zurücksetzen der Talente", text = "Das erste Mal kostet 1 Gold, danach wird es jedes Mal teurer. Lässt du dir Zeit, sinkt der Preis wieder.", ab = 10, bis = 60, ort = { art = "lehrer" } },
+    { k = "aussehen", thema = "Aussehen", titel = "Verlorener Wurf, gewonnenes Aussehen", text = "Fällt im Dungeon grüne oder blaue Beute, schaltet die ganze Gruppe ihr Aussehen frei, auch wer den Wurf verliert.", ab = 10, bis = 60, seite = "kann:transmog" },
+    { k = "questlohn", thema = "Aussehen", titel = "Nimm bei Quests, was dir hilft", text = "Das Aussehen aller Belohnungen wird freigeschaltet, auch das der nicht gewählten. Du musst nichts nur wegen des Aussehens nehmen.", ab = 5, bis = 60, seite = "kann:transmog" },
+    { k = "verkauf", thema = "Aussehen", titel = "Auch Verkaufen schaltet Aussehen frei", text = "Ausrüstung, die erst beim Anlegen gebunden wird, zählt für deine Sammlung, sobald du sie anlegst oder beim Händler verkaufst.", ab = 5, bis = 60, stelle = "haendler", seite = "kann:transmog" },
+    { k = "wetter", thema = "Aussehen", titel = "Kleidung, die sich selbst wechselt", text = "Beim Transmogrifizierer kannst du festlegen, wann welches Outfit gilt: in der Stadt, beim Reiten, bei Regen oder nachts.", ab = 10, bis = 60, seite = "kann:transmog" },
+    { k = "reagenz", thema = "Taschen", titel = "Ein sechster Platz nur für Reagenzien", text = "In Forever gibt es einen eigenen Platz für eine Reagenzientasche. Zieh sie mit der Maus dorthin, sonst belegt sie einen normalen Platz.", ab = 5, bis = 60, stelle = "haendler" },
+    { k = "auth", thema = "Taschen", titel = "Vier Plätze mehr im Rucksack", text = "Sicherst du deinen Battle.net-Account mit dem Authenticator und dem SMS-Schutz, bekommt dein Rucksack vier Plätze dazu.", ab = 1, bis = 60 },
+    { k = "zurueck", thema = "Taschen", titel = "Aus Versehen verkauft?", text = "Unten im Händlerfenster gibt es den Reiter „Rückkauf“. Dort liegen die letzten 12 verkauften Sachen, bis du dich ausloggst.", ab = 1, bis = 60, stelle = "haendler" },
+    { k = "waffen", thema = "Kämpfen", titel = "Neue Waffenart? Erst zum Waffenmeister", text = "Mit einer Waffenart, die du nicht gelernt hast, kannst du nicht kämpfen. Die meisten kosten beim Waffenmeister 10 Silber.", ab = 5, bis = 60, ort = { art = "waffen" } },
+    { k = "geist", thema = "Kämpfen", titel = "Lauf lieber zu deinem Körper", text = "Belebt dich ab Stufe 11 der Geistheiler wieder, bist du bis zu 10 Minuten lang sehr schwach. Du machst 75 Prozent weniger Schaden.", ab = 11, bis = 60, stelle = "tot" },
+    { k = "punkte", thema = "Erfahrung", titel = "Vermächtnispunkte gelten für alle deine Figuren", text = "Den ersten Punkt gibt es meist auf Stufe 25. Verdient wird für den ganzen Account, verteilen darf jede Figur selbst.", ab = 20, bis = 60, seite = "punkte" },
+    { k = "anzeige", thema = "Bedienung", titel = "Wie viel Schaden machst du?", text = "Das Spiel hat eine eigene Schadensanzeige. Du findest sie in den Optionen unter „Erweiterte Optionen“.", ab = 10, bis = 60 },
+    { k = "barbier", thema = "Aussehen", titel = "Neue Frisur, neues Gesicht", text = "Beim Barbier änderst du fast alles, was du beim Erstellen gewählt hast. Name, Volk und Fraktion bleiben.", ab = 5, bis = 60, seite = "kann:barbier" },
+    { k = "gruppe", thema = "Dungeons", titel = "Die Gruppensuche bringt dich nicht hin", text = "Du trägst dich in der Gruppensuche ein oder schreibst jemanden an. Zum Eingang reist ihr danach selbst.", ab = 13, bis = 60 },
+    { k = "neun", thema = "Dungeons", titel = "Neun Dungeons gibt es nur in Forever", text = "Der erste davon, die Halle der Thanen, ist schon für niedrige Stufen gedacht. Alle stehen mit Karte und Beute im Handbuch.", ab = 10, bis = 60 },
+}
+MichikusaKern.FUNKTIONEN = {
+    { k = "transmog", name = "Transmogrifikation", wofuer = "Deine Ausrüstung sieht aus, wie du willst. Die Werte bleiben gleich.", stufe = "ab Stufe 1. Bis Stufe 60 musst du die Stufe des gewählten Gegenstands haben.", kosten = "Zwei Outfits sind frei, weitere Plätze kosten Gold.", schritte = { "Geh zum Transmogrifizierer und sprich ihn an.", "Wähle ein Outfit und klick links auf einen Platz, zum Beispiel Schultern.", "Such rechts ein Aussehen aus. Deine Figur zeigt es sofort.", "Speichere das Outfit. Zwischen fertigen Outfits wechselst du kostenlos.", "Siehst du bei anderen nichts davon, ist es bei dir ausgeschaltet. Das änderst du beim selben Händler." }, ort = { A = { { 1453, 48.0, 84.5, "Fyrenz Vishonar" }, { 1416, 18.0, 61.0, "Spellweaver Thaldris" } }, H = { { 1454, 46.2, 53.5, "Mon'ye" } } }, circa = true, gut = { "Welches Aussehen dir noch fehlt und woher es kommt, zeigt die Sammlung des Spiels. Du öffnest sie mit Umschalt und P.", "Fahr dort über ein Aussehen, dann steht da, wo es herkommt. Mit Rechtsklick merkst du es dir als Favorit.", "Stoff bleibt Stoff und Platte bleibt Platte. Zwischen den Rüstungsarten kannst du nicht wechseln.", "Dein Aussehen gilt für den Platz, nicht für den Gegenstand. Neue Ausrüstung behält es also." } },
+    { k = "barbier", name = "Barbier", wofuer = "Du änderst Frisur, Gesicht, Hautfarbe und mehr.", stufe = "ab Stufe 1", kosten = "Was es kostet, siehst du im Fenster, bevor du annimmst.", schritte = { "Geh zum Barbier und setz dich auf den Stuhl.", "Probier alles in Ruhe aus. Solange du nicht annimmst, passiert nichts.", "Klick auf Annehmen, wenn es dir gefällt." }, ort = { A = { { 1453, 61, 65, "Jelinek Sharpshear" }, { 1455, 27, 50, "Donovan Steelbeard" }, { 1457, 58, 50, "Teuren Vineshade" }, { 1416, 20, 67, "Barbier" } }, H = { { 1454, 48, 55, "Barbier" }, { 1456, 36, 54, "Edine Sharphorn" }, { 1458, 70, 47, "Glix Xizzix" } } }, circa = true, gut = { "Druiden können hier auch ihre Tiergestalten ändern.", "Name, Volk und Fraktion ändert der Barbier nicht." } },
+    { k = "anprobe", name = "Anprobieren und vergleichen", wofuer = "Du siehst Ausrüstung an deiner Figur, bevor du sie kaufst oder wählst.", stufe = "ab Stufe 1", kosten = "kostenlos", schritte = { "Halte Strg und klick auf einen Gegenstand. Er erscheint an deiner Figur.", "Halte Umschalt über einem Gegenstand. Daneben steht, was du gerade trägst.", "Am Auktionshaus und beim Händler macht Michikusa beides von selbst." }, gut = { "Am Mac nimmst du statt Strg die Taste cmd, falls Strg nicht geht." } },
+    { k = "lager", name = "Lagerfeuer und Lager", wofuer = "Ihr ruht euch draußen aus und bekommt eine Stunde lang Vorteile.", stufe = "etwa ab Stufe 5", kosten = "Holz sowie Feuerstein und Zunder", schritte = { "Lern Kochkunst, dann kannst du ein Einfaches Lagerfeuerset herstellen.", "Klick es in der Tasche an und stell das Feuer auf.", "Jeder stellt eine Sache aus seinem Beruf dazu. Die ersten gibt es ab Berufswert 20 beim Lehrer.", "Setzt euch eine Minute ans Feuer. Danach gilt alles eine Stunde lang." }, seite = "lernen:Cooking", gut = { "An das erste Feuer passen drei Dinge, an bessere fünf oder zehn.", "Was schon ein Zauber aus eurer Gruppe bringt, zählt nicht doppelt." } },
+    { k = "gasthaus", name = "Gasthaus und Ruhestein", wofuer = "Der Ruhestein bringt dich zurück in dein Gasthaus. Dort sammelst du auch Ruhebonus.", stufe = "ab Stufe 1", kosten = "kostenlos", schritte = { "Sprich mit einem Gastwirt und mach sein Gasthaus zu deinem Zuhause.", "Klick unterwegs den Ruhestein in deiner Tasche an.", "Logg dich am besten im Gasthaus aus. Dann gibt jeder Gegner später doppelt Erfahrung, bis der Bonus verbraucht ist." }, ort = { art = "gasthaus" }, gut = { "Setz den Ruhestein dorthin, wo du gerade die meisten Quests abgibst." } },
+    { k = "bank", name = "Bank", wofuer = "Du lagerst Sachen, die du gerade nicht brauchst.", stufe = "ab Stufe 1", kosten = "Die Bank ist kostenlos. Mehr Taschenplätze kosten, der erste 10 Silber.", schritte = { "Sprich mit einem Bankier in einer großen Stadt.", "Klick Sachen mit rechts an, dann wandern sie in die Bank.", "Hol sie in jeder anderen Bank wieder ab." }, ort = { art = "bank", titel = "Bank" }, gut = { "Eine zweite Figur neben Bank und Briefkasten ist ein gutes zusätzliches Lager." } },
+    { k = "auktion", name = "Auktionshaus", wofuer = "Du kaufst von anderen Spielern und verkaufst an sie.", stufe = "ab Stufe 1", kosten = "Beim Einstellen zahlst du eine Anzahlung. Vom Verkauf geht eine Gebühr ab.", schritte = { "Sprich mit einem Auktionator.", "Such oben nach einem Namen und vergleiche die Preise.", "Zum Verkaufen legst du den Gegenstand hinein und schaust, was andere dafür nehmen.", "Gekaufte Sachen und dein Gold holst du am Briefkasten ab." }, ort = { art = "bank", titel = "Auktionator" }, gut = { "Stoff, Leder, Erz und Kräuter bringen hier oft viel mehr als beim Händler.", "Mit Michikusa klickst du über dem Auktionshaus auf „Alle Preise einlesen“. Danach siehst du Preise im Infofenster, im Arsenal und bei den Berufen." } },
+    { k = "post", name = "Briefkasten", wofuer = "Du schickst Gold und Gegenstände an andere, auch an deine eigenen Figuren.", stufe = "ab Stufe 1", kosten = "ein paar Kupfer je Brief", schritte = { "Klick einen Briefkasten an, meist steht er beim Gasthaus oder bei der Bank.", "Schreib den Namen, leg bis zu 12 Sachen dazu und schick den Brief ab.", "Hol Post bald ab. Nach 30 Tagen geht sie zurück." }, gut = { "Gebundene Sachen kannst du nicht verschicken." } },
+    { k = "flug", name = "Flugpunkte", wofuer = "Du fliegst zwischen Orten, die du schon besucht hast.", stufe = "ab Stufe 1", kosten = "je nach Strecke etwas Kupfer oder Silber", schritte = { "Sprich in jedem neuen Ort zuerst den Flugmeister an. Damit ist er freigeschaltet.", "Beim nächsten Mal wählst du auf seiner Karte ein Ziel." }, ort = { art = "flug" }, gut = { "Mit Vermächtnispunkten in „Vielflieger“ kosten Flüge nur die Hälfte." } },
+    { k = "reiten", name = "Reiten", wofuer = "Auf dem Reittier bist du 60 Prozent schneller, mit Stufe 60 sogar 100 Prozent.", stufe = "ab Stufe 40, das schnelle ab 60", kosten = "rund 100 Gold auf Stufe 40, rund 1000 auf Stufe 60", schritte = { "Spar rechtzeitig, am besten ab Stufe 30.", "Hol dir auf Stufe 40 die Quest „Reiten lernen“ deines Volkes.", "Lern das Reiten beim Reitlehrer. Das erste Reittier bekommst du danach über eine Quest." }, ort = { quest = { 97170, 97018, 97074, 97188, 97194, 97200, 97203, 97204, 97205 } }, gut = { "Bei deiner Hauptstadt wohlwollend: alles 10 Prozent billiger.", "Paladine und Hexenmeister lernen das Reiten über ihre Klassenquest." } },
+    { k = "talente", name = "Talente und zweite Verteilung", wofuer = "Du verteilst deine Punkte neu oder wechselst zwischen zwei Spielweisen.", stufe = "Talente ab Stufe 10, die zweite Verteilung ab 40", kosten = "Zurücksetzen erst 1 Gold, dann mehr. Die zweite Verteilung einmal 50 Gold.", schritte = { "Geh zu einem Lehrer deiner Klasse.", "Lass dir die Talente zurücksetzen oder kauf ab Stufe 40 die zweite Verteilung. Im Spiel heißt sie „Sekundäre Talente“.", "Öffne das Talentfenster und verteil deine Punkte.", "Zwischen beiden wechselst du außerhalb des Kampfes kostenlos." }, ort = { art = "lehrer" } },
+    { k = "waffen", name = "Waffen lernen", wofuer = "Du lernst Waffenarten, die deine Klasse benutzen darf.", stufe = "ab Stufe 1, Stangenwaffen ab 20", kosten = "10 Silber, Stangenwaffen 1 Gold", schritte = { "Geh zum Waffenmeister in einer Hauptstadt. Nicht jeder lehrt alles.", "Lern die Waffenart und leg die Waffe an.", "Kämpf damit erst gegen schwächere Gegner. Am Anfang triffst du selten, das wird schnell besser." }, ort = { art = "waffen" } },
+    { k = "stall", name = "Stall für Jäger", wofuer = "Du stellst ein Tier unter und kannst ein anderes zähmen.", stufe = "ab Stufe 10", kosten = "weitere Plätze kosten Gold", schritte = { "Sprich mit einem Stallmeister.", "Stell dein Tier ein, bevor du ein neues zähmst. Du kannst immer nur eins bei dir haben.", "Hol es später bei jedem Stallmeister wieder ab." }, ort = { art = "klasse", titel = "Stallmeister" }, klasse = { "HUNTER" }, gut = { "Welche Tiere es gibt, zeigt das Handbuch unter Jägertiere." } },
+    { k = "berufe", name = "Berufe", wofuer = "Du sammelst Stoffe und stellst Ausrüstung, Tränke oder Essen her.", stufe = "ab Stufe 1, manche erst ab 5", kosten = "ein paar Kupfer zum Start", schritte = { "Such dir zwei Hauptberufe aus. Kochkunst, Angeln und Erste Hilfe gehen immer dazu.", "Schau unter „Berufe lernen“, was zu dir passt und was du als Nächstes tust." }, knopf = "Berufe lernen", seite = "lernen" },
+    { k = "suche", name = "Gruppensuche", wofuer = "Du findest andere für einen Dungeon.", stufe = "ab etwa Stufe 13", kosten = "kostenlos", schritte = { "Öffne die Gruppensuche über die Knopfleiste des Spiels.", "Trag dich für einen Dungeon ein oder schau, welche Gruppen suchen.", "Schreib die Gruppe an oder lade Leute ein.", "Reist dann gemeinsam zum Eingang. Von selbst bringt euch das Spiel nicht hin." }, gut = { "Mit der Gilde ist es am schönsten. Trag einen Termin in den Kalender von Michikusa ein." } },
+    { k = "punkte", name = "Vermächtnis", wofuer = "Du sammelst Punkte und kaufst dir damit dauerhafte Vorteile.", stufe = "der erste Punkt meist auf Stufe 25", kosten = "kostenlos", schritte = { "Schaff Herausforderungen, zum Beispiel Stufe 25 oder einen Berufswert von 150.", "Öffne das Vermächtnis mit der Taste Y.", "Verteil deine Punkte, höchstens 16 je Figur. Unser Rat steht unter „Vermächtnis“." }, knopf = "Unser Rat dazu", seite = "punkte" },
+    { k = "schaden", name = "Schadensanzeige", wofuer = "Du siehst, wer im Kampf wie viel Schaden macht und heilt.", stufe = "ab Stufe 1", kosten = "kostenlos", schritte = { "Öffne das Spielmenü mit Esc und geh auf Optionen.", "Such dort unter „Erweiterte Optionen“ die Schadensanzeige und setz den Haken.", "Im Bearbeitungsmodus schiebst du sie an ihren Platz." }, gut = { "Nach dem Kampf fasst Michikusa alles zusammen, wenn du das im Menü einschaltest." } },
+    { k = "ansicht", name = "Ansicht wählen", wofuer = "Du entscheidest, wie viel das Spiel dir hilft.", stufe = "ab Stufe 1", kosten = "kostenlos", schritte = { "Öffne das Spielmenü mit Esc und geh auf Optionen.", "Unter „Voreinstellungen“ wählst du die ganze Ansicht. Danach kannst du jede Einstellung einzeln ändern." }, gut = { "Die erweiterte Ansicht zeigt Questziele auf der Karte und fasst alle Taschen in einem Fenster zusammen. Einzeln heißt das „Taschen kombinieren“.", "An den Spielregeln ändert sich dadurch nichts." } },
+}
+
+end)(...)
+;(function(...)   -- Kern/Wissen.lua
+-- Michikusa: "Was kann ich im Spiel?" und "Wusstest du schon?" (Wuensche vom 30./31.12.2026). Zwei Seiten im Ratgeber, dazu hoechstens ein Tipp am Tag als kleines Feld und der Hinweis zu den instabilen Magiepartikeln.
+-- Texte und Orte kommen aus ratgeber/wissen.py (dort mit Quellen). Hier wird nur gezeigt und auf Klick hingefuehrt: nichts gekauft, verkauft, umgestellt oder gesendet, und nie im Kampf.
+local K = MichikusaKern
+local B, Q, G = K.questbuch, K.quest, K.ratgeber
+local rein = K.planer.rein
+local W = {}
+K.wissen = W
+local PARTIKEL, STAERKUNG, QUESTDING, QUESTEN = 274964, 1297774, { A = 275730, H = 281371 }, { A = 96603, H = 98477 }
+local function F() return K.an("OneForAll") and K.teil("OneForAll").ns end
+local function seite() return (UnitFactionGroup("player") or ""):sub(1, 1) end
+local function klasse() local _, c = UnitClass("player"); return c end
+local function stufe() return UnitLevel("player") or 1 end
+local function db() MichikusaDB.wissen = MichikusaDB.wissen or {}; return MichikusaDB.wissen end
+W.db = db
+local function drin(l, x) for _, v in ipairs(l or {}) do if v == x then return true end end return false end
+-- Orte ----------------------------------------------------------------------------------------------------------------------------
+local RASSE = { Human = 1, Orc = 2, Dwarf = 4, NightElf = 8, Scourge = 16, Tauren = 32, Gnome = 64, Troll = 128 }
+local function welt(k, x, y) if not (C_Map and C_Map.GetWorldPosFromMapPos and CreateVector2D) then return end local ok, c, p = pcall(C_Map.GetWorldPosFromMapPos, k, CreateVector2D(x, y)); if ok and type(p) == "table" then local a, b = tonumber(rein(p.x)), tonumber(rein(p.y)); if a and b then return rein(c), a, b end end end
+local function ich() local k = rein(K.sicher(C_Map.GetBestMapForUnit, "player")); local p = k and K.sicher(C_Map.GetPlayerMapPosition, k, "player"); local x, y; if type(p) == "table" then x, y = tonumber(rein(p.x)), tonumber(rein(p.y)) end return k, x, y end
+function W.naechster(l)   -- der naechste Ort: zuerst dein Gebiet, dann nach Entfernung, sonst nach Kontinent
+    local k, x, y = ich(); local c, a, b; if x then c, a, b = welt(k, x, y) end local best, bw
+    for _, o in ipairs(l) do local nah = B.naehe(o.k); local w = nah == "hier" and x and ((o.x - x) ^ 2 + (o.y - y) ^ 2) ^ 0.5 - 1e6 or ({ hier = -1e6, land = 2e6, fern = 3e6 })[nah or ""] or 4e6; if c and nah ~= "hier" then local d, u, v = welt(o.k, o.x, o.y); if d and d == c then w = ((u - a) ^ 2 + (v - b) ^ 2) ^ 0.5 end end if not bw or w < bw then best, bw = o, w end end
+    return best
+end
+function W.orte(o)   -- alle Orte einer Angabe fuer die eigene Seite
+    local r, s = {}, seite(); if not o then return r end
+    if o.quest then for _, id in ipairs(o.quest) do local q = Q.daten(id); if q and (q.seite == s or q.seite == "N") then local _, v = UnitRace("player"); local bit = RASSE[v or ""]; if #o.quest <= 2 or q.volk and bit and math.floor(q.volk / bit) % 2 == 1 then local z = Q.fundort(id); if z and (z.k or 0) ~= 0 then r[#r + 1] = { k = z.k, x = z.x, y = z.y, name = z.name } end end end end
+    elseif o.art == "waffen" then local f = F(); for _, t in ipairs(f and f.WEAPON_TRAINERS or {}) do if t.side:find(s, 1, true) then r[#r + 1] = { k = t.map, x = t.x / 100, y = t.y / 100, name = f.NPCName and f.NPCName(t.npc, t.name) or t.name } end end
+    elseif o.art then local art, titel = o.art == "lehrer" and "klasse" or o.art, o.titel; local t = (_G.QuestFensterOrte or {})[art]
+        for z in ((type(t) == "string" and t or "") .. ";"):gmatch("([^;]*);") do local k, x, y, sei, name, ti, zu = z:match("^(%d+)|([%d.]+)|([%d.]+)|(%a)|([^|]*)|([^|]*)|([^|]*)")
+            if k and (sei == s or sei == "N") and (o.art ~= "lehrer" or zu == (klasse() or "") .. ":Klassenlehrer") and (not titel or name:find(titel, 1, true) == 1 or ti:find(titel, 1, true) == 1) then r[#r + 1] = { k = tonumber(k), x = tonumber(x) / 100, y = tonumber(y) / 100, name = name } end end
+    else local l = o[s]; if l then if type(l[1]) == "number" then l = { l } end for _, e in ipairs(l) do r[#r + 1] = { k = e[1], x = e[2] / 100, y = e[3] / 100, name = e[4] } end end end
+    return r
+end
+function W.ort(o) return W.naechster(W.orte(o)) end
+local function hin(o, titel) if o then Q.fuehreOrt(o, titel) end end
+-- Tipps ---------------------------------------------------------------------------------------------------------------------------
+function W.passt(t) local s = stufe(); return s >= (t.ab or 1) and s <= (t.bis or 60) and (not t.klasse or drin(t.klasse, klasse())) end
+function W.an() return not (MichikusaDB and MichikusaDB.ohneTipps) end
+local function tag() return math.floor((GetServerTime() or 0) / 86400) end
+function W.waehle(stelle)   -- naechster ungesehener Tipp, der zu dir passt; an einer Stelle nur die Tipps dieser Stelle
+    local g = db().gesehen or {}; for _, t in ipairs(K.TIPPS) do if t.stelle == stelle and not g[t.k] and W.passt(t) then return t end end
+end
+function W.wort(t) local s = (t.ab or 1) > 1 and "ab Stufe " .. t.ab or ""; return t.thema .. (s ~= "" and "  ·  " .. s or "") end
+local feld
+local function baueFeld()
+    local f = CreateFrame("Frame", "MichikusaTipp", UIParent, "BackdropTemplate"); feld = f; W.feld = f; f:SetSize(330, 120); f:SetFrameStrata("MEDIUM"); f:EnableMouse(true); f:SetClampedToScreen(true); f:Hide()
+    f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 13, insets = { left = 3, right = 3, top = 3, bottom = 3 } }); f:SetBackdropColor(0.07, 0.055, 0.04, 0.96); f:SetBackdropBorderColor(0.9, 0.7, 0.3, 1)
+    f.oben = K.schrift(f, "GameFontNormalSmall", G.GRAU); f.oben:SetPoint("TOPLEFT", 12, -10); f.titel = G.text(f, "GameFontNormal", G.GOLD, 296, true); f.titel:SetPoint("TOPLEFT", 12, -26); f.satz = G.text(f, "GameFontHighlightSmall", G.HELL, 306, true)
+    f.zu = CreateFrame("Button", nil, f, "UIPanelCloseButton"); f.zu:SetSize(24, 24); f.zu:SetPoint("TOPRIGHT", -2, -2); f.zu:SetScript("OnClick", function() f:Hide() end)
+    f.hin = K.goldknopf(f, "Hinführen", 92, 22, function() hin(f.o, "") f:Hide() end); f.alle = K.goldknopf(f, "Alle Tipps", 86, 22, function() f:Hide(); G.zeige("tipps") end); f.nie = K.goldknopf(f, "Nicht mehr zeigen", 122, 22, function() W.setze(false); K.sag("Tipps sind aus. Wieder an: Menü, Komfort, Tipps.") end)
+    f:RegisterEvent("PLAYER_REGEN_DISABLED"); f:SetScript("OnEvent", function() f:Hide() end)
+end
+function W.lege()   -- freier Platz: links, rechts, oben; ist alles belegt, kommt heute nichts
+    local s = feld:GetEffectiveScale() / UIParent:GetEffectiveScale(); local b, h, BR, HO = feld:GetWidth() * s, feld:GetHeight() * s, UIParent:GetWidth(), UIParent:GetHeight(); local a, z = K.platz.hindernisse({ [feld] = true })
+    local x, y = K.platz.suche({ { BR / 2 - b / 2, HO - 90, HO * 0.6 }, { 20, HO * 0.75, HO * 0.3 }, { BR - b - 20, HO * 0.7, HO * 0.3 }, { BR * 0.25 - b / 2, HO - 90, HO * 0.3 }, { BR * 0.75 - b / 2, HO - 90, HO * 0.3 } }, b, h, BR, HO, a, z); if not x then return false end
+    feld:ClearAllPoints(); feld:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / s, y / s); return true
+end
+function W.zeigeFeld(kopf, titel, satz, o, ohneNie)
+    if InCombatLockdown() then return false end if not feld then baueFeld() end if feld:IsShown() then return false end
+    feld.oben:SetText(kopf); feld.titel:SetText(titel); feld.satz:SetText(satz); feld.o = o; local h = feld.titel:GetStringHeight() or 14; feld.satz:ClearAllPoints(); feld.satz:SetPoint("TOPLEFT", 12, -30 - h); feld:SetHeight(30 + h + (feld.satz:GetStringHeight() or 14) + 42)
+    local x = 10; for _, b in ipairs({ feld.hin, feld.alle, feld.nie }) do local an = b == feld.hin and o ~= nil or b == feld.alle or b == feld.nie and not ohneNie; b:SetShown(an); if an then b:ClearAllPoints(); b:SetPoint("BOTTOMLEFT", x, 9); x = x + b:GetWidth() + 5 end end
+    if not W.lege() then return false end feld:Show(); return true
+end
+function W.tipp(stelle)   -- hoechstens einer am Tag
+    if not W.an() or InCombatLockdown() or db().tag == tag() then return end if IsInInstance and rein(IsInInstance()) == true then return end
+    local t = W.waehle(stelle); if not t then return end if W.zeigeFeld("Wusstest du schon?", t.titel, t.text, W.ort(t.ort)) then local d = db(); d.tag = tag(); d.gesehen = d.gesehen or {}; d.gesehen[t.k] = true; return t end
+end
+function W.setze(v) MichikusaDB.ohneTipps = not v or nil; if not v and feld then feld:Hide() end end
+-- Instabile Magiepartikel ---------------------------------------------------------------------------------------------------------
+local function zahl(id) return tonumber(rein(K.sicher(C_Item.GetItemCount or GetItemCount, id))) or 0 end
+local function gestaerkt() if not (C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID) then return end local ok, a = pcall(C_UnitAuras.GetPlayerAuraBySpellID, STAERKUNG); if not ok or a ~= nil and rein(a) == nil then return end return a ~= nil end   -- nil: das Spiel verraet es gerade nicht
+function W.partikel(wo)   -- Satz und Ort, wenn gerade etwas zu sagen ist. wo: "haendler" oder "dungeon"
+    local s = seite(); local n, ding = zahl(PARTIKEL), QUESTDING[s]; if not ding then return end local o = W.ort({ quest = { QUESTEN[s] } })
+    if wo == "haendler" then if n > 0 then return "Verkauf deine Magiepartikel nicht", "Du hast " .. n .. (n == 1 and " instabiles Magiepartikel" or " instabile Magiepartikel") .. " dabei. Der Händler zahlt nur 2 Silber je Stück. Gib sie lieber bei " .. (o and o.name or "deinem Questgeber") .. " ab: erst 10, danach je 5.", o end return end
+    if gestaerkt() ~= false then return end if zahl(ding) > 0 then local d = K.berufeSeite.ding(ding); return "Magiepartikel sammeln", "Dir fehlt die Stärkung dafür. Benutze " .. (d and "„" .. d .. "“" or "den Gegenstand aus der Quest „Instabile Magie“") .. " in deiner Tasche, sonst findest du hier keine instabilen Magiepartikel." end
+end
+local gesagt = {}
+function W.hinweis(wo) if not W.an() or InCombatLockdown() then return end local schl = wo .. (wo == "haendler" and tag() or tostring(select(8, GetInstanceInfo()) or "")); if gesagt[schl] then return end local a, b, o = W.partikel(wo); if a and W.zeigeFeld("Tipp", a, b, o, true) then gesagt[schl] = true; return true end end
+-- Wann: an der passenden Stelle sofort, sonst fuenf Minuten nach dem Anmelden
+local e = CreateFrame("Frame"); W.e = e; for _, x in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "MERCHANT_SHOW", "PLAYER_UPDATE_RESTING", "PLAYER_DEAD" }) do e:RegisterEvent(x) end
+e:SetScript("OnEvent", function(_, ev)
+    if not (MichikusaDB and W.an()) then return end
+    if ev == "PLAYER_LOGIN" then C_Timer.After(300, function() W.tipp(nil) end)
+    elseif ev == "PLAYER_ENTERING_WORLD" then C_Timer.After(8, function() if IsInInstance and rein(IsInInstance()) == true then W.hinweis("dungeon") end end)
+    elseif ev == "PLAYER_DEAD" then C_Timer.After(3, function() W.tipp("tot") end)
+    elseif ev == "PLAYER_UPDATE_RESTING" then C_Timer.After(3, function() if IsResting and rein(IsResting()) == true then W.tipp("gasthaus") end end)
+    else C_Timer.After(0.3, function() if MerchantFrame and MerchantFrame:IsShown() then if not W.hinweis("haendler") then W.tipp("haendler") end end end) end
+end)
+-- Seite "Wusstest du schon?" ------------------------------------------------------------------------------------------------------
+local function rolle(eltern, breit) local sf = CreateFrame("ScrollFrame", nil, eltern, "UIPanelScrollFrameTemplate"); local c = CreateFrame("Frame", nil, sf); c:SetSize(breit, 10); sf:SetScrollChild(c); local o = F(); if o and o.UI and o.UI.AutoHideScrollBar then K.sicher(o.UI.AutoHideScrollBar, sf) end return sf, c end
+W.rolle = rolle
+function W.springe(ziel) local a, b = ziel:match("^(%w+):?(%a*)$"); if a == "kann" and b ~= "" then G.wd().kann = b elseif a == "lernen" and b ~= "" then G.wd().beruf = b end G.zeige(a) end
+local t
+function W.liste(such) local r = {}; such = (such or ""):lower(); for _, x in ipairs(K.TIPPS) do if such == "" or (x.titel .. " " .. x.text .. " " .. x.thema):lower():find(such, 1, true) then r[#r + 1] = x end end return r end
+function W.zeichneTipps()
+    if not t or not t:IsVisible() then return end local l, y = W.liste(t.such:GetText()), 4
+    for i, x in ipairs(l) do local z = t.z[i]; if not z then z = CreateFrame("Frame", nil, t.c); z.titel = G.text(z, "GameFontNormal", G.GOLD, 520); z.titel:SetPoint("TOPLEFT", 6, -4); z.wo = G.text(z, "GameFontHighlightSmall", G.GRAU, 200); z.wo:SetPoint("TOPLEFT", 540, -5); z.satz = G.text(z, "GameFontHighlight", G.HELL, 730, true); z.satz:SetPoint("TOPLEFT", 6, -23); z.k = K.goldknopf(z, "Hinführen", 110, 22, function(s) if s.o then hin(s.o, "") else W.springe(s.seite) end end); z.k:SetPoint("TOPRIGHT", -8, -6); z.strich = z:CreateTexture(nil, "BACKGROUND"); z.strich:SetColorTexture(0.6, 0.5, 0.3, 0.25); z.strich:SetHeight(1); z.strich:SetPoint("BOTTOMLEFT", 4, 0); z.strich:SetPoint("BOTTOMRIGHT", -4, 0); t.z[i] = z end
+        local o = W.ort(x.ort); z.titel:SetText(x.titel); z.wo:SetText(W.wort(x)); z.satz:SetText(x.text); z.k.o, z.k.seite = o, x.seite; z.k:SetShown(o ~= nil or x.seite ~= nil); z.k.t:SetText(o and "Hinführen" or "Mehr dazu"); local h = 23 + (z.satz:GetStringHeight() or 14) + 10; z:SetSize(905, h); z:ClearAllPoints(); z:SetPoint("TOPLEFT", 0, -y); z:Show(); y = y + h + 3 end
+    for i = #l + 1, #t.z do t.z[i]:Hide() end t.leer:SetShown(#l == 0); t.c:SetHeight(math.max(10, y))
+end
+local function baueTipps(eltern)
+    t = CreateFrame("Frame", "MichikusaTippSeite", eltern); t:SetAllPoints(); W.t = t; t.z = {}
+    t.such = CreateFrame("EditBox", nil, t, "InputBoxTemplate"); t.such:SetSize(220, 22); t.such:SetPoint("TOPLEFT", 10, -4); t.such:SetAutoFocus(false); t.such.h = K.schrift(t.such, "GameFontDisableSmall", G.GRAU); t.such.h:SetPoint("LEFT", 4, 0); t.such.h:SetText("Suchen, zum Beispiel Gold")
+    t.such:SetScript("OnTextChanged", function(s) s.h:SetShown((s:GetText() or "") == ""); W.zeichneTipps() end); t.such:SetScript("OnEscapePressed", function(s) s:ClearFocus() end); t.such:SetScript("OnEnterPressed", function(s) s:ClearFocus() end)
+    t.sf, t.c = rolle(t, 910); t.sf:SetPoint("TOPLEFT", 0, -34); t.sf:SetPoint("BOTTOMRIGHT", -26, 4); t.leer = G.text(t, "GameFontHighlight", G.GRAU, 500); t.leer:SetPoint("TOPLEFT", 12, -44); t.leer:SetText("Dazu habe ich keinen Tipp. Versuch ein kürzeres Wort."); t.leer:Hide()
+end
+-- Seite "Was kann ich im Spiel?" --------------------------------------------------------------------------------------------------
+local f
+function W.karten() local r = {}; for _, x in ipairs(K.FUNKTIONEN) do if not x.klasse or drin(x.klasse, klasse()) then r[#r + 1] = x end end return r end
+function W.preis()   -- was das naechste Outfit wirklich kostet, wenn das Spiel es sagt
+    local g = C_TransmogOutfitInfo and C_TransmogOutfitInfo.GetNextOutfitCost; local c = g and tonumber(rein(K.sicher(g))); if c and c > 0 then return ("%s%s%s"):format(c >= 10000 and math.floor(c / 10000) .. " Gold " or "", math.floor(c / 100) % 100 > 0 and math.floor(c / 100) % 100 .. " Silber " or "", c % 100 > 0 and c % 100 .. " Kupfer" or ""):gsub("%s+$", "") .. "" end
+end
+function W.zeichne()
+    if not f or not f:IsVisible() then return end local l = W.karten(); local kenne = db().kenne or {}; local j = l[1]; for _, x in ipairs(l) do if x.k == G.wd().kann then j = x end end f.j = j
+    for i, x in ipairs(l) do local b = f.wahl[i]; if not b then b = B.chip(f.lc, 206, 24, function(s) G.wd().kann = s.kk or f.wahl[i].kk; f.sf:SetVerticalScroll(0); W.zeichne() end); b:SetPoint("TOPLEFT", 0, -(i - 1) * 27); f.wahl[i] = b end b.kk = x.k; b:an(x == j); b.t:SetText((kenne[x.k] and "|cff8a8174" or "") .. x.name .. (kenne[x.k] and "|r" or "")); b:Show() end
+    for i = #l + 1, #f.wahl do f.wahl[i]:Hide() end f.lc:SetHeight(#l * 27)
+    f.name:SetText(j.name); f.satz:SetText(j.wofuer); f.kenne:SetChecked(kenne[j.k] == true); local o = W.ort(j.ort); f.hin.o = o; f.hin:SetShown(o ~= nil); f.mehr:SetShown(j.seite ~= nil); f.mehr.t:SetText(j.knopf or "Mehr dazu"); f.mehr:ClearAllPoints(); f.mehr:SetPoint("BOTTOMRIGHT", o and -132 or -12, 10)
+    local n, py = 0, 0; local function zeile(text, farbe, x, br, luft, art) n = n + 1; local z = f.t[n]; if not z then z = G.text(f.c, "GameFontHighlight", G.HELL, br, true); f.t[n] = z end z:SetFontObject(art or "GameFontHighlight"); z:SetTextColor(farbe[1], farbe[2], farbe[3]); z:SetWidth(br); z:SetText(text); z:ClearAllPoints(); z:SetPoint("TOPLEFT", x, -py); z:Show(); py = py + (z:GetStringHeight() or 14) + (luft or 6) end
+    local BR = 670; local function paar(a, b) local von = py; zeile(a, G.GOLD, 0, 90, 0, "GameFontNormal"); py = von; zeile(b, G.HELL, 96, BR - 96, 6) end
+    paar("Ab wann", (j.stufe:gsub("^%l", string.upper))); local p = j.k == "transmog" and W.preis(); paar("Kosten", (j.kosten:gsub("^%l", string.upper)) .. (p and " Dein nächster kostet " .. p .. "." or ""))
+    if o then paar("Wo", o.name .. " " .. K.bereit.imGebiet(o.k) .. ", bei " .. K.koordinaten.wort(o) .. (j.circa and " (ungefähr)" or "")) end
+    py = py + 6; zeile("So geht es", G.GOLD, 0, BR, 4, "GameFontNormal"); for i, s in ipairs(j.schritte) do local von = py; zeile(i .. ".", G.GOLD, 4, 20, 0); py = von; zeile(s, G.HELL, 26, BR - 26, 6) end
+    if j.gut then py = py + 6; zeile("Gut zu wissen", G.GOLD, 0, BR, 4, "GameFontNormal"); for _, s in ipairs(j.gut) do zeile("• " .. s, G.HELL, 0, BR, 5) end end
+    for i = n + 1, #f.t do f.t[i]:Hide() end f.c:SetHeight(math.max(10, py + 10))
+end
+local function baue(eltern)
+    f = CreateFrame("Frame", "MichikusaKannSeite", eltern); f:SetAllPoints(); W.f = f; f.wahl, f.t = {}, {}
+    f.lsf, f.lc = rolle(f, 210); f.lsf:SetPoint("TOPLEFT", 0, -8); f.lsf:SetPoint("BOTTOMLEFT", 0, 4); f.lsf:SetWidth(210)
+    f.kasten = G.karton(f); f.kasten:SetPoint("TOPLEFT", 244, -6); f.kasten:SetPoint("RIGHT", -8, 0); f.kasten:SetHeight(82); f.name = G.text(f.kasten, "GameFontNormalLarge", G.GOLD, 460); f.name:SetPoint("TOPLEFT", 14, -10); f.satz = G.text(f.kasten, "GameFontHighlight", G.HELL, 420, true); f.satz:SetPoint("TOPLEFT", 14, -36)
+    f.hin = K.goldknopf(f.kasten, "Hinführen", 110, 24, function() hin(f.hin.o, "") end); f.hin:SetPoint("BOTTOMRIGHT", -12, 10); f.mehr = K.goldknopf(f.kasten, "Mehr dazu", 126, 24, function() W.springe(f.j.seite) end)
+    f.kenne = CreateFrame("CheckButton", nil, f.kasten, "UICheckButtonTemplate"); f.kenne:SetSize(24, 24); f.kenne:SetPoint("TOPRIGHT", -92, -8); f.kenne.w = K.schrift(f.kasten, "GameFontHighlightSmall", G.HELL); f.kenne.w:SetPoint("LEFT", f.kenne, "RIGHT", 2, 0); f.kenne.w:SetText("Kenne ich")
+    f.kenne:SetScript("OnClick", function(s) local d = db(); d.kenne = d.kenne or {}; d.kenne[f.j.k] = s:GetChecked() and true or nil; W.zeichne() end)
+    f.sf, f.c = rolle(f, 680); f.sf:SetPoint("TOPLEFT", 252, -100); f.sf:SetPoint("BOTTOMRIGHT", -26, 4)
+end
+G.seite("kann", "Was kann ich?", "Was es gibt, wofür es gut ist und wo es ist.", baue, function() W.zeichne() end)
+G.seite("tipps", "Tipps", "Wusstest du schon? Kurze Tipps, die das Spielen leichter machen.", baueTipps, function() W.zeichneTipps() end)
+
+end)(...)
+;(function(...)   -- Kern/RaengeTexte.lua
+-- Erzeugt von ratgeber/raenge_bauen.py, nicht von Hand aendern. Raenge und Lehrtiere liest kern/Raenge.lua direkt aus den Daten des Handbuchs.
+MichikusaKern.RAENGETEXTE = { titel = "So lernt dein Tier höhere Ränge", warum = "Im Fenster „Tier ausbilden“ steht nur, was du als Jäger schon kennst. Fehlt dort ein höherer Rang, heißt das nicht, dass es ihn nicht gibt. Du musst ihn erst selbst lernen.", arten = { { "Beim Tierausbilder kaufen", "Knurren, Große Ausdauer, Natürliche Rüstung und die fünf Widerstände. Das kostet dich Gold." }, { "Von wilden Tieren lernen", "Alles andere, zum Beispiel Klaue, Beißen, Ducken und Spurt. Du zähmst ein Tier, das den Rang schon kann, und schaust ihn dir ab." } }, schritte = { "Such dir unten den Rang aus, den dein Tier tragen kann. Das Lehrtier darf höchstens deine eigene Stufe haben.", "Bring dein eigenes Tier in den Stall. Lass es auf keinen Fall frei, sonst ist es für immer weg.", "Zähme das Lehrtier.", "Kämpf mit ihm gegen ein paar Gegner. Es muss die Fähigkeit benutzen.", "Wart auf die Meldung im Chat, zum Beispiel: „Ihr habt einen neuen Zauber erlernt: [Klaue]“. Der Rang steht nicht dabei. Jetzt hast du selbst die Fähigkeit gelernt, nicht nur das Tier.", "Lass das Lehrtier frei und hol dein eigenes Tier aus dem Stall.", "Öffne „Tier ausbilden“ und bring deinem Tier den neuen Rang bei. Das kostet Ausbildungspunkte." }, gut = { "Was dein jetziges Tier kann und was du beibringen kannst, sind zwei verschiedene Dinge. Das Lehrtier konnte den Rang schon vorher, du erst nach der Meldung im Chat.", "Gelernt ist gelernt: Den Rang kannst du danach jedem Tier beibringen, das ihn tragen kann.", "Dein Tier braucht die Stufe des Rangs, und seine Familie muss die Fähigkeit können.", "Ein Tier kann höchstens vier aktive Fähigkeiten haben." }, punkte = { "Mehr Punkte gibt es, wenn dein Tier aufsteigt und dir treuer wird.", "Beispiel: Ein Raptor auf Stufe 35 hat 43 Punkte. Klaue Rang 5 (13), Beißen Rang 5 (13), Große Ausdauer Rang 3 (15) kosten zusammen 41. 2 Punkte bleiben übrig.", "Wildes Verwunden kostet den Raptor keine Punkte. Solche Fähigkeiten nimmst du immer mit.", "Noch offen: Ob ein höherer Rang den vollen Preis kostet oder nur den Unterschied zum alten Rang, ist für Forever nicht belegt. Schau vorher auf deine Punkte." } }
+MichikusaKern.RAENGESTAND = { ["Claw|5|4697"] = "ja", ["Savage Rend|2|1015"] = "ja", ["Savage Rend|2|1022"] = "nein" }   -- ratgeber/bestaetigt.json
+MichikusaKern.RAENGETESTZEIT = "Angabe aus der Testzeit, im Spiel bei uns noch nicht bestätigt. Sieh nach dem Zähmen gleich im Zauberbuch nach."
+MichikusaKern.RAENGEGESEHEN = "Bei uns im Spiel schon gesehen: Die Fähigkeit stand nach dem Zähmen im Zauberbuch. Welcher Rang es war, ist noch offen, gelernt hat ihn von uns noch keiner."
+
+end)(...)
+;(function(...)   -- Kern/Raenge.lua
+-- Michikusa: hoehere Raenge fuer das Jaegertier (Wunsch vom 31.12.2026). Seite "Höhere Ränge" bei den Jägerbegleitern und der Hinweis im Fenster "Tier ausbilden": was dein Tier tragen koennte, du
+-- aber erst von einem wilden Tier lernen musst. Raenge, Lehrtiere und was du schon kennst kommen aus dem Handbuch (PET_ABILITIES, HasPetRank), die Texte aus ratgeber/raenge_bauen.py.
+-- Gezeigt und auf Klick hingefuehrt wird, mehr nicht: gezaehmt, freigelassen und gelernt wird nur von dir.
+local K = MichikusaKern
+local B, Q, G = K.questbuch, K.quest, K.ratgeber
+local rein = K.planer.rein
+local T = {}
+K.raenge = T
+local function F() return K.an("OneForAll") and K.teil("OneForAll").ns end
+local function wort(t) local f = F(); return f and f.L and f.L[t] or t end
+local function stufe() return tonumber(rein(UnitLevel("player"))) or 1 end
+local function drin(l, x) for _, v in ipairs(l or {}) do if v == x then return true end end return false end
+local ALLIANZ, HORDE = { [1426] = true, [1429] = true, [1438] = true, [1439] = true, [1432] = true, [1436] = true }, { [1411] = true, [1412] = true, [1413] = true, [1420] = true, [1421] = true }   -- wie im Discord
+local function feindlich(k) local s = UnitFactionGroup("player"); return s == "Alliance" and HORDE[k] or s == "Horde" and ALLIANZ[k] or false end
+local function spanne(s) local a, b = tostring(s or ""):match("(%d+)%D+(%d+)"); a = a or tostring(s or ""):match("%d+"); a = tonumber(a) or 0; return a, tonumber(b) or a end
+function T.kann(a, familie) return drin(a.families, "All families") or drin(a.families, familie) end
+function T.liste() local r, f = {}, F(); for _, a in ipairs(f and f.PET_ABILITIES or {}) do if a.source ~= "trainer" then r[#r + 1] = a end end return r end
+-- Lehrtiere eines Rangs. Es zaehlt nur, wessen Familie die Faehigkeit hat und wer die Stufe des Rangs erreicht: Die Quellen nennen sonst auch Tiere, die den Rang nicht koennen
+local fam
+function T.tiere(a, r)
+    if r.michi then return r.michi end local f = F(); if not fam then fam = {}; for _, x in ipairs(f.PET_FAMILIES or {}) do fam[x.name] = x end end local l, da = {}, {}
+    for _, t in ipairs(r.learnFrom or {}) do local von, bis = spanne(t.level); local x = fam[t.family]; if x and drin(x.abilities, a.name) and bis >= r.level and not da[t.npcID or t.name] then da[t.npcID or t.name] = true; l[#l + 1] = { t = t, von = von, bis = bis, ort = t.mapID and t.x and t.y and { k = t.mapID, x = t.x / 100, y = t.y / 100, name = f.Name and f.Name(t.name) or t.name } or nil } end end
+    r.michi = l; return l
+end
+function T.wahl(a, r)   -- fuer dich sortiert: zaehmbar, mit Fundort, nicht im Gebiet der anderen, nah, dann die niedrigste Stufe
+    local s, l = stufe(), {}; for i, x in ipairs(T.tiere(a, r)) do local n = x.ort and ({ hier = 0, land = 1, fern = 2 })[B.naehe(x.ort.k) or ""] or 3; l[i] = { x, (x.von > s and 1000 or 0) + (x.ort and 0 or 500) + (x.ort and feindlich(x.ort.k) and 200 or 0) + n * 10 + (x.von < r.level and 5 or 0) + (({ ja = -9, gesehen = -7, nein = 8 })[T.bestaetigt(a, r, x) or ""] or 0), x.von } end
+    table.sort(l, function(p, q) if p[2] ~= q[2] then return p[2] < q[2] end if p[3] ~= q[3] then return p[3] < q[3] end return (p[1].t.name or "") < (q[1].t.name or "") end); local r2 = {}; for i, x in ipairs(l) do r2[i] = x[1] end return r2
+end
+function T.bestaetigt(a, r, x) return K.RAENGESTAND[a.name .. "|" .. r.rank .. "|" .. tostring(x.t.npcID)] end   -- "ja" im Spiel gelernt, "gesehen" stand nach dem Zaehmen im Zauberbuch, "nein" gezaehmt und nicht gesehen, nil unbestaetigt
+function T.dort(a, r, karte)   -- alle Lehrtiere dieses Rangs in einem Gebiet, dazu dieselbe Art, die dort lebt und zu niedrig ist
+    local l, tief, art, da = {}, {}, {}, {}; for _, x in ipairs(T.tiere(a, r)) do if x.t.mapID == karte then l[#l + 1] = x; art[x.t.family] = true end end table.sort(l, function(p, q) if p.von ~= q.von then return p.von < q.von end return (p.t.name or "") < (q.t.name or "") end)
+    local o = F(); for n in pairs(art) do for _, liste in ipairs({ fam[n] and fam[n].tames or {}, o.PET_TAMES_EXTRA and o.PET_TAMES_EXTRA[n] or {} }) do for _, b in ipairs(liste) do local von, bis = spanne(b.level); if b.mapID == karte and bis < r.level and bis >= r.level - 6 and not da[b.npcID or b.name] then da[b.npcID or b.name] = true; tief[#tief + 1] = { von = von, bis = bis, name = o.Name and o.Name(b.name) or b.name } end end end end
+    table.sort(tief, function(p, q) if p.von ~= q.von then return p.von < q.von end return p.name < q.name end); return l, tief
+end
+function T.mitStufe(l) local r = {}; for i, x in ipairs(l) do r[i] = (x.name or x.ort and x.ort.name or x.t.name) .. " (" .. (x.von == x.bis and x.von or x.von .. " bis " .. x.bis) .. ")" end return table.concat(r, ", ") end
+function T.grund(x)   -- warum es jetzt nicht geht, oder nil
+    if x.von > stufe() then return "Zähmen kannst du es erst ab deiner Stufe " .. x.von .. "." end if not x.ort then return "Den genauen Fundort kenne ich nicht." end if feindlich(x.ort.k) then return "Lebt im Gebiet der anderen Seite. Die Wachen dort greifen dich an." end
+end
+function T.familie() local f = F(); if not (f and rein(UnitExists("pet")) == true) then return end local n = rein(UnitCreatureFamily("pet")); if type(n) ~= "string" then return end n = f.EnglishOf and f.EnglishOf(n) or n; return (n == "Owl" or n == "Eule") and "Bird of Prey" or n end
+function T.name(a) local f = F(); local id = f.PET_ABILITY_SPELL and f.PET_ABILITY_SPELL[a.name]; local n = id and rein(K.sicher(C_Spell and C_Spell.GetSpellName or GetSpellInfo, id)); return type(n) == "string" and n ~= "" and n or wort(a.name) end
+function T.kenne(a, r, bekannt) local f = F(); if bekannt and (bekannt[T.name(a)] or 0) >= r.rank then return true end return f.HasPetRank ~= nil and f:HasPetRank(a.name, r.rank) or false end
+function T.kennt(n, rang) local f = F(); for _, a in ipairs(T.liste()) do if T.name(a) == n then return f.HasPetRank ~= nil and f:HasPetRank(a.name, rang) == true end end return false end   -- hast DU es gelernt? Nur ja, wenn es das Spiel schon einmal gemeldet hat
+-- Was dieses Tier jetzt tragen koennte, der Jaeger aber noch nicht kennt: je Faehigkeit der hoechste passende Rang. bekannt = Name -> hoechster Rang aus dem Fenster
+function T.offen(tierstufe, frei, bekannt)
+    local r, x = {}, T.familie(); if not x then return r end
+    for _, a in ipairs(T.liste()) do if T.kann(a, x) then
+        local best; for _, q in ipairs(a.ranks or {}) do if q.level <= tierstufe and (q.tp or 0) <= frei and #T.tiere(a, q) > 0 and (not best or q.rank > best.rank) then best = q end end
+        if best then local hoeher = false; for _, q in ipairs(a.ranks) do if q.rank >= best.rank and T.kenne(a, q, bekannt) then hoeher = true end end
+            if not hoeher then local w = T.wahl(a, best)[1]; r[#r + 1] = { name = T.name(a), a = a, rang = best.rank, punkte = best.tp or 0, stufe = best.level, grund = w.von > stufe() and "Lehrtier erst ab deiner Stufe " .. w.von or nil } end end
+    end end return r
+end
+-- Lehrtier als Ziel: dasselbe Ziel wie ueberall (Pfeil, Karte, "Ziel teilen", "Ziel löschen" im Quest-Fenster), nur mit Stufe und Zweck. Beim Teilen gehen Name und Zweck mit
+local function qf() return K.an("QuestFenster") and _G.QuestFenster end
+function T.alsZiel(a, r, x) return { k = x.ort.k, x = x.ort.x, y = x.ort.y, name = x.ort.name .. " (" .. (x.von == x.bis and x.von or x.von .. " bis " .. x.bis) .. ")" }, "lehrt " .. T.name(a) .. " Rang " .. r.rank end
+function T.zweck(npc)   -- was lehrt dieses Tier? Je Faehigkeit der hoechste Rang, fuer Ziele vom Kartenknopf des Handbuchs
+    local l = {}; if npc then for _, a in ipairs(T.liste()) do local best; for _, q in ipairs(a.ranks or {}) do for _, x in ipairs(T.tiere(a, q)) do if x.t.npcID == npc then best = q.rank end end end if best then l[#l + 1] = T.name(a) .. " Rang " .. best end end end table.sort(l); return l[1] and "lehrt " .. table.concat(l, ", ") or ""
+end
+function T.istZiel(x) local q = qf(); local z = q and q.Ziel and q.Ziel(); return type(z) == "table" and x.ort ~= nil and z.k == x.ort.k and math.abs(z.x - x.ort.x) < 0.0005 and math.abs(z.y - x.ort.y) < 0.0005 end
+-- Gerade gelernt? Der Chat nennt keinen Rang (im Spiel gesehen am 31.12.2026). Gesagt wird der Rang nur, wenn ihn das Spiel selbst neu als bekannt meldet
+local vorher, erwartet
+local function stand() local f, s = F(), {}; for _, a in ipairs(T.liste()) do for _, q in ipairs(a.ranks or {}) do if f.HasPetRank and f:HasPetRank(a.name, q.rank) then s[a.name .. "|" .. q.rank] = { a, q.rank } end end end return s end
+function T.gelernt(fk)   -- fk = Name aus dem Chat oder nil; liefert Titel und Satz
+    local neu, s = nil, stand(); for k, v in pairs(s) do if vorher and not vorher[k] and (not fk or T.name(v[1]) == fk) and (not neu or v[2] > neu[2]) then neu = v end end vorher = s; local n = neu and T.name(neu[1]) .. " Rang " .. neu[2] or fk; if not n then return end
+    local x = T.familie(); local tier = x and wort(x) or nil; return "Du hast gelernt: " .. n, "Jetzt kannst du es jedem Tier beibringen, das es tragen kann. " .. (tier and "Ist dein jetziges Tier (" .. tier .. ") nur das Lehrtier? Dann lass es frei, hol dein eigenes aus dem Stall und öffne „Tier ausbilden“." or "Öffne dafür „Tier ausbilden“.")
+end
+local zeig
+local function melde() if not zeig or InCombatLockdown() then return end local a, b = zeig[1], zeig[2]; zeig = nil; K.wissen.zeigeFeld("Jägerbegleiter", a, b, nil, true) end
+local function pruefe(fk) if erwartet then return end erwartet = true; C_Timer.After(2, function() erwartet = nil; local ok, a, b = pcall(T.gelernt, fk); if ok and a then K.sag(a .. ". " .. b); zeig = { a, b }; melde() end end) end
+function T.ausChat(t)   -- "Ihr habt einen neuen Zauber erlernt: [Klaue]." -> Klaue, nur bei Faehigkeiten fuer Tiere
+    t = rein(t); if type(t) ~= "string" then return end
+    for _, g in ipairs({ "ERR_LEARN_SPELL_S", "ERR_LEARN_ABILITY_S" }) do local m = _G[g]; if type(m) == "string" then local v = m:match("^(.-)%%s"); if v and #v > 5 and t:sub(1, #v) == v then local n = t:sub(#v + 1):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|H.-|h", ""):gsub("|h", ""):match("^%[?([^%]%(]+)"); n = n and n:gsub("[%s%.]+$", ""); for _, a in ipairs(T.liste()) do if T.name(a) == n then return n end end end end end
+end
+local e = CreateFrame("Frame"); T.e = e; for _, n in ipairs({ "PLAYER_LOGIN", "CHAT_MSG_SYSTEM", "PLAYER_REGEN_ENABLED" }) do pcall(e.RegisterEvent, e, n) end
+e:SetScript("OnEvent", function(_, ev, t)
+    if select(2, UnitClass("player")) ~= "HUNTER" or not F() then return end
+    if ev == "PLAYER_LOGIN" then C_Timer.After(8, function() vorher = K.sicher(stand) end) elseif ev == "PLAYER_REGEN_ENABLED" then melde() else local n = K.sicher(T.ausChat, t); if n then pruefe(n) end end
+end)
+-- Seite ---------------------------------------------------------------------------------------------------------------------------
+local f
+local function punkte(n) return n == 0 and "keine Punkte" or n == 1 and "1 Punkt" or n .. " Punkte" end
+function T.zeichne()
+    if not f or not f:IsVisible() then return end local o, X = F(), T.familie(); local l = T.liste(); table.sort(l, function(p, q) local a, b = X and T.kann(p, X) or false, X and T.kann(q, X) or false; if a ~= b then return a end return T.name(p) < T.name(q) end)
+    local j; for _, a in ipairs(l) do if a.name == T.offenSeite then j = a end end
+    for i = 0, #l do local a, b = l[i], f.wahl[i]; if not b then b = B.chip(f.lc, 186, 24, function() T.offenSeite = f.wahl[i].k; T.alleTiere = nil; f.sf:SetVerticalScroll(0); T.zeichne() end); b:SetPoint("TOPLEFT", 0, -i * 27); f.wahl[i] = b end
+        b.k = a and a.name or nil; b:an(a == j or i == 0 and not j); b.t:SetText(not a and "So geht es" or (X and not T.kann(a, X) and "|cff8a8174" or "") .. T.name(a) .. (X and not T.kann(a, X) and "|r" or "")); if b.t.SetTextScale then b.t:SetTextScale(1); local br = b.t:GetStringWidth() or 0; if br > 172 then b.t:SetTextScale(172 / br) end end end f.lc:SetHeight((#l + 1) * 27)
+    local n, kn, py = 0, 0, 0; local function zeile(text, farbe, x, br, luft, art) n = n + 1; local z = f.t[n]; if not z then z = G.text(f.c, "GameFontHighlight", G.HELL, br, true); f.t[n] = z end z:SetFontObject(art or "GameFontHighlight"); z:SetTextColor(farbe[1], farbe[2], farbe[3]); z:SetWidth(br); z:SetText(text); z:ClearAllPoints(); z:SetPoint("TOPLEFT", x, -py); z:Show(); py = py + (z:GetStringHeight() or 14) + (luft or 6) end
+    local function knopf(text, y, klick, xx) kn = kn + 1; local k = f.k[kn]; if not k then k = K.goldknopf(f.c, "", 92, 20, function(s) s.klick() end); f.k[kn] = k end k.t:SetText(text); k.klick = klick; k:ClearAllPoints(); k:SetPoint("TOPLEFT", xx or 446, -y); k:Show() end
+    local BR, X0 = 540, K.RAENGETEXTE
+    if not j then
+        zeile(X0.warum, G.HELL, 0, BR, 10); for _, a in ipairs(X0.arten) do zeile(a[1], G.GOLD, 0, BR, 2, "GameFontNormal"); zeile(a[2], G.HELL, 0, BR, 8) end
+        zeile("Schritt für Schritt", G.GOLD, 0, BR, 4, "GameFontNormal"); for i, s in ipairs(X0.schritte) do local von = py; zeile(i .. ".", G.GOLD, 4, 20, 0); py = von; zeile(s, G.HELL, 26, BR - 26, 6) end
+        py = py + 4; zeile("Gut zu wissen", G.GOLD, 0, BR, 4, "GameFontNormal"); for _, s in ipairs(X0.gut) do zeile("• " .. s, G.HELL, 0, BR, 5) end
+        py = py + 4; zeile("Punkte sinnvoll einteilen", G.GOLD, 0, BR, 4, "GameFontNormal"); for _, s in ipairs(X0.punkte) do zeile("• " .. s, G.HELL, 0, BR, 5) end
+    else
+        local fa = {}; for i, x in ipairs(j.families or {}) do fa[i] = wort(x) end zeile(T.name(j), G.GOLD, 0, BR, 4, "GameFontNormalLarge"); zeile("|cffffd166Das können:|r " .. table.concat(fa, ", "), G.HELL, 0, BR, 4)
+        if X and not T.kann(j, X) then zeile("Dein jetziges Tier kann das nicht lernen.", { 1, 0.6, 0.36 }, 0, BR, 4) end zeile("Die Lehrtiere stammen aus der Testzeit. Sieh nach dem Zähmen gleich im Zauberbuch nach. Grün heißt: bei uns gelernt.", { 1, 0.75, 0.4 }, 0, BR, 4, "GameFontHighlightSmall") py = py + 6
+        for _, r in ipairs(j.ranks or {}) do
+            local kenne = T.kenne(j, r); zeile("Rang " .. r.rank .. "  |cffffffffTier ab Stufe " .. r.level .. ", " .. punkte(r.tp or 0) .. "|r" .. (kenne and "  |cff59d966kennst du schon|r" or ""), kenne and G.GRAU or G.GOLD, 0, BR, 2, "GameFontNormal")
+            if r.desc then zeile(o.LNum and o.LNum(r.desc) or r.desc, G.GRAU, 10, BR - 10, 4, "GameFontHighlightSmall") end local w, erst, nah = T.wahl(j, r), 0, nil; if w[1] and w[1].ort then nah = w[1].ort.k; local vorn, rest = {}, {}; for _, x in ipairs(w) do if x.t.mapID == nah then vorn[#vorn + 1] = x else rest[#rest + 1] = x end end erst = #vorn; for _, x in ipairs(rest) do vorn[#vorn + 1] = x end w = vorn end local zeigen = math.max(3, erst); if #w == 0 then zeile("Dafür ist noch kein Lehrtier bekannt.", G.GRAU, 10, BR - 10, 6) end
+            if #w > 0 and not kenne then local ja, ges, nein; for _, x in ipairs(w) do local b = T.bestaetigt(j, r, x); ja, ges, nein = ja or b == "ja", ges or b == "gesehen", nein or b == "nein" end if not ja and (ges or nein) then zeile(ges and K.RAENGEGESEHEN or K.RAENGETESTZEIT, { 1, 0.75, 0.4 }, 10, BR - 10, 4, "GameFontHighlightSmall") end end   -- nur, wo es im Spiel Zweifel gab; der allgemeine Satz steht oben
+            for i, x in ipairs(w) do if i > zeigen and T.alleTiere ~= r.rank then local rest = #w - zeigen; local y = py; zeile("und " .. rest .. (rest == 1 and " weiteres" or " weitere"), G.GRAU, 10, 300, 8); knopf("Alle zeigen", y - 3, function() T.alleTiere = r.rank; T.zeichne() end) break end
+                local g, y = T.grund(x), py; local zu = x.von > stufe(); zeile((x.ort and x.ort.name or o.Name and o.Name(x.t.name) or x.t.name) .. "  |cffb3ab99" .. wort(x.t.family) .. ", Stufe " .. (x.von == x.bis and x.von or x.von .. " bis " .. x.bis) .. "|r" .. (({ ja = "  |cff59d966bei uns gelernt|r", gesehen = "  |cff59d966bei uns gesehen|r", nein = "  |cffff9a5cbei uns nicht gefunden|r" })[T.bestaetigt(j, r, x) or ""] or ""), zu and G.GRAU or T.istZiel(x) and G.GOLD or G.HELL, 10, 334, 1)
+                zeile((x.ort and (Q.gebiet(x.ort.k) or "") .. " " .. K.koordinaten.wort(x.ort) or x.t.zone and (o.ZoneName and o.ZoneName(x.t.zone) or x.t.zone) or "") .. (g and "  |cffff9a5c" .. g .. "|r" or ""), G.GRAU, 10, 334, 8, "GameFontHighlightSmall"); if x.ort and not zu then
+                    if T.istZiel(x) then local q = qf(); knopf("Ziel löschen", y, function() q.ZielLoeschen(); T.zeichne() end); if q.ZielTeilbar and q.ZielTeilbar() then knopf(q.ZielGeteilt() and "Geteilt" or "Ziel teilen", y, function() q.TeileZiel(); T.zeichne() end, 348) end
+                    else knopf("Hinführen", y, function() Q.fuehreOrt(T.alsZiel(j, r, x)); T.zeichne() end) end end end
+            if nah then local _, tief = T.dort(j, r, nah); if #tief > 0 then zeile("Zu niedrig für diesen Rang, leben auch in " .. (Q.gebiet(nah) or "diesem Gebiet") .. ": " .. T.mitStufe(tief) .. ".", { 1, 0.6, 0.36 }, 10, BR - 10, 4, "GameFontHighlightSmall") end end
+            py = py + 6
+        end
+    end
+    for i = n + 1, #f.t do f.t[i]:Hide() end for i = kn + 1, #f.k do f.k[i]:Hide() end f.c:SetHeight(math.max(10, py + 10))
+end
+function T.baue(view)   -- haengt in der Seite der Jaegerbegleiter
+    f = view; T.f = f; f:Hide();   -- sonst loest der erste Klick kein OnShow aus und die Seite bleibt leer
+    f.wahl, f.t, f.k = {}, {}, {}; f.lsf, f.lc = K.wissen.rolle(f, 190); f.lsf:SetPoint("TOPLEFT", 6, -10); f.lsf:SetPoint("BOTTOMLEFT", 6, 6); f.lsf:SetWidth(190)
+    f.sf, f.c = K.wissen.rolle(f, 550); f.sf:SetPoint("TOPLEFT", 232, -12); f.sf:SetPoint("BOTTOMRIGHT", -28, 6); f:SetScript("OnShow", T.zeichne); f.focus = function(k) T.offenSeite = k; T.zeichne() end
+end
+function T.zeige(k)   -- k = Name der Faehigkeit in den Daten, nil = Anleitung
+    local o = F(); if not o then return end T.offenSeite = k; T.alleTiere = nil; o:OpenPanel("pets"); if o.UI.MichiRaenge then o.UI.MichiRaenge() end T.zeichne()
+end
+
+end)(...)
+;(function(...)   -- Kern/LohntDaten.lua
+-- Erzeugt von ratgeber/lohnt.py, nicht von Hand aendern. Nur die Empfehlungen; Raenge, Stufen und Punkte liest kern/Lohnt.lua aus dem Handbuch.
+MichikusaKern.LOHNT = { faelle = { { "Allein questen", "Knurren an, Ducken aus. Dein Tier hält die Gegner fest, du schießt." }, { "Dungeon mit Gruppe", "Knurren aus, sonst nimmt dein Tier dem Tank die Gegner weg. Du musst nichts umlernen: Rechtsklick auf Knurren in der Tierleiste genügt." } }, arten = {
+  ["Raptor"] = { besonders = "Savage Rend", aktiv = { "Growl", "Claw", "Bite", "Savage Rend" }, wofuer = "Schaden", warum = "Lässt den Gegner nach dem Treffer weiter bluten. Dazu macht ein Raptor von Haus aus viel Schaden, hält aber wenig aus.", gruppe = "Alles weiter benutzen." },
+  ["Katze"] = { besonders = "Prowl", aktiv = { "Growl", "Claw", "Bite", "Prowl" }, wofuer = "Schaden", warum = "Macht zusammen mit dem Raptor den meisten Schaden. Schleichen verstärkt nur den ersten Angriff. Willst du lieber schneller am Gegner sein, nimm stattdessen Spurt.", gruppe = "Schleichen ausschalten, damit dein Tier nicht zu spät kommt." },
+  ["Bär"] = { besonders = "Swipe", aktiv = { "Growl", "Claw", "Bite", "Swipe" }, wofuer = "Aushalten", warum = "Hat am meisten Leben und trifft bis zu drei Gegner auf einmal. So bleiben sie eher bei ihm als bei dir.", gruppe = "Prankenhieb nur, wenn niemand betäubte oder schlafende Gegner in der Nähe hat." },
+  ["Eber"] = { besonders = "Charge", aktiv = { "Growl", "Bite", "Charge", "Dash" }, wofuer = "Aushalten", warum = "Rennt sofort zum Gegner und hält ihn eine Sekunde fest. Hält viel aus und frisst fast alles.", gruppe = "Sturmangriff erst, wenn der Tank die Gegner hat." },
+  ["Wolf"] = { besonders = "Furious Howl", aktiv = { "Growl", "Bite", "Furious Howl", "Dash" }, wofuer = "Gruppe", warum = "Sein Geheul macht alle Nahkämpfer in deiner Nähe stärker.", gruppe = "Hier ist er besonders gut, vor allem mit Krieger, Schurke oder einem weiteren Tier." },
+  ["Spinne"] = { besonders = "Web", aktiv = { "Growl", "Bite", "Web", "Dash" }, wofuer = "Festhalten", warum = "Hält einen Gegner 4 Sekunden fest. Gut, wenn einer auf dich zuläuft oder wegrennen will.", gruppe = "Netz für Gegner, die fliehen und Hilfe holen." },
+  ["Krebs"] = { besonders = "Pinch", aktiv = { "Growl", "Claw", "Pinch", "Dash" }, wofuer = "Aushalten", warum = "Hat viel Rüstung und macht Gegner langsam. Beißen kann er nicht.", gruppe = "Zwicken hilft, wenn Gegner fliehen." },
+  ["Skorpid"] = { besonders = "Scorpid Poison", aktiv = { "Growl", "Claw", "Scorpid Poison", "Dash" }, wofuer = "Lange Kämpfe", warum = "Sein Gift wirkt bis zu fünfmal übereinander. Je länger der Kampf dauert, desto besser. Beißen kann er nicht.", gruppe = "Gut bei Bossen, bei kurzen Kämpfen kaum zu merken." },
+  ["Gorilla"] = { besonders = "Thunderstomp", aktiv = { "Growl", "Bite", "Thunderstomp", "Dash" }, wofuer = "Mehrere Gegner", warum = "Trifft alle Gegner um sich herum auf einmal. Das geht erst ab Tierstufe 30.", gruppe = "Donnerstampfer nur, wenn niemand betäubte oder schlafende Gegner in der Nähe hat." },
+  ["Schildkröte"] = { besonders = "Shell Shield", aktiv = { "Growl", "Bite", "Shell Shield", "Dash" }, wofuer = "Aushalten", warum = "Zieht sich in den Panzer zurück und bekommt dann nur den halben Schaden. Hat viel Rüstung, macht aber wenig Schaden.", gruppe = "Mit einem echten Tank lohnt sich ein anderes Tier mehr." },
+  ["Krokilisk"] = { besonders = "Dismember", aktiv = { "Growl", "Bite", "Dismember", "Dash" }, wofuer = "Heilung stören", warum = "Der Gegner wird danach schlechter geheilt. Allein beim Questen bringt das wenig, gegen Spieler viel.", gruppe = "Gut gegen Gegner, die sich heilen." },
+  ["Hyäne"] = { besonders = "Tendon Rip", aktiv = { "Growl", "Bite", "Tendon Rip", "Dash" }, wofuer = "Verlangsamen", warum = "Macht Gegner langsam und lässt sie bluten. Gut, um Abstand zu halten.", gruppe = "Hilft, wenn Gegner fliehen." },
+  ["Weitschreiter"] = { besonders = "Dust Cloud", aktiv = { "Growl", "Bite", "Dust Cloud", "Dash" }, wofuer = "Gruppe", warum = "Senkt die Rüstung des Gegners. Davon haben du und alle Nahkämpfer etwas.", gruppe = "Staubwolke auf den Gegner, den alle angreifen." },
+  ["Fuchs"] = { besonders = "Trickster's Dance", aktiv = { "Growl", "Bite", "Trickster's Dance", "Dash" }, wofuer = "Ausweichen", warum = "Weicht 12 Sekunden lang viel öfter aus und greift schneller an. Heb es dir für schwere Kämpfe auf. Neu in Forever, daher gibt es noch wenig Erfahrung.", gruppe = "Am besten bei Bossen einsetzen." },
+  ["Fledermaus"] = { besonders = "Sonic Blast", aktiv = { "Growl", "Bite", "Sonic Blast", "Dive" }, wofuer = "Gegen Zauberer", warum = "Gegner zaubern danach 20 Sekunden lang langsamer.", gruppe = "Gut gegen Gegner, die zaubern." },
+  ["Raubvogel"] = { besonders = "Mine!", aktiv = { "Growl", "Claw", "Mine!", "Dive" }, wofuer = "Entwaffnen", warum = "Nimmt dem Gegner 4 Sekunden lang die Waffe weg. Hilft nur bei Gegnern, die eine Waffe tragen. Beißen kann er nicht.", gruppe = "Gut gegen Gegner mit großen Waffen." },
+  ["Aasvogel"] = { besonders = "Demoralizing Screech", aktiv = { "Growl", "Claw", "Bite", "Demoralizing Screech" }, wofuer = "Weniger Schaden", warum = "Gegner in der Nähe schlagen für 4 Sekunden schwächer zu. Der Schrei trifft alle um ihn herum.", gruppe = "Kreischen nur, wenn niemand betäubte oder schlafende Gegner in der Nähe hat." },
+  ["Windnatter"] = { besonders = "Lightning Breath", aktiv = { "Growl", "Bite", "Lightning Breath", "Dive" }, wofuer = "Schaden", warum = "Greift auch aus der Entfernung an, und Rüstung hilft dem Gegner dagegen nicht.", gruppe = "Gut gegen Gegner mit viel Rüstung." } } }
+
+end)(...)
+;(function(...)   -- Kern/Lohnt.lua
+-- Michikusa: "Was lohnt sich?" (Wunsch vom 31.12.2026). Empfehlung je Tierart bei den Jaegerbegleitern. Was sich lohnt und warum, steht in ratgeber/lohnt.py (dieselbe Quelle wie im Discord);
+-- Raenge, Stufen, Punkte und Lehrtiere kommen aus dem Handbuch, die freien Punkte vom Spiel selbst. Gezeigt und auf Klick hingefuehrt wird, mehr nicht: gelernt, gezaehmt und freigelassen wird nur von dir.
+local K = MichikusaKern
+local B, Q, G, T, D = K.questbuch, K.quest, K.ratgeber, K.raenge, K.LOHNT
+local rein = K.planer.rein
+local L = {}
+K.lohnt = L
+local function F() return K.an("OneForAll") and K.teil("OneForAll").ns end
+local function wort(t) local f = F(); return f and f.L and f.L[t] or t end
+local function stufe() return tonumber(rein(UnitLevel("player"))) or 1 end
+local function faehigkeit(n) for _, a in ipairs(F().PET_ABILITIES or {}) do if a.name == n then return a end end end
+local function punkteWort(n) return n == 0 and "keine Punkte" or n == 1 and "1 Punkt" or n .. " Punkte" end
+function L.punkte() local a, b = K.sicher(C_PetInfo and C_PetInfo.GetPetTrainingPoints or GetPetTrainingPoints); a, b = tonumber(rein(a)), tonumber(rein(b)); if a then return a, b or 0 end end   -- alle, davon vergeben; nur vom Spiel, nie geschaetzt
+function L.daten(art) return D.arten[wort(art)] end
+function L.arten() local r = {}; for _, x in ipairs(F().PET_FAMILIES or {}) do if L.daten(x.name) then r[#r + 1] = x.name end end table.sort(r, function(a, b) return wort(a) < wort(b) end); return r end
+-- Was der Reihe nach dran ist: Kostenloses, Klaue und Beissen, die Besonderheit, dann Ausdauer und Ruestung, zuletzt Tempo
+function L.reihe(art)
+    local d, r = L.daten(art), {}; if not d then return r end
+    local rang = { Claw = 2, Bite = 3, [d.besonders] = 4, ["Great Stamina"] = 5, ["Natural Armor"] = 6, Dash = 7, Dive = 7 }
+    local n = {}; for i, x in ipairs(d.aktiv) do n[i] = x end n[#n + 1] = "Great Stamina"; n[#n + 1] = "Natural Armor"
+    for i, x in ipairs(n) do local a = faehigkeit(x); if a then local frei = true; for _, q in ipairs(a.ranks) do if (q.tp or 0) > 0 then frei = false end end r[#r + 1] = { a = a, w = (frei and 0 or 10) + (rang[x] or 1) + i / 100 } end end
+    table.sort(r, function(p, q) return p.w < q.w end); return r
+end
+-- Stand einer Faehigkeit. eigen: das Tier steht gerade neben dir, sonst zaehlt deine eigene Stufe als seine
+function L.stand(a, eigen, ts, frei)   -- frei: gibt es einen bezahlbaren Rang, zaehlt der hoechste bezahlbare
+    local hat = eigen and tonumber(F().PetRang and F().PetRang(T.name(a)) or 0) or 0; local e = { a = a, hat = hat }
+    for _, q in ipairs(a.ranks) do if q.level > ts then if not e.spaeter then e.spaeter = q end elseif q.rank > hat and not (frei and e.r and (q.tp or 0) > frei) then
+        if T.kenne(a, q) then e.art, e.r, e.tier = "beibringen", q, nil
+        elseif a.source == "trainer" then e.art, e.r, e.tier = "kaufen", q, nil
+        else local w = T.wahl(a, q)[1]; if w and w.ort and not T.grund(w) then e.art, e.r, e.tier = "lernen", q, w elseif not e.art then e.zu = w; e.fehlt = q end end
+    end end
+    if not e.art then e.art = hat > 0 and not e.fehlt and "hat" or e.fehlt and "kein" or "spaeter" end return e
+end
+function L.worte(e, eigen)
+    local s = e.spaeter and "Rang " .. e.spaeter.rank .. " ab Stufe " .. e.spaeter.level or nil
+    if e.art == "hat" then return "Rang " .. e.hat .. ", hast du" .. (s and ". " .. s or "") end if e.art == "spaeter" then return s or "" end
+    if e.art == "kein" then return (e.hat > 0 and "Rang " .. e.hat .. ", hast du. " or "") .. "Rang " .. e.fehlt.rank .. ": " .. (e.zu and T.grund(e.zu) or "Dafür ist noch kein Lehrtier bekannt.") end
+    local k = "Rang " .. e.r.rank .. " (" .. ((e.r.tp or 0) == 0 and "0 Punkte" or punkteWort(e.r.tp)) .. "), "
+    return k .. (e.art == "beibringen" and (eigen and "kannst du ihm jetzt beibringen" or "hast du schon gelernt") or e.art == "kaufen" and "beim Tierausbilder" or T.bestaetigt(e.a, e.r, e.tier) == "ja" and "kannst du jetzt lernen" or "jetzt lernen, noch unbestätigt")
+end
+function L.naechstes(l, frei)   -- das Erste, das geht und bezahlbar ist; zweiter Wert: das Erste, fuer das nur die Punkte fehlen
+    local arm; for _, e in ipairs(l) do if e.r then if not frei or (e.r.tp or 0) <= frei then return e, arm end arm = arm or e end end return nil, arm
+end
+function L.vorschlag(art, ts, punkte)   -- fuer die Punkte deines Tiers: der Reihe nach der hoechste Rang, der noch hineinpasst
+    local r, rest = {}, punkte; for _, x in ipairs(L.reihe(art)) do local best; for _, q in ipairs(x.a.ranks) do if q.level <= ts and (q.tp or 0) <= rest then best = q end end if best then rest = rest - (best.tp or 0); r[#r + 1] = { x.a, best } end end return r, rest
+end
+function L.ausbilder()   -- der naechste deiner Seite
+    local s = UnitFactionGroup("player") == "Horde" and "H" or "A"; local best, wert; for _, t in ipairs(F().PET_TRAINERS or {}) do if (t.side == s or t.side == "B" or not t.side) and t.map and t.x then local w = ({ hier = 0, land = 1, fern = 2 })[B.naehe(t.map) or ""] or 3; if not wert or w < wert then best, wert = t, w end end end
+    local o = F(); return best and { k = best.map, x = best.x / 100, y = best.y / 100, name = o.Name and o.Name(best.name) or best.name } or nil
+end
+-- Seite ---------------------------------------------------------------------------------------------------------------------------
+local f
+function L.zeichne()
+    if not f or not f:IsVisible() then return end local X = T.familie(); if X and not L.daten(X) then X = nil end local arten = L.arten(); local art = L.offen or X or arten[1]; if not art then return end
+    for i, a in ipairs(arten) do local b = f.wahl[i]; if not b then b = B.chip(f.lc, 186, 24, function() L.offen = f.wahl[i].k; f.sf:SetVerticalScroll(0); L.zeichne() end); b:SetPoint("TOPLEFT", 0, -(i - 1) * 27); f.wahl[i] = b end b.k = a; b:an(a == art); b.t:SetText(wort(a) .. (a == X and "  |cff59d966dein Tier|r" or "")) end f.lc:SetHeight(#arten * 27)
+    local n, kn, py, BR = 0, 0, 0, 540
+    local function zeile(text, farbe, x, br, luft, art_) n = n + 1; local z = f.t[n]; if not z then z = G.text(f.c, "GameFontHighlight", G.HELL, br, true); f.t[n] = z end z:SetFontObject(art_ or "GameFontHighlight"); z:SetTextColor(farbe[1], farbe[2], farbe[3]); z:SetWidth(br); z:SetText(text); z:ClearAllPoints(); z:SetPoint("TOPLEFT", x, -py); z:Show(); py = py + (z:GetStringHeight() or 14) + luft end
+    local function knopf(text, y, klick, xx, br) kn = kn + 1; local k = f.k[kn]; if not k then k = K.goldknopf(f.c, "", 92, 20, function(s) s.klick() end); f.k[kn] = k end k.t:SetText(text); k:SetWidth(br or 92); k.klick = klick; k:ClearAllPoints(); k:SetPoint("TOPLEFT", xx or 446, -y); k:Show() end
+    local eigen, d = art == X, L.daten(art); local ts = eigen and tonumber(rein(UnitLevel("pet"))) or stufe(); local alle, weg; if eigen then alle, weg = L.punkte() end local frei = alle and math.max(0, alle - weg) or nil
+    local l = {}; for i, x in ipairs(L.reihe(art)) do l[i] = L.stand(x.a, eigen, ts, frei) end local e, arm = L.naechstes(l, frei)
+    local function hin(x, y) if x.art == "lernen" then if T.istZiel(x.tier) then knopf("Ziel gesetzt", y, function() end) else knopf("Hinführen", y, function() Q.fuehreOrt(T.alsZiel(x.a, x.r, x.tier)); L.zeichne() end) end elseif x.art == "kaufen" then local z = L.ausbilder(); if z then knopf("Hinführen", y, function() Q.fuehreOrt(z, "Tierausbilder") end) end end end
+    zeile(wort(art) .. "  |cffb3ab99" .. d.wofuer .. "|r", G.GOLD, 0, BR, 6, "GameFontNormalLarge")
+    -- der eine Satz
+    local y = py; if e then
+        local was = T.name(e.a) .. " Rang " .. e.r.rank; local sicher = e.art ~= "lernen" or T.bestaetigt(e.a, e.r, e.tier) == "ja"; zeile((sicher and "Als Nächstes lohnt sich" or "Als Nächstes ausprobieren") .. ": |cffffffff" .. was .. "|r", G.GOLD, 0, 430, 2, "GameFontNormal"); if e.art ~= "beibringen" then hin(e, y) end
+        zeile(e.art == "beibringen" and (eigen and "Das hast du schon gelernt. Öffne „Tier ausbilden“ und bring es ihm bei." or "Das hast du schon gelernt und kannst es dieser Art beibringen.") or e.art == "kaufen" and "Gibt es beim Tierausbilder gegen Gold." or "Lehrtier: " .. e.tier.ort.name .. " (" .. wort(e.tier.t.family) .. ", Stufe " .. (e.tier.von == e.tier.bis and e.tier.von or e.tier.von .. " bis " .. e.tier.bis) .. "), " .. (Q.gebiet(e.tier.ort.k) or "") .. ".", G.HELL, 0, 430, 2)
+        if not sicher then zeile(T.bestaetigt(e.a, e.r, e.tier) == "gesehen" and K.RAENGEGESEHEN or K.RAENGETESTZEIT, { 1, 0.75, 0.4 }, 0, BR, 2) end
+        if e.tier and e.tier.von < e.r.level then zeile("Nimm am besten eins ab Stufe " .. e.r.level .. ".", G.HELL, 0, BR, 2) end
+        if e.tier then local l2, tief = T.dort(e.a, e.r, e.tier.ort.k); local auch = {}; for _, x in ipairs(l2) do if x ~= e.tier and x.ort then auch[#auch + 1] = x end end
+            if #auch > 0 then zeile("Dort lehren es auch: " .. T.mitStufe(auch) .. ".", G.HELL, 0, BR, 2) end if #tief > 0 then zeile("Zu niedrig dafür: " .. T.mitStufe(tief) .. ".", { 1, 0.6, 0.36 }, 0, BR, 2) end end
+        if e.tier and e.tier.t.family == art then zeile("Das Lehrtier gehört zur selben Art. Schau vor dem Freilassen auf den Namen, damit du nicht dein eigenes Tier wegschickst.", { 1, 0.6, 0.36 }, 0, BR, 2) end
+    elseif arm then zeile("Als Nächstes lohnt sich: |cffffffff" .. T.name(arm.a) .. " Rang " .. arm.r.rank .. "|r", G.GOLD, 0, BR, 2, "GameFontNormal"); zeile("Das kostet " .. punkteWort(arm.r.tp or 0) .. ", frei hast du " .. frei .. ". Mehr Punkte bekommt dein Tier mit jeder Stufe und wenn es dir treuer wird.", G.HELL, 0, BR, 2)
+    else zeile(eigen and "Dein Tier hat gerade alles, was sich lohnt." or "Auf deiner Stufe geht hier noch nichts Neues.", G.GOLD, 0, BR, 2, "GameFontNormal") end py = py + 10
+    zeile("Das kann nur diese Art: |cffffffff" .. T.name(faehigkeit(d.besonders)) .. "|r", G.GOLD, 0, BR, 2, "GameFontNormal"); zeile(d.warum, G.HELL, 0, BR, 10)
+    zeile("Das bringst du ihm bei", G.GOLD, 0, BR, 4, "GameFontNormal")
+    for i, x in ipairs(l) do local y2 = py; local gut = x.art == "hat" or x.art == "beibringen"; zeile(T.name(x.a), x.art == "spaeter" and G.GRAU or G.HELL, 6, 138, 0); local h = py; py = y2; zeile(L.worte(x, eigen), gut and { 0.35, 0.85, 0.4 } or x.r and G.HELL or G.GRAU, 146, 298, 0); if x.art == "lernen" or x.art == "kaufen" then hin(x, y2 - 3) end py = math.max(py, h, y2 + 20) + 4 end
+    zeile("Höchstens vier aktive Fähigkeiten. Große Ausdauer und Natürliche Rüstung zählen nicht dazu.", G.GRAU, 6, BR - 6, 10, "GameFontHighlightSmall")
+    if alle then local v, rest = L.vorschlag(art, ts, alle); local w = {}; for i, x in ipairs(v) do w[i] = T.name(x[1]) .. " " .. x[2].rank end
+        zeile("Vorschlag für deine " .. alle .. " Punkte", G.GOLD, 0, BR, 2, "GameFontNormal"); zeile(table.concat(w, ", ") .. "." .. (rest > 0 and " Übrig: " .. rest .. "." or ""), G.HELL, 0, BR, 2); zeile("Die Zahl hinter dem Namen ist der Rang. Gerechnet mit dem vollen Preis. Vergeben hast du " .. weg .. ", frei sind " .. frei .. ".", G.GRAU, 0, BR, 10, "GameFontHighlightSmall") end
+    for i, x in ipairs(D.faelle) do zeile(x[1], G.GOLD, 0, BR, 2, "GameFontNormal"); zeile(x[2] .. (i == 2 and " " .. d.gruppe or ""), G.HELL, 0, BR, 10) end
+    knopf("Alle Ränge und Lehrtiere", py, function() T.zeige(d.besonders) end, 0, 190); py = py + 30; zeile("Was sich lohnt, ist unsere Empfehlung. Du darfst es anders machen.", G.GRAU, 0, BR, 4, "GameFontHighlightSmall")
+    for i = n + 1, #f.t do f.t[i]:Hide() end for i = kn + 1, #f.k do f.k[i]:Hide() end f.c:SetHeight(math.max(10, py + 10))
+end
+function L.baue(view)
+    f = view; L.f = f; f:Hide(); f.wahl, f.t, f.k = {}, {}, {}; f.lsf, f.lc = K.wissen.rolle(f, 190); f.lsf:SetPoint("TOPLEFT", 6, -10); f.lsf:SetPoint("BOTTOMLEFT", 6, 6); f.lsf:SetWidth(190)
+    f.sf, f.c = K.wissen.rolle(f, 550); f.sf:SetPoint("TOPLEFT", 232, -12); f.sf:SetPoint("BOTTOMRIGHT", -28, 6); f:SetScript("OnShow", function() L.offen = nil; L.zeichne() end); f.focus = function(k) L.offen = k; L.zeichne() end
+    local e = CreateFrame("Frame"); L.e = e; for _, n in ipairs({ "UNIT_PET", "PET_BAR_UPDATE", "UNIT_PET_TRAINING_POINTS", "CRAFT_UPDATE" }) do pcall(e.RegisterEvent, e, n) end local bald; e:SetScript("OnEvent", function() if bald or not f:IsVisible() then return end bald = true; C_Timer.After(0.5, function() bald = nil; K.sicher(L.zeichne) end) end)
+end
+
+end)(...)
+;(function(...)   -- Kern/Sprache.lua
+-- Michikusa: einmalige Frage nach der Sprache (Wunsch vom 01.01.2027). Das Handbuch steht ab Werk auf Englisch. Wer neu anfaengt, bekommt gleich die Sprache seines Spiels (bauen.py, Locales/Locale.lua).
+-- Wer schon Einstellungen hat und nie eine Sprache gewaehlt hat, wird hier genau einmal gefragt. Umgestellt wird nur auf Klick.
+local K = MichikusaKern
+local S = {}
+K.sprachfrage = S
+function S.faellig() return GetLocale() == "deDE" and K.an("OneForAll") and type(OneForAllDB) == "table" and OneForAllDB.language == nil and not MichikusaDB.spracheGefragt or false end
+function S.ja() OneForAllDB.language = "deDE"; ReloadUI() end
+local versuche = 0
+function S.frage()
+    if not S.faellig() then return false end
+    if InCombatLockdown() or MichikusaFrage and MichikusaFrage:IsShown() or MichikusaStandort and MichikusaStandort:IsShown() then versuche = versuche + 1; if versuche < 40 then C_Timer.After(15, function() K.sicher(S.frage) end) end return false end
+    MichikusaDB.spracheGefragt = true; K.frage("Das große Handbuch ist bei dir noch auf Englisch. Auf Deutsch stellen? Danach lädt die Oberfläche kurz neu. Ändern kannst du es später im Handbuch beim Zahnrad.", S.ja, "Auf Deutsch", "Englisch lassen"); return true
+end
+function S.hinweis()   -- andere Spielsprache: einmal ehrlich sagen, was Deutsch ist. Nur fuer Neue im Paket fuer alle.
+    if not K.OEFFENTLICH or GetLocale() == "deDE" or MichikusaDB.spracheGefragt then return false end
+    MichikusaDB.spracheGefragt = true; K.sag("Our own pages (menu, guides, quests) are in German only. The handbook is available in English and some other languages."); return true
+end
+local e = CreateFrame("Frame"); S.e = e; e:RegisterEvent("PLAYER_LOGIN"); e:SetScript("OnEvent", function() C_Timer.After(12, function() K.sicher(S.hinweis); K.sicher(S.frage) end) end)
 
 end)(...)

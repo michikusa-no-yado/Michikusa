@@ -15,10 +15,10 @@ local ART = { [1] = true, [6] = true, [9] = true, [11] = true, [12] = true, [13]
 local f, warte, geplant
 local function db() QuestFensterCharDB = QuestFensterCharDB or {}; local d = QuestFensterCharDB; d.behalten = d.behalten or {}; return d end
 local function nummer(link) return type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil end
-local function wert(id, anzahl)   -- Haendlerpreis, mit Auctionator der hoehere Preis aus dem Auktionshaus
+local function wert(id, anzahl)   -- der hoehere aus Haendlerpreis und Auktionspreis (kern/Preise.lua)
     local preis = select(11, ruf(C_Item.GetItemInfo, id)) or 0
-    local A = Auctionator and Auctionator.API and Auctionator.API.v1
-    local ah = A and ruf(A.GetAuctionPriceByItemID, "QuestFenster", id)
+    local S = type(MichikusaKern) == "table" and MichikusaKern.preise
+    local ah = S and ruf(S.preis, id)
     return math.max(preis, type(ah) == "number" and ah or 0) * (anzahl or 1), preis
 end
 local function geld(k)

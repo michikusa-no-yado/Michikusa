@@ -469,7 +469,7 @@ local function refreshGuide()
     section("vendor", L["Vendors"], items)
   end
   if #plan.other > 0 then
-    local items = { { text = SU.HasAuctionator() and L["No price known: not on the auction house (scan it with Auctionator) and no vendor sells it."]
+    local items = { { text = SU.HasAHPrices() and L["No price known: not on the auction house (scan it with Auctionator) and no vendor sells it."]
       or L["No price known: not on the auction house and no vendor sells it."], grey = true } }
     for _, sh in ipairs(plan.other) do items[#items + 1] = { item = sh.id, text = itemName(sh.id), right = sh.n .. "x", done = haveBuy(sh.id) >= sh.n, indent = 1 } end
     section("other", L["Farm or find"], items)
@@ -673,7 +673,7 @@ end
 -- when Auctionator last scanned the auction house, coloured (green within the hour); "" without Auctionator
 -- (also on the Profit page, 6.2.6-beta28)
 function SU.ScanText()
-  if not SU.HasAuctionator() then return "" end
+  if not SU.HasAHPrices() then return "" end
   local last = SU.LastScan()
   if not last then return "|cffff5050" .. L["Last auction house scan: never"] .. "|r" end
   local m = math.max(0, math.floor((time() - last) / 60))
@@ -954,6 +954,7 @@ function UI.CreateSkillUpPage(parent)
     if atr and tsm then st = L["Prices: Auctionator and TSM (which one: Quality of Life > Auction prices from), vendors and trainers."]
     elseif atr then st = L["Prices: Auctionator (scan the auction house with it for fresh prices), vendors and trainers."]
     elseif tsm then st = L["Prices: TSM (its desktop app brings new prices), vendors and trainers."]
+    elseif SU.HasAHPrices() then st = MichikusaKern.preise.satz()
     else st = "|cffffb040" .. L["Neither Auctionator nor TSM is installed: only vendor prices and rough estimates for everything else."] .. "|r" end
     status:SetText(st)
     scanFS:SetText(SU.ScanText())

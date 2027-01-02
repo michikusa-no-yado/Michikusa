@@ -611,6 +611,7 @@ local function positionMarker(book, mapID)
     m.label = book.label or book.name
     -- the game's pin marks the place; ours only stays (unseen) to carry the outline of an area, and goes when the pin is removed
     m.pinned = gamePin(mapID, book.x, book.y)
+    if m.pinned and MichikusaKern then local n = book.label or book.name; MichikusaKern.pin = { k = mapID, x = book.x / 100, y = book.y / 100, name = n and (FLT.Name and FLT.Name(n) or n), zweck = book.michiZweck } end
     m.icon:SetShown(not m.pinned)
     if m.pinned and not book.area then m:Hide(); return end
     m:Show()

@@ -68,6 +68,24 @@ local function buch(d, seite) local F = ns(); if not F then return end K.sicher(
 local function stand(c, d, R)   -- "3/7   12:31"
     local n, m = 0, 0; local F = ns(); for _, b in ipairs(d.bosses or {}) do if not b.rare and (not F.BossForMe or F.BossForMe(b)) then m = m + 1; if R.Killed(c, b) then n = n + 1 end end end return n .. "/" .. m, R.Clock(R.Duration(c))
 end
+-- Zwei Lauf-Fenster (Foto vom 30.12.2026): Das Addon Forever Dungeon Journal zeigt im Dungeon ein eigenes. Nichts Fremdes wird still abgeschaltet: solange nicht gewaehlt ist, bleibt unseres weg und es wird einmal gefragt.
+local gefragt
+function K.laufFremd() local J = _G.ForeverDungeonJournal_NS; return type(J) == "table" and type(J.IsRunTrackerOn) == "function" and J or nil end
+local function doppelt() local J = K.laufFremd(); return J ~= nil and K.sicher(J.IsRunTrackerOn) == true end
+function K.laufWahl() return MichikusaDB and MichikusaDB.laufWahl or nil end
+function K.laufWaehle(w)   -- "wir" schaltet den Tracker des anderen Addons ueber dessen eigenen Schalter aus, "fremd" haelt unseres zurueck. Nur aus einem Klick
+    if InCombatLockdown() then K.sag("Das geht erst nach dem Kampf.") return end
+    local J, alt = K.laufFremd(), K.laufWahl(); MichikusaDB.laufWahl = w
+    if J and J.SetTrackerOption then if w == "wir" then K.sicher(J.SetTrackerOption, "never", true) elseif alt == "wir" then K.sicher(J.SetTrackerOption, "never", false) end if J.UpdateRunTracker then K.sicher(J.UpdateRunTracker) end end
+    if w == "wir" and doppelt() and J.ToggleRunTracker then K.sicher(J.ToggleRunTracker, false) end
+    local R = rt(); if R and R.Show and lauf() then K.sicher(R.Show) end K.laufStand()
+end
+local function weicht()   -- soll unseres gerade weg bleiben?
+    if not doppelt() then return false end if K.laufWahl() then return true end
+    if not gefragt and not InCombatLockdown() then gefragt = true
+        K.frage("Zwei Addons zeigen dir hier ein Lauf-Fenster: Michikusa und Forever Dungeon Journal. Welches möchtest du sehen? Du kannst das später im Menü unter Dungeons ändern.", function() K.laufWaehle("wir") end, "Michikusa", "Dungeon Journal", function() K.laufWaehle("fremd") end) end
+    return true
+end
 local function baueReihe(f)
     reihe = CreateFrame("Frame", "MichikusaLaufReihe", f); reihe:SetSize(236, 22); reihe:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 0, -3)
     local function knopf(t, br, x, klick, tipp) local b = K.goldknopf(reihe, t, br, 22, klick); b:SetPoint("LEFT", x, 0); if tipp then b:SetScript("OnEnter", function(s) GameTooltip:SetOwner(s, "ANCHOR_TOP"); GameTooltip:AddLine(tipp, 1, 1, 1, true); GameTooltip:Show() end); b:SetScript("OnLeave", function() GameTooltip:Hide() end) end return b end
@@ -75,19 +93,21 @@ local function baueReihe(f)
     reihe.quests = knopf("Quests teilen", 92, 114, function() K.quest.offneDungeon(reihe.ort) end)
     reihe.quests:SetScript("OnEnter", function(s) if K.dungeonliste and reihe.d then s.d = reihe.d; K.dungeonliste.tipp(s) end end); reihe.quests:SetScript("OnLeave", function() GameTooltip:Hide() end)
     reihe.zu = knopf("-", 26, 208, function() K.laufKlappen(true) end, "Auf eine Zeile einklappen.")
+    local x = 0; for _, b in ipairs({ reihe.karte, reihe.journal, reihe.quests }) do b:SetWidth(math.ceil((b.t:GetStringWidth() or 40) + 14)); b:ClearAllPoints(); b:SetPoint("LEFT", x, 0); x = x + b:GetWidth() + 2 end   -- jeder Knopf so breit wie sein Text
+    reihe.zu:ClearAllPoints(); reihe.zu:SetPoint("LEFT", math.max(208, x), 0); reihe:SetWidth(math.max(234, x + 26))
     for _, b in ipairs({ reihe.karte, reihe.journal, reihe.quests, reihe.zu }) do b:HookScript("OnEnter", function() b:SetBackdropColor(0.45, 0.32, 0.08, 0.95) end); b:HookScript("OnLeave", function() b:SetBackdropColor(0.25, 0.18, 0.05, 0.9) end) end
 end
 local function baueZeile(f)
     zeile = CreateFrame("Button", "MichikusaLaufZeile", UIParent, "BackdropTemplate"); zeile:SetSize(236, 24); zeile:SetFrameStrata("MEDIUM"); zeile:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 11, insets = { left = 2, right = 2, top = 2, bottom = 2 } }); zeile:SetBackdropColor(0.07, 0.055, 0.045, 0.9); zeile:SetBackdropBorderColor(0.75, 0.60, 0.30, 0.8)
     zeile.t = K.schrift(zeile, "GameFontNormalSmall", { 1, 0.82, 0.2 }); zeile.t:SetPoint("LEFT", 9, 0); zeile.t:SetPoint("RIGHT", -92, 0); zeile.t:SetJustifyH("LEFT"); zeile.t:SetWordWrap(false); zeile.r = K.schrift(zeile, "GameFontHighlightSmall", { 0.96, 0.92, 0.84 }); zeile.r:SetPoint("RIGHT", -9, 0)
-    zeile:SetScript("OnClick", function() K.laufKlappen(false) end); zeile:SetScript("OnEnter", function(s) GameTooltip:SetOwner(s, "ANCHOR_BOTTOMLEFT"); GameTooltip:AddLine("Klick: Lauf-Fenster aufklappen", 1, 1, 1); GameTooltip:Show() end); zeile:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    zeile:SetScript("OnClick", function() K.laufKlappen(false) end); zeile:SetScript("OnEnter", function(s) GameTooltip:SetOwner(s, "ANCHOR_BOTTOMLEFT"); GameTooltip:AddLine("|cffffd166Klick:|r Lauf-Fenster aufklappen", 1, 1, 1); GameTooltip:Show() end); zeile:SetScript("OnLeave", function() GameTooltip:Hide() end)
 end
 local function maleZeile()
     local c, d, R = lauf(); if not (zeile and zeile:IsShown() and c) then return end local F = ns(); local n, z = stand(c, d, R); zeile.t:SetText(F.DungeonName and F.DungeonName(d.name) or d.name); zeile.r:SetText(n .. "   " .. z)
 end
 function K.laufStand()   -- nach jedem Zeigen des Fensters: Reihe, Zeile, Wahl "nur auf Befehl"
     local f = rahmen(); local c, d = lauf(); if not c then if zeile then zeile:Hide() end gerufen = nil; return end if not f then return end
-    local soll = K.laufArt() ~= "befehl" or gerufen == d; if InCombatLockdown() then offenBlieb = true return end
+    local soll = (K.laufArt() ~= "befehl" or gerufen == d) and not weicht(); if InCombatLockdown() then offenBlieb = true return end
     if not reihe then baueReihe(f) end reihe.d = d; local innen, art = IsInInstance(); local ort = innen and (art == "party" or art == "raid") and GetInstanceInfo and K.planer.rein((GetInstanceInfo())); local l = type(ort) == "string" and K.quest.fuerDungeon(ort) or {}; reihe.ort = ort
     reihe.quests:SetShown(#l > 0); local war = f:IsShown() or (zeile and zeile:IsShown())
     if not zeile then baueZeile(f) end
@@ -110,6 +130,6 @@ end
 SLASH_MICHIKUSADUNGEON1, SLASH_MICHIKUSADUNGEON2 = "/dj", "/dungeon"
 SlashCmdList.MICHIKUSADUNGEON = K.laufBefehl
 do local R = rt(); if R and R.Show then hooksecurefunc(R, "Show", function() K.sicher(K.laufStand) end) end end
-C_Timer.NewTicker(1, function() if zeile and zeile:IsShown() then K.sicher(maleZeile) end end)
+C_Timer.NewTicker(1, function() if zeile and zeile:IsShown() then K.sicher(maleZeile) end local f = rahmen(); if (f and f:IsShown() or zeile and zeile:IsShown()) and doppelt() and not InCombatLockdown() then K.sicher(K.laufStand) end end)
 local w = CreateFrame("Frame"); for _, n in ipairs({ "PLAYER_ENTERING_WORLD", "QUEST_ACCEPTED", "QUEST_TURNED_IN", "PLAYER_REGEN_ENABLED" }) do pcall(w.RegisterEvent, w, n) end
 w:SetScript("OnEvent", function(_, ev) if ev == "PLAYER_REGEN_ENABLED" and offenBlieb then offenBlieb = nil; K.sicher(K.laufStand) end if zeile and zeile:IsShown() and not lauf() then zeile:Hide() end if IsInInstance and (IsInInstance()) and not w.plan then w.plan = true; C_Timer.After(4, function() w.plan = nil; K.sicher(K.laufStand) end) end end)

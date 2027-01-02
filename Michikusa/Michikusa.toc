@@ -2,7 +2,7 @@
 ## Title: |cffd8b04aMichikusa|r
 ## Notes: Das Gilden-Addon von Michikusa no Yado: Karte und Weg, Quests, Talente und Ausrüstung, Leisten, Dungeons, Berufe, Gilde. Befehl: /michi
 ## Author: Michikusa no Yado, mit Teilen von OneForAll (Smoergi)
-## Version: 1.9.2
+## Version: 1.9.4
 ## X-License: GPL-3.0-or-later
 ## X-Website: https://github.com/michikusa-no-yado/Michikusa
 ## IconTexture: Interface\AddOns\Michikusa\Bilder\wappen

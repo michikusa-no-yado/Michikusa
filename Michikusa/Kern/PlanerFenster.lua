@@ -56,7 +56,7 @@ local function baueKalender(r)
         z:SetScript("OnEnter", function()
             GameTooltip:SetOwner(z, "ANCHOR_RIGHT"); GameTooltip:AddLine(P.uhr(z.anfang, true):gsub(", %d%d:%d%d Uhr", ""), GOLD[1], GOLD[2], GOLD[3])
             for _, t in ipairs(z.liste or {}) do local f, a, b = FARBE[t.sicht], zahl(t); GameTooltip:AddDoubleLine(P.uhr(t.beginn):match("%d+:%d+") .. "  " .. (t.titel ~= "" and t.titel or kurz(t)), a .. "/" .. b, f[1], f[2], f[3], 1, 1, 1); if t.titel ~= "" and t.ort ~= "" then GameTooltip:AddLine("        " .. t.ort, 0.7, 0.66, 0.58) end end
-            if #(z.liste or {}) == 0 then GameTooltip:AddLine("Klick: Termin für diesen Tag anlegen", 1, 1, 1) end
+            if #(z.liste or {}) == 0 then GameTooltip:AddLine("|cffffd166Klick:|r Termin für diesen Tag anlegen", 1, 1, 1) end
             GameTooltip:Show()
         end)
         z:SetScript("OnLeave", function() GameTooltip:Hide() end)

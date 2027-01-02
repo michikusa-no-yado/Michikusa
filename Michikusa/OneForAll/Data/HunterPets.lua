@@ -384,7 +384,6 @@ FLT.PET_ABILITIES = {
       {rank=5, level=32, tp=13, desc="Claw the enemy, causing 21 to 29 damage.", learnFrom={
         {name="Scorpashi Lasher", level="34-35", zone="Desolace", npcID=4697, mapID=1443, x=58.9, y=54.7, family="Scorpid"},
         {name="Vile Sting", level="35", zone="Thousand Needles", npcID=5937, mapID=1441, x=70.5, y=72.9, family="Scorpid"},
-        {name="Drywallow Snapper", level="37-38", zone="Dustwallow Marsh", npcID=4343, mapID=1445, x=40.1, y=38.3, family="Crocolisk"},
         {name="Venomlash Scorpid", level="39-40", zone="Uldaman (Dungeon)", npcID=7022, family="Scorpid"},
       }},
       {rank=6, level=40, tp=17, desc="Claw the enemy, causing 26 to 36 damage.", learnFrom={
@@ -856,7 +855,7 @@ FLT.PET_ABILITIES = {
       }},
       {rank=3, level=40, tp=45, desc="Increases Shadow Resistance by 90.", learnFrom={
       }},
-      {rank=4, level=40, tp=90, desc="Increases Shadow Resistance by 120.", learnFrom={
+      {rank=4, level=50, tp=90, desc="Increases Shadow Resistance by 120.", learnFrom={
       }},
     }},
   {name="Shell Shield", icon="ability_hunter_pet_turtle", source="wild", families={"Turtle"},

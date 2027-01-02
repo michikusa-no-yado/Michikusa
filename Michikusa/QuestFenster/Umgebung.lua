@@ -225,7 +225,7 @@ local function baueZurueck()
     zurueck:SetScript("OnClick", function(_, taste) if taste == "RightButton" then merke() else normal() end end)
     zurueck:SetScript("OnEnter", function()
         GameTooltip:SetOwner(zurueck, "ANCHOR_LEFT"); GameTooltip:AddLine("Normale Ansicht", 1, 0.82, 0)
-        GameTooltip:AddLine("Klick: zurück zu deiner gewohnten Minikarte", 1, 1, 1); GameTooltip:AddLine("Rechtsklick: jetzige Ansicht als normal merken", 0.7, 0.7, 0.7)
+        GameTooltip:AddLine("|cffffd166Klick:|r zurück zu deiner gewohnten Minikarte", 1, 1, 1); GameTooltip:AddLine("|cffffd166Rechtsklick:|r jetzige Ansicht als normal merken", 1, 1, 1)
         if zurueck.zeigt == true then GameTooltip:AddLine("Der Pfeil zeigt zu deinem Ziel. Grün: du läufst richtig.", 0.3, 1, 0.3) end
         GameTooltip:Show()
     end)

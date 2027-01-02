@@ -662,7 +662,7 @@ local function createDungeonPanel(parent)
     row:SetScript("OnLeave",function() card:SetBorder(unpack(ROW_BORDER)) end)
     row:SetScript("OnClick",function()
       bossSelection[dungeon.key]=math.max(1,bossSelection[dungeon.key] or 1) -- (never into "All bosses", user 22.12.2026)
-      selectedDungeon=dungeon; mode="bosses"; browse:Hide(); detail:Show()
+      selectedDungeon=dungeon; mode=MichikusaKern.dungeonStart and MichikusaKern.dungeonStart(dungeon) or "bosses"; browse:Hide(); detail:Show()
       questSelection[dungeon.key]=questSelection[dungeon.key] or 1
       if detail._render then detail._render() end
     end)
@@ -1162,7 +1162,7 @@ local function createDungeonPanel(parent)
   local questsBtn=UI.GoldButton(brow,L["Quests"],120,24,nil,13); questsBtn:SetPoint("RIGHT",-12,0)
   local keyBtn=UI.GoldButton(brow,L["Key"],110,24,nil,13); keyBtn:SetPoint("RIGHT",-12,0); keyBtn:Hide()
   local mapBtn=UI.GoldButton(brow,L["Map"],84,24,ASSET_ROOT.."icon_map",13,true); -- a real button here (user 31.10.)
-  if MichikusaKern.bereit then dband.michiBereit=MichikusaKern.bereit.knopf(dband,dtitle,function() mode="bereit"; detail._render() end) end
+  if MichikusaKern.bereit then dband.michiBereit=MichikusaKern.bereit.knopf(dband,dtitle,function() mode="bereit"; detail._render(); if MichikusaKern.vorbereitung then MichikusaKern.vorbereitung.start(dband.michiBereit.d) end end) end
   mapBtn:SetPoint("RIGHT",bossesBtn,"LEFT",-8,0); mapBtn:Hide() -- 8 px between all head buttons (user 31.10.)
 
   -- Rounded card background with an automatic border colour (lighter than
@@ -1551,7 +1551,7 @@ local function createDungeonPanel(parent)
       local nm=FLT.NewFS(row, nil,"OVERLAY","GameFontNormal"); nm:SetPoint("TOPLEFT",50,-3); nm:SetWidth(380); nm:SetJustifyH("LEFT"); nm:SetText(FLT.ItemName and FLT.ItemName(rec.id,rec.name) or rec.name); colorDungeonItemText(nm,rec,0.55,0.78,1.00)
       items[#items+1]={text=nm,icon=ic,rec=rec,r=0.55,g=0.78,b=1.00}
       local sl=FLT.NewFS(row, nil,"OVERLAY","GameFontDisableSmall"); sl:SetPoint("TOPLEFT",50,-19); sl:SetWidth(380); sl:SetJustifyH("LEFT")
-      sl:SetText(L[e.prof]..((r.req or r.y) and ("  |  "..string.format(L["skill %s"],r.req or r.y)) or "").."  |  "..(from or r.n or ""))
+      sl:SetText(L[e.prof]..((r.req or r.y) and ("  |  "..string.format(L["skill %s"],r.req or r.y)) or "").."  |  "..(from or r.n and (FLT.Name and FLT.Name(r.n) or r.n) or ""))
       -- yellow = you, green = guild, orange = your other characters (6.20.0-beta13; the column of the other OneForAll users, off since 6.1.4)
       if FLT.RecipeKnowState then
         local k,gu,_,al=FLT.RecipeKnowState(e.prof,r)
@@ -2051,9 +2051,9 @@ local function createDungeonPanel(parent)
       fs:SetPoint("TOPLEFT",legX+12,legY)
       legX=legX+w+12
     end
-    legendItem(L["Completed"],STATUS_COLOR.completed); legendItem(L["Ready to turn in"],STATUS_COLOR.ready)
+    if MichikusaKern.sammeln then legY=-32 else legendItem(L["Completed"],STATUS_COLOR.completed); legendItem(L["Ready to turn in"],STATUS_COLOR.ready)
     legendItem(L["In log"],STATUS_COLOR.inlog); legendItem(L["Chain"],STATUS_COLOR.chain)
-    legendItem(L["Available"],STATUS_COLOR.available) -- no "Selected" (user 25.11. 20:00: "selected kannst du weg machen")
+    legendItem(L["Available"],STATUS_COLOR.available) end -- no "Selected" (user 25.11. 20:00: "selected kannst du weg machen")
     local listTop=-legY+20
     local qsf=dynFrame("ScrollFrame",left,"UIPanelScrollFrameTemplate"); qsf:SetPoint("TOPLEFT",10,-listTop); qsf:SetPoint("BOTTOMRIGHT",-3,8); tidyScroll(qsf,left)
     local qchild=dynFrame("Frame",qsf); qchild:SetSize(LAYOUT.QUEST_LIST_WIDTH+WIDER,1); qsf:SetScrollChild(qchild)
@@ -2124,7 +2124,7 @@ local function createDungeonPanel(parent)
         -- the label: a started chain says which step is in the log ("Chain 2/4"), else "Chain started"
         local label=L[QUEST_STATUS_LABELS[questStatus] or questStatus]
         if questStatus=="chain" then label=stepIdx and string.format(L["Chain %d/%d"],stepIdx,stepTotal) or L["Chain started"] end
-        row.state:Set(label,c); if MichikusaKern.sammeln then MichikusaKern.sammeln.zeile(row,quest,d) end
+        row.state:Set(label,c)
         row.bar:SetColorTexture(FLT.SkinC(c[1],c[2],c[3],(questStatus=="unavailable" or questStatus=="missed") and 0.55 or 1))
         -- the name light on every row, dim when it cannot be taken; done rows a light green tint
         local dim=questStatus=="unavailable" or questStatus=="missed"
@@ -2138,7 +2138,7 @@ local function createDungeonPanel(parent)
           chip=(stepIdx and questStatus~="chain") and string.format(L["Chain %d/%d"],stepIdx,stepTotal) or L["Chain"]
         end
         row.tag:Set(chip,{0.70,0.68,0.62},0.22)
-        row.meta:SetText(m)
+        row.meta:SetText(m); if MichikusaKern.sammeln then MichikusaKern.sammeln.zeile(row,quest,d) end
       end
     end
     refreshRowStatus()
@@ -2197,7 +2197,7 @@ local function createDungeonPanel(parent)
       local chainRows={}
 
       inkMode=true; PDW=DW -- until the pane is built (chips, rows, sections in the quest pane's colours, its width)
-      local qn=dtext(host,"GameFontNormalLarge"); qn:SetPoint("TOPLEFT",18,-16); qn:SetWidth(440+DW); qn:SetJustifyH("LEFT"); qn:SetText(NM(q.name)); ink(qn,INK.title)
+      local qn=dtext(host,"GameFontNormalLarge"); qn:SetPoint("TOPLEFT",18,-16); qn:SetWidth(440+DW-200); qn:SetWordWrap(false); qn:SetJustifyH("LEFT"); qn:SetText(NM(q.name)); ink(qn,INK.title)
       do local f,sz,fl=qn:GetFont(); if f and sz then qn:SetFont(f,sz+4,fl) end end -- a little bigger (beta35, user 25.11.)
       -- chips: required level, faction, class, dungeon quest, status
       local chips={}
@@ -2215,7 +2215,8 @@ local function createDungeonPanel(parent)
       local rsf=dframe("ScrollFrame",host,"UIPanelScrollFrameTemplate"); rsf:SetPoint("TOPLEFT",10,-92); rsf:SetPoint("BOTTOMRIGHT",-2,8); tidyScroll(rsf,right)
       local rchild=dframe("Frame",rsf); rchild:SetSize(LAYOUT.QUEST_DETAIL_CHILD_WIDTH+DW,1); rsf:SetScrollChild(rchild)
       local ry=-4
-      local statusValue
+      local statusValue, michiNaechst
+      if MichikusaKern.sammeln then ry,michiNaechst=infoRow(rchild,ry,"Als Nächstes",(select(6,MichikusaKern.sammeln.zustand(tonumber(q.id) or 0)))) end
       do
         local starts,turnin=q.starts,q.turnin
         if FLT.QuestStartText then -- (6.22.0-beta4: the giver of your side; the same NPC takes it back)
@@ -2378,7 +2379,7 @@ local function createDungeonPanel(parent)
           -- XP in our gold, reputation in teal
           if xp then
             local f=box({0.24,0.16,0.04,0.95},{0.78,0.58,0.20,1})
-            local tag=FLT.NewFS(f,nil,"OVERLAY","GameFontNormalSmall"); tag:SetPoint("LEFT",7,0); tag:SetText("XP"); tag:SetTextColor(1,0.82,0.25)
+            local tag=FLT.NewFS(f,nil,"OVERLAY","GameFontNormalSmall"); tag:SetPoint("LEFT",7,0); tag:SetText("Erfahrung"); tag:SetTextColor(1,0.82,0.25); xp=xp:gsub(",",".")
             local v=FLT.NewFS(f,nil,"OVERLAY","GameFontHighlight"); v:SetPoint("LEFT",tag,"RIGHT",8,0); v:SetText(xp)
             done(f,math.ceil(7+(tag:GetStringWidth() or 16)+8+(v:GetStringWidth() or 40)+10))
           elseif rep then
@@ -2438,6 +2439,7 @@ local function createDungeonPanel(parent)
         local col=STATUS_INK[questStatus] or STATUS_INK.available
         if questStatus=="chain" and stepIdx then statusLabel=statusLabel.." - "..string.format(L["chain step %d of %d"],stepIdx,stepTotal) end
         statusChip:Set(statusLabel,col); layoutChips(chips,18,-44)
+        if MichikusaKern.sammeln then MichikusaKern.sammeln.seite(pane,q,d,michiNaechst) end
         if statusValue then statusValue:SetText(statusLabel); ink(statusValue,col) end
         local ownInLog=(questStatus=="inlog" or questStatus=="ready") and not stepIdx and getQuestLogInfo(q)
         statusLog:ClearAllPoints(); statusLog:SetPoint("LEFT",statusChip,"RIGHT",6,0)
@@ -2808,7 +2810,7 @@ local function createDungeonPanel(parent)
   UI.OpenDungeon=function(target, bossName, openMode, questID)
     if not target then return end
     bossSelection[target.key]=math.max(1,bossSelection[target.key] or 1) -- (0 = "All bosses": only by a click on its row)
-    selectedDungeon=target; mode=openMode or "bosses"; browse:Hide(); detail:Show()
+    selectedDungeon=target; mode=openMode or MichikusaKern.dungeonStart and MichikusaKern.dungeonStart(target,bossName) or "bosses"; browse:Hide(); detail:Show()
     if questID then
       local f=UnitFactionGroup and UnitFactionGroup("player"); if f~="Alliance" and f~="Horde" then f="Alliance" end
       questFactionFilter[target.key]=f

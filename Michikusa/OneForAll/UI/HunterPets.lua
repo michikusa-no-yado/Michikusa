@@ -161,7 +161,7 @@ end
 -- Koordinaten ... zu einer Linie verbinden, um ein Gebiet abzudecken"; Data/HunterPetTames.lua PET_TAME_AREAS)
 local function showBeast(b)
   local a = b.npcID and FLT.PET_TAME_AREAS and FLT.PET_TAME_AREAS[b.npcID]
-  FLT:ShowOnMap({ mapID = b.mapID, x = b.x, y = b.y, zone = b.zone, name = b.name, area = (a and a[1] == b.mapID) and a[2] or nil })
+  FLT:ShowOnMap({ mapID = b.mapID, x = b.x, y = b.y, zone = b.zone, name = b.name, michiZweck = MichikusaKern and MichikusaKern.raenge and MichikusaKern.raenge.zweck(b.npcID), area = (a and a[1] == b.mapID) and a[2] or nil })
 end
 local dataIcon = {}
 local function icon(map, name)
@@ -591,6 +591,8 @@ local function activePetRank(abilityName)
   return nil
 end
 
+FLT.PetRang = activePetRank   -- welcher Rang ist dem Tier gerade beigebracht? (kern/Lohnt.lua)
+
 -- Hunters get their first pet at level 10 (after the taming quest).
 local function canHavePet()
   local lvl = UnitLevel and UnitLevel("player")
@@ -766,7 +768,9 @@ local function createPetsPanel(parent)
   local modes = { {key="families", label=N"Families", icon="Interface\\Icons\\Ability_Hunter_BeastTaming"},
     {key="abilities", label=N"Abilities", icon="Interface\\Icons\\Ability_Hunter_BeastTraining"},
     {key="rares", label=N"Rare Tames", icon="Interface\\Icons\\INV_Misc_Head_Tiger_01"},
-    {key="zone", label=N"Current Zone", icon="Interface\\Icons\\INV_Misc_Map_01"} }
+    {key="zone", label=N"Current Zone", icon="Interface\\Icons\\INV_Misc_Map_01"},
+    {key="raenge", label="Höhere Ränge", icon="Interface\\Icons\\INV_Misc_Book_09"},
+    {key="lohnt", label="Was lohnt sich?", icon="Interface\\Icons\\Ability_Hunter_BeastTraining"} }
   local nav, navY = UI.SideNav(panel, -74, "emblem_pets", L["Hunter Pets"]) -- ht8: the same side list in every tab
   for _, m in ipairs(modes) do
     local b; b, navY = UI.NavEntry(nav, navY, L[m.label], m.icon)
@@ -784,6 +788,8 @@ local function createPetsPanel(parent)
     abilities = { "Interface\\Icons\\Ability_Hunter_BeastTraining", N"Abilities", N"Every rank of the pet abilities and the beasts that teach them." },
     rares = { "Interface\\Icons\\INV_Misc_Head_Tiger_01", N"Rare Tames", N"Notable rare beasts worth taming and where to find them." },
     zone = { "Interface\\Icons\\INV_Misc_Map_01", N"Current Zone", N"Beasts in the zone you are in that teach an ability rank you have not learned yet." },
+    raenge = { "Interface\\Icons\\INV_Misc_Book_09", "Höhere Ränge", "So lernt dein Tier höhere Ränge, und wo die Lehrtiere leben." },
+    lohnt = { "Interface\\Icons\\Ability_Hunter_BeastTraining", "Was lohnt sich?", "Was dein Tier als Nächstes lernt und warum." },
   }
   local function place(view) view:SetPoint("TOPLEFT", 0, -60); view:SetPoint("BOTTOMRIGHT") end -- below the head
 
@@ -1325,7 +1331,10 @@ local function createPetsPanel(parent)
     UI.AutoHideScrollBar(sf)
     local y = -2
     local cards = {}
+    local michiY, letzte = {}, nil
     for i, r in ipairs(FLT.PET_RARES or {}) do
+      if r.gruppe and r.gruppe ~= letzte then letzte = r.gruppe; local n = 0; for _, q in ipairs(FLT.PET_RARES) do if q.gruppe == letzte then n = n + 1 end end; local h = text(child, "GameFontNormal", 700); h:SetPoint("TOPLEFT", 6, y - 10); h:SetText(MichikusaKern.selten.GRUPPEN[letzte] .. "  |cffb0a890" .. n .. "|r"); h:SetTextColor(1, 0.82, 0.2); y = y - 34 end
+      michiY[i] = -y
       local row = CreateFrame("Button", nil, child); row:SetSize(770, 44); row:SetPoint("TOPLEFT", 0, y); y = y - 47
       cards[i] = UI.CardRow(row)
       local ic = row:CreateTexture(nil, "ARTWORK"); ic:SetSize(28, 28); ic:SetPoint("LEFT", 8, 0); FLT.SetTex(ic, icon(FAMILY_ICON, r.family))
@@ -1338,8 +1347,11 @@ local function createPetsPanel(parent)
         GameTooltip:SetOwner(self, "ANCHOR_CURSOR"); GameTooltip:AddLine(NM(r.name) or "?", 1, 0.82, 0)
         GameTooltip:AddLine(string.format("%s, %s%s", r.family and L[r.family] or "?", string.format(L["level %s"], r.level or "?"), r.speed and (", " .. string.format(L["attack speed %s"], r.speed)) or ""), 0.9, 0.9, 0.9)
         if r.why and r.why ~= "" then GameTooltip:AddLine(LN(r.why), 1, 1, 1, true) end
+        if r.mehr then GameTooltip:AddLine(r.mehr, 0.95, 0.9, 0.8, true) end
         if r.zone then GameTooltip:AddLine(ZN(r.zone), 0.65, 0.85, 1) end
-        GameTooltip:Show()
+        if r.hinweis then GameTooltip:AddLine(r.hinweis, 0.62, 0.60, 0.55, true) end
+        local TZ = MichikusaKern.tierzeit; local tz = TZ and r.npcID and TZ.satz(r.npcID); if tz then GameTooltip:AddLine(tz, 0.5, 0.78, 1, true) end
+        GameTooltip:Show(); local QF = _G.QuestFenster; if QF and type(QF.FigurZeig) == "function" and r.npcID then pcall(QF.FigurZeig, r.npcID) end
       end)
       row:SetScript("OnLeave", function() GameTooltip:Hide() end)
       if r.mapID and r.x and r.y then
@@ -1350,7 +1362,7 @@ local function createPetsPanel(parent)
     child:SetHeight(math.max(1, -y + 4))
     view.focus = function(i) -- from the search: mark the row and scroll to it
       for j, c in ipairs(cards) do c:SetSelected(j == i) end
-      sf:SetVerticalScroll(math.max(0, math.min(sf:GetVerticalScrollRange() or 0, (i - 1) * 47 - 120)))
+      sf:SetVerticalScroll(math.max(0, math.min(sf:GetVerticalScrollRange() or 0, (michiY[i] or 0) - 120)))
     end
     return view
   end
@@ -1430,7 +1442,7 @@ local function createPetsPanel(parent)
   end
 
   local searchIndex, searchView -- the search (below)
-  local builders = { families=buildFamilies, abilities=buildAbilities, rares=buildRares, zone=buildZone }
+  local builders = { families=buildFamilies, abilities=buildAbilities, rares=buildRares, zone=buildZone, raenge=function() local view = CreateFrame("Frame", nil, body); place(view); MichikusaKern.raenge.baue(view); return view end, lohnt=function() local view = CreateFrame("Frame", nil, body); place(view); MichikusaKern.lohnt.baue(view); return view end }
   showMode = function(key, selectIndex)
     if searchView and searchView:IsShown() then head.box:SetText(""); head.box:ClearFocus() end -- a mode button ends the search
     -- Abilities must exist before a family links to one.
@@ -1477,6 +1489,7 @@ local function createPetsPanel(parent)
     if v and v.focus and i then v.focus(i) end
   end
   UI.PetsOpen = function(kind, key) if current then openHit({ kind = kind, key = key }) end end -- the addon's search (UI/Search.lua)
+  UI.MichiRaenge = function() showMode("raenge") end; UI.MichiLohnt = function() showMode("lohnt") end
   runSearch = function(t)
     if not current then return end
     if t == "" then

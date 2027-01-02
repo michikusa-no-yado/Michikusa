@@ -9,14 +9,20 @@ Das kostenlose Gilden-Addon von **Michikusa no Yado** für World of Warcraft For
 - **Ratgeber:** Schatzkammer mit großen Taschen, Berufe, die sich in der Gruppe ergänzen
 - **Steckbrief:** Platz und Aufgaben einer Figur, dazu deine eigene Notiz
 - **Start-Assistent:** Einsteiger, Ausgewogen oder Schlank. Bist du neu dabei, nimmt das Addon keine Quests an, plündert, repariert und verkauft nichts, solange du das nicht einschaltest. Steigst du von OneForAll um, gelten deine alten Einstellungen weiter
-- **Berater:** Talente, Ausrüstung, Hilfe beim Würfeln, Jägertiere
+- **Auktionspreise:** ein Klick auf *Alle Preise einlesen*, kein zweites Addon nötig
+- **Größere Tasche:** auf den Platz der alten ziehen, das Addon räumt den Inhalt um. Reicht der Platz nicht, sagt es dir, was fehlt
+- **Anprobe:** Beim Händler und im Auktionshaus trägt deine Figur den Gegenstand zur Probe
+- **Jäger:** *Was lohnt sich?* und *Höhere Ränge* zeigen, was dein Tier als Nächstes lernt und wo
+- **Was kann ich?** Transmogrifikation, Barbier, Bank und mehr, dazu 31 kurze Tipps
+- **Berufe lernen:** dein nächster Schritt, Lehrer und Werkzeug, Farmstellen passend zu deiner Fertigkeit
+- **Berater:** Talente, Ausrüstung, eine Ampel beim Würfeln (gewürfelt wird nur mit deinem Klick), Jägertiere
 - **Gilde:** Planer mit Kalender, Beitrittswünsche, Einladen
 - **Leisten:** gemeinsame Tasten für alle Charaktere, freiwillig, braucht Bartender4
 
 ## Einbauen
 
 **Mit WowUp** (ab 2.24): *Addons holen*, *Von URL installieren*, diese Adresse eintragen: https://github.com/michikusa-no-yado/Michikusa
-WowUp meldet danach auch neue Fassungen.
+WowUp meldet danach auch neue Fassungen. Dieser Weg ist neu. Klappt er bei dir nicht, nimm die ZIP.
 
 **Von Hand:** Unter *Releases* die Datei `Michikusa-…-forever.zip` laden, entpacken und den Ordner `Michikusa` nach `_forever_/Interface/AddOns` legen. Das Spiel dabei schließen.
 

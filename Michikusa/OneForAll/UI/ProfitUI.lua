@@ -197,6 +197,7 @@ function UI.CreateProfitPage(parent)
     for i = 1, used do rows[i]:Hide() end
     used = 0
     scanFS:SetText(SU.ScanText())
+    if MichikusaKern then MichikusaKern.preise.knopf("gewinn", f, status, not SU.HasAHPrices()) end
     if not SU.HasAHPrices() then
       status:SetText("|cffffb040" .. L["Needs Auctionator or TSM: the auction house prices come from them."] .. "|r")
     elseif not results then status:SetText(L["Click Search to find the recipes that sell for more than their materials cost."])

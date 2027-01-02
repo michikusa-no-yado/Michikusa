@@ -31,6 +31,39 @@ Geändert am 30.12.2026:
   Flugkarte gleich öffnen (flightMapNow) sind für neue Spieler aus und gehören nicht mehr zu den empfohlenen Einstellungen.
   Wer schon Einstellungen hat, behält sein Verhalten. Im Paket für alle fragt der eigene Start-Assistent statt des Willkommensfensters.
 
+Geändert am 31.12.2026:
+- UI/Dungeons.lua: Die Seite eines Dungeons beginnt mit "Bereit für den Dungeon?". Jede Quest nennt ihren Zustand in Worten und einen Knopf für den nächsten Schritt.
+- UI/DungeonHelpers.lua, UI/GearPlanner.lua: Der Vergleich im Arsenal steht neben Figur und Liste. Beim Draufzeigen trägt die Figur den Gegenstand zur Probe.
+- UI/DungeonMap.lua, Locales/deDE.lua: Der Hinweis zum eigenen Platz im Dungeon sagt, dass er geschätzt ist.
+- Locales/Locale.lua, UI/Armory.lua: Texte ohne Übersetzung fragen Kern/Deutsch.lua, dort stehen amtliche Zieltexte und eigene deutsche Sätze.
+- Locales/Names_deDE.lua: weitere deutsche Gegenstandsnamen ergänzt.
+- UI/HunterPets.lua: Die seltenen Tiere kommen aus einer eigenen Liste (Kern/SelteneTiere.lua) mit Gruppen und Wartezeiten.
+  Quellen: Petopia Forever, Wowhead Forever, warcraft.wiki.gg, CMaNGOS classic-db (GPL-3.0). Wartezeiten sind Classic-Werte.
+
+Geändert für die Fassung 1.9.4 (31.12.2026):
+- UI/DungeonMap.lua: Bosse und Orte auf der Dungeonkarte lassen sich anklicken (Kern/Kartenziel.lua).
+- UI/Dungeons.lua: Vorbereitung in fünf Schritten, „Jetzt dran“ mit Hinweisen zu den Bossen (Kern/Bereit.lua, Kern/Jetzt.lua, Kern/BossDaten.lua).
+- Neue eigene Teile: Koordinaten, Anprobe, Figurenbilder (Aussehen aus Classic, CMaNGOS classic-db, GPL-3.0), Berufe lernen, Warnung beim Händler,
+  Nachrichten im Chat, Preise mit der Gilde teilen (ab Werk aus), Was kann ich im Spiel, Tipps.
+- AHScan.lua, SkillUp.lua, UI/AHTab.lua, UI/GearValue.lua: Preise kommen aus einer gemeinsamen Stelle (Kern/Preise.lua). „Alle Preise einlesen“ nutzt die
+  Abfrage des Spiels selbst, auf Klick. Eigene Arbeit auf der Grundlage von AHScan.lua aus OneForAll, ohne Code oder Daten anderer Auktionshaus-Addons.
+- UI/HunterPets.lua: Seiten „Was lohnt sich?“ (Kern/Lohnt.lua) und „Höhere Ränge“ (Kern/Raenge.lua). Ränge, Punkte und Lehrtiere stammen aus OneForAll
+  (Data/HunterPets.lua, Data/HunterPetTames.lua, GPL-3.0), das sie nach Petopia Forever (wow-petopia.com/forever) und QuestieDB zusammengestellt hat.
+  Petopia dient nur als Quelle für Tatsachen. Alle Empfehlungen und Erklärungen sind eigene Texte, einzelne Lehrtiere haben wir selbst im Spiel geprüft.
+- Tasche tauschen (Kern/Taschentausch.lua): eigene Arbeit.
+- Stellen zum Sammeln (Kern/Farm.lua, Kern/FarmDaten.lua): Fundpunkte von Erzen und Kräutern und Orte der Gegner aus QuestieDB für WoW Forever
+  (GPL-3.0, Hinweis unten), welche Tiere häutbar sind aus CMaNGOS classic-db (GPL-3.0). Ortsnamen und Kartenbereiche aus den Spieldateien. Runden und Auswahl sind eigene Arbeit.
+
+Ebenfalls gegenüber OneForAll 6.22.0 geändert (28.12.2026 bis 01.01.2027), über die erste Zeile hinaus: kleinere Anpassungen, damit die Teile
+zusammenarbeiten, deutsche Texte, Platz im Fenster, gemeinsame Preise, und dass nichts ungefragt gesendet oder getan wird:
+  AHScan.lua, Data/DungeonLoadscreens.lua, Data/DungeonMapNPCs.lua, Data/DungeonWings.lua, Data/HunterPetSpells.lua, Data/ItemNames.lua,
+  Data/TransportTimes.lua, FavorCalc.lua, GearScore.lua, Locales/esES.lua, Locales/frFR.lua, Locales/ptBR.lua, MapGuild.lua,
+  MapLandmarks.lua, MapQuests.lua, Minimap.lua, MinimapCollector.lua, ProfessionData.lua, Profiler.lua, Reals.lua, SkillUp.lua,
+  TalentPlanner.lua, UI/AHTab.lua, UI/Attunements.lua, UI/ChatHide.lua, UI/CraftList.lua, UI/DungeonPortraits.lua, UI/FavorCalcUI.lua,
+  UI/GatherUI.lua, UI/GearMarks.lua, UI/GearValue.lua, UI/InfoBar.lua, UI/KeyBindings.lua, UI/MapButton.lua, UI/NodeGlow.lua,
+  UI/Plugins.lua, UI/ProfessionGuild.lua, UI/Professions.lua, UI/Profiles.lua, UI/ProfitUI.lua, UI/QuestPrep.lua, UI/QuestShare.lua,
+  UI/RunTracker.lua, UI/Search.lua, UI/SkillUpUI.lua, UI/TrackerQuests.lua, UI/TrainerSpells.lua, UI/WhatsNew.lua.
+
 Die Teile Quest-Fenster, Berater und Leisten sind eigene Arbeit der Gilde (GPL-3.0), mit Daten aus QuestieDB (siehe unten),
 CMaNGOS classic-db (GPL-3.0), OneForAll (GPL-3.0) und Azeroth Tripview von Cloverdev (GPL-3.0). Die genauen Quellen stehen am Anfang jeder Datei.
 
@@ -47,4 +80,4 @@ World of Warcraft und seine Bilder gehören Blizzard Entertainment.
 Dieses Paket für alle, zusätzlich geändert:
 - Der Standort in der Gilde (guildMap) ist ab Werk aus. Das Addon fragt einmal, bevor es ihn sendet.
 - Der Teil Leisten stellt erst etwas um, wenn du es im Menü oder mit /leisten an einschaltest.
-- Große Bilder liegen als BLP statt TGA bei, damit der Download klein bleibt.
+- Große Bilder liegen als BLP statt TGA bei, damit der Download klein bleibt. Bei einigen TGA sind die Farbwerte um höchstens 1 von 255 gerundet.

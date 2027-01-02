@@ -183,7 +183,7 @@ local function baueFigur()
                 GameTooltip:AddDoubleLine(t[1], farbe .. (stand[i] <= 0 and "kaputt" or math.max(1, math.floor(stand[i])) .. " %") .. "|r", 1, 1, 1)
             end
         end
-        GameTooltip:AddLine("Umschalt halten und ziehen: verschieben", 0.6, 0.6, 0.6)
+        GameTooltip:AddLine("|cffffd166Umschalt halten und ziehen:|r verschieben", 1, 1, 1)
         GameTooltip:Show()
     end)
     figur:SetScript("OnLeave", function() GameTooltip:Hide() end)

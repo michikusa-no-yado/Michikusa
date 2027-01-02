@@ -714,7 +714,7 @@ local function createQuestView(body, upClass)
           local qlv, obj = "", ""
           if inf then qlv, obj = strsplit("|", inf, 2) end
           local lvTxt = tonumber(qlv) and string.format(L["Level %d"], tonumber(qlv)) or ""
-          r.obj:SetText((obj and obj ~= "" and obj or "-") .. (lvTxt ~= "" and ("\n|cff9d9d9d" .. lvTxt .. "|r") or ""))
+          r.obj:SetText((obj and obj ~= "" and (FLT.Name and FLT.Name(obj) or obj) or "-") .. (lvTxt ~= "" and ("\n|cff9d9d9d" .. lvTxt .. "|r") or ""))
           h = 92 + math.max(14, r.obj:GetStringHeight() or 14) + 8
         end
         r:SetHeight(h); y = y - h - 3
@@ -724,9 +724,10 @@ local function createQuestView(body, upClass)
     if upClass then
       local SU = FLT.SkillUp
       local hint = L["Auction prices come from Auctionator or TSM and count only what you still need (your bags and bank). The set pieces are used up; pick the version for your spec at every turn-in."]
-      if not (SU and SU.HasAHPrices and SU.HasAHPrices()) then hint = L["Needs Auctionator or TSM: the auction house prices come from them."] .. "\n" .. hint end
+      if not (SU and SU.HasAHPrices and SU.HasAHPrices()) then hint = L["Needs Auctionator or TSM: the auction house prices come from them."] .. "\n" .. hint elseif MichikusaKern then hint = MichikusaKern.preise.satz() .. "\n" .. hint end
       if other() then hint = L["Not your class: the whole chain is shown, without your quests and materials."] .. "\n" .. hint end
-      note:SetText(hint); detail:SetHeight(-y + (note:GetStringHeight() or 40) + 16)
+      note:SetText(hint); if MichikusaKern then MichikusaKern.preise.knopf("arsenal", detail, note, MichikusaKern.preise.fehltWas()) end
+      detail:SetHeight(-y + (note:GetStringHeight() or 40) + 50)
       return
     end
     note:SetText(L["Green = done   Green text = in log   A green check marks the rewards you own. Click a quest for start, turn-in and objective; Map: where to go next."])
@@ -1447,7 +1448,7 @@ local function createArmoryPanel(parent)
   -- another price source, a new scan: the open costs follow
   if FLT.SkillUp and FLT.SkillUp.OnSourceChange then
     local waiting = false
-    local function again() waiting = false; if views.up:IsVisible() then views.up:Refresh(true) end end
+    local function again() waiting = false; if views.up:IsVisible() then views.up:Refresh(true) end if views.quests:IsVisible() then views.quests:Refresh(true) end end
     FLT.SkillUp.OnSourceChange(again)
     FLT.SkillUp._onScan = function() -- (a scan can report more than once)
       if waiting or not views.up:IsVisible() then return end

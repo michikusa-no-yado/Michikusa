@@ -247,6 +247,13 @@ local F = { gemeldet = {} }
 K.fassung = F
 local PRE = "MICHIVER"
 F.NEU = {   -- je Fassung hoechstens fuenf kurze Saetze
+    ["1.9.4"] = {   -- gegenueber 1.9.2, 1.9.3 war nie oeffentlich
+        "Berufe: Der Ratgeber zeigt gute Stellen zum Sammeln, führt dich auf einer Runde hin und sagt, wann du zum Lehrer musst.",
+        "Dungeons: „Bereit für den Dungeon?“ holt dir die Quests zusammen. Klick auf der Karte einen Boss an und sieh Beute oder Weg.",
+        "Auktionshaus: „Alle Preise einlesen“ zeigt dir danach bei Gegenständen den Preis. Das geht ohne weiteres Addon.",
+        "Würfeln: Haken heißt Bedarf, Münze Gier, Hand: Lass es den anderen. Neue Tasche? Zieh sie auf die alte, der Inhalt wandert mit um.",
+        "Neu im Ratgeber: „Was kann ich?“ mit 31 Tipps. Für Jäger dazu seltene Tiere und was du deinem Tier als Nächstes beibringst.",
+    },
     ["1.9.2"] = { "Für neue Spieler: Danke sagen, schneller plündern und die Flugkarte handeln erst, wenn du sie einschaltest.", "Hattest du Michikusa schon, bleibt bei dir alles, wie es war." },
     ["1.9.1"] = { "Mehrere Quests zugleich: Bei jeder Zahl steht jetzt, wem sie gehört.", "Steckbrief: Lange Hinweise werden nicht mehr abgeschnitten. Fehlt das Bild, siehst du einen Umriss." },
     ["1.9.0"] = {

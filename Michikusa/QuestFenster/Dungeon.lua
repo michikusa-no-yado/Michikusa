@@ -414,7 +414,7 @@ local function setze(i, e, y, hoch)   -- e: { nr = NPC, item, name, text, haken,
     z:ClearAllPoints(); z:SetPoint("TOPLEFT", 12, y); z:SetHeight(hoch)
     local links = e.nr and 66 or e.item and 42 or 11
     z.modell:SetShown(e.nr ~= nil); z.bild:SetShown(e.item ~= nil)
-    if e.nr and z.figur ~= e.nr then z.figur = e.nr; pcall(z.modell.ClearModel, z.modell); pcall(z.modell.SetCreature, z.modell, e.nr) end
+    if e.nr and z.figur ~= e.nr then z.figur = e.nr; if type(QF.FigurSetze) == "function" then QF.FigurSetze(z.modell, e.nr, function() return z.figur == e.nr end) else pcall(z.modell.ClearModel, z.modell); pcall(z.modell.SetCreature, z.modell, e.nr) end end
     if e.item then z.bild:SetSize(30, 30); z.bild:SetTexture(ruf(C_Item and C_Item.GetItemIconByID or GetItemIcon, e.item)) end
     z.name:ClearAllPoints(); z.name:SetPoint("TOPLEFT", links, -7); z.name:SetWidth(BR - 24 - links - 34); z.name:SetText(e.name)
     z.text:ClearAllPoints(); z.text:SetPoint("TOPLEFT", links, -23); z.text:SetWidth(BR - 24 - links - (e.nr and 12 or 30)); z.text:SetText(e.text)
@@ -487,7 +487,7 @@ local function planVorher(l)
             tipp = function(z)
                 GameTooltip:SetOwner(z, "ANCHOR_RIGHT"); GameTooltip:AddLine(v.name, 1, 0.82, 0); GameTooltip:AddLine(v.wozu, 1, 1, 1, true)
                 if tipp and not da then tipp() end
-                if schau and not da then GameTooltip:AddLine("Klick: auf der Karte zeigen", 0.25, 1, 0.25) end
+                if schau and not da then GameTooltip:AddLine("|cffffd166Klick:|r auf der Karte zeigen", 1, 1, 1) end
                 GameTooltip:Show()
             end }
     end

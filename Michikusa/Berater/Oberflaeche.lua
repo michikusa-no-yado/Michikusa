@@ -3,7 +3,7 @@ if not MichikusaKern.an("Berater") then return end -- Anzeige des Beraters: nur 
 local ADDON, B = MichikusaKern.modul("Berater")
 local hol, text = B.hol, B.text
 -- Zeichen: 1 = kleiner gruener Pfeil, 2 = kleiner Punkt, 3 = nur Text
-local PFEIL, PUNKT = "bags-greenarrow", { gruen = "Interface\\COMMON\\Indicator-Green", gelb = "Interface\\COMMON\\Indicator-Yellow", grau = "Interface\\COMMON\\Indicator-Gray" }
+local PFEIL, PUNKT = "bags-greenarrow", { gruen = "Interface\\COMMON\\Indicator-Green", gelb = "Interface\\COMMON\\Indicator-Yellow", rot = "Interface\\COMMON\\Indicator-Red", grau = "Interface\\COMMON\\Indicator-Gray" }
 local function zeichen() return B.db().zeichen or 1 end
 local function aus() return B.db().aus == true end
 local function sicher(fn) return function(...) local g, f = pcall(fn, ...); if not g then B.fehler = f end end end
@@ -141,7 +141,7 @@ local function begleiterTipp(zweck)
         GameTooltip:SetText((B.klasse() == "HUNTER" and "Tiere " or "Dämonen ") .. B.zweckText(zweck), 1, 0.82, 0)
         for i, r in ipairs(B.rangliste(zweck)) do GameTooltip:AddLine(("%d. |cffffffff%s|r: %s"):format(i, r[1], r[2]), 0.8, 0.78, 0.72, true) end
         GameTooltip:AddLine(B.begleiterHinweis(zweck), 1, 0.82, 0, true)
-        if B.klasse() == "HUNTER" then GameTooltip:AddLine("Reihenfolge nach Classic-Werten, für Forever noch nicht bestätigt. Dein Tier darf beim Zähmen höchstens deine Stufe haben.", 0.62, 0.62, 0.62, true); GameTooltip:AddLine("Klick: alle passenden Tiere als Liste", 0.12, 1, 0, true) end
+        if B.klasse() == "HUNTER" then GameTooltip:AddLine("Reihenfolge nach Classic-Werten, für Forever noch nicht bestätigt. Dein Tier darf beim Zähmen höchstens deine Stufe haben.", 0.62, 0.62, 0.62, true); GameTooltip:AddLine("|cffffd166Klick:|r alle passenden Tiere als Liste", 1, 1, 1, true) end
         GameTooltip:Show()
     end
 end
@@ -190,7 +190,7 @@ local function tierFenster(eltern, zweck)
                     local c = x.neu and x.kann ~= false and 1 or 0
                     GameTooltip:AddLine("Lehrt: " .. x.name .. " Rang " .. x.rang .. (x.neu == false and ", kannst du schon" or x.kann == false and ", nichts für das Tier, das du dabeihast" or x.neu and ", noch neu für dich" or ""), 0.6 - c * 0.35, 0.6 + c * 0.4, 0.6 - c * 0.35, true)
                 end
-                if QuestFenster then GameTooltip:AddLine("Klick: auf der Karte zeigen", 0.12, 1, 0, true) end
+                if QuestFenster then GameTooltip:AddLine("|cffffd166Klick:|r auf der Karte zeigen", 1, 1, 1, true) end
                 GameTooltip:Show()
                 if QuestFenster and type(QuestFenster.FigurZeig) == "function" then pcall(QuestFenster.FigurZeig, o.npc) end   -- lebendes Bild des Tiers
             end)
@@ -457,20 +457,24 @@ local function stallZeile()
 end
 
 -- Wuerfeln, Beute, Questbelohnungen ---------------------------------------------------------------------------------
-local wurf = {}
+local wurf, legende = {}, nil
+local BILD = { bedarf = "ampel_haken", gier = "ampel_muenze", passen = "ampel_hand" }   -- Zeichen zusaetzlich zur Farbe
+B.AMPELFARBE = { bedarf = "gruen", gier = "gelb", passen = "rot" }
+local function bild(was) return MichikusaKern and MichikusaKern.BILDER and MichikusaKern.BILDER .. BILD[was] end
 local AMPEL = {   -- Wort, Farbe, Knopf des Spiels
     bedarf = { "BEDARF", 0.1, 1, 0.1, "NeedButton" }, gier = { "GIER", 1, 0.82, 0, "GreedButton" },
-    passen = { "PASSEN", 1, 0.12, 0.1, "PassButton" }, ansehen = { "ANSEHEN", 0.45, 0.75, 1 },
+    passen = { "PASSEN", 1, 0.12, 0.1, "PassButton" },
 }
 local function wuerfel(f)   -- Ampel: das ganze Fenster und der passende Knopf leuchten, darunter ein grosses Wort. Geklickt wird immer selbst
     local z = wurf[f]
     if not z then
-        z = CreateFrame("Frame", nil, f); z:SetSize(250, 50); z:SetPoint("LEFT", f, "RIGHT", 14, 0); z:EnableMouse(false)   -- rechts daneben: untereinander liefe es bei mehreren Fenstern ins naechste
-        z.hinten = z:CreateTexture(nil, "BACKGROUND"); z.hinten:SetTexture("Interface\\Buttons\\WHITE8X8"); z.hinten:SetVertexColor(0.03, 0.03, 0.04, 0.82); z.hinten:SetPoint("TOPLEFT", -6, 2)
-        z.p = z:CreateTexture(nil, "OVERLAY"); z.p:SetPoint("TOPLEFT", 0, 0); z.p:Hide()
-        z.w = z:CreateFontString(nil, "OVERLAY"); z.w:SetFont(STANDARD_TEXT_FONT, 22, "THICKOUTLINE"); z.w:SetPoint("TOPLEFT", 2, -2)
-        z.t = z:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall"); z.t:SetPoint("TOPLEFT", z.w, "BOTTOMLEFT", 0, -2); z.t:SetShadowOffset(1, -1); z.t:SetJustifyH("LEFT"); z.t:SetWordWrap(false)
-        z.g = z:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); z.g:SetPoint("TOPLEFT", z.t, "BOTTOMLEFT", 0, -1); z.g:SetShadowOffset(1, -1); z.g:SetJustifyH("LEFT"); z.g:SetWordWrap(false)
+        z = CreateFrame("Frame", nil, f); z:SetSize(280, 58); z:SetPoint("LEFT", f, "RIGHT", 14, 0); z:EnableMouse(true)   -- rechts daneben: untereinander liefe es bei mehreren Fenstern ins naechste
+        if z.SetMouseClickEnabled then z:SetMouseClickEnabled(false) end   -- nur zum Draufzeigen
+        z.hinten = z:CreateTexture(nil, "BACKGROUND"); z.hinten:SetTexture("Interface\\Buttons\\WHITE8X8"); z.hinten:SetVertexColor(0.03, 0.03, 0.04, 0.88); z.hinten:SetAllPoints()
+        z.b = z:CreateTexture(nil, "ARTWORK"); z.b:SetSize(42, 42); z.b:SetPoint("LEFT", 6, 0)
+        z.w = z:CreateFontString(nil, "OVERLAY"); z.w:SetFont(STANDARD_TEXT_FONT, 20, "OUTLINE"); z.w:SetPoint("TOPLEFT", 56, -4)
+        z.t = z:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); z.t:SetPoint("TOPLEFT", z.w, "BOTTOMLEFT", 0, -1); z.t:SetWidth(220); z.t:SetShadowOffset(1, -1); z.t:SetJustifyH("LEFT"); z.t:SetJustifyV("TOP"); z.t:SetWordWrap(true)
+        z:SetScript("OnEnter", sicher(function() if not z.link then return end GameTooltip:SetOwner(z, "ANCHOR_RIGHT"); GameTooltip:SetHyperlink(z.link); GameTooltip:Show() end)); z:SetScript("OnLeave", function() GameTooltip:Hide() end)   -- Einzelheiten nur beim Draufzeigen
         z.l = CreateFrame("Frame", nil, z); z.l:SetAllPoints(f); z.l:EnableMouse(false)   -- Licht um das Fenster und um den Knopf
         z.flaeche = z:CreateTexture(nil, "BACKGROUND"); z.flaeche:SetAllPoints(f); z.flaeche:SetTexture("Interface\\Buttons\\WHITE8X8"); z.flaeche:SetAlpha(0.22)
         z.k = {}
@@ -491,13 +495,13 @@ local function wuerfel(f)   -- Ampel: das ganze Fenster und der passende Knopf l
         wurf[f] = z
     end
     local link = not aus() and f.rollID and text(hol(GetLootRollItemLink, f.rollID))
-    local was = f.probe or link and B.ampel(link, f.canNeed)
+    local was, satz = f.probe, f.probeText
+    if not was and link then was, satz = B.ampel(link, f.canNeed) end
     z.was = was
     if not was then z:Hide(); z.wartet = link and true or nil return end
     z.wartet = nil
     local a = AMPEL[was]
-    local t, _, g
-    if link then t, _, g = B.beute(link) else t = f.probeText end
+    z.link = link or nil; z.b:SetTexture(bild(was))
     z.w:SetText(a[1]); z.w:SetTextColor(a[2], a[3], a[4]); z.flaeche:SetVertexColor(a[2], a[3], a[4])
     for _, k in ipairs(z.k) do k:SetVertexColor(a[2], a[3], a[4]) end
     local c = f.LootButtonContainer
@@ -508,16 +512,33 @@ local function wuerfel(f)   -- Ampel: das ganze Fenster und der passende Knopf l
         r:ClearAllPoints()
         if knopf then r:SetPoint("CENTER", knopf, "CENTER", 0, 0); r:SetVertexColor(a[2], a[3], a[4]); r:Show() else r:Hide() end
     end
-    z.t:SetText(t or ""); z.t:SetTextColor(a[2], a[3], a[4]); z.g:SetText(g or "")
-    local breit = 0
-    for _, x in ipairs({ z.w, z.t, z.g }) do breit = math.max(breit, tonumber(x:GetStringWidth()) or 0) end
-    z.hinten:SetSize(breit + 16, (g and g ~= "") and 56 or (t and t ~= "") and 44 or 30); z:Show()
+    z.t:SetText(satz or ""); z:SetHeight(math.max(54, 12 + (tonumber(z.w:GetStringHeight()) or 20) + (tonumber(z.t:GetStringHeight()) or 12))); z:Show()
+    if link then B.ampelLegende(f) end
 end
+local ERKLAERT = { { "bedarf", "Bedarf: Du kannst es tragen und es macht dich stärker." }, { "gier", "Gier: Dir hilft es nicht, mitnehmen ist in Ordnung." }, { "passen", "Passen: Jemand aus der Gruppe kann es gebrauchen." } }
+function B.ampelLegende(f, zeigen)   -- drei Zeilen, nur beim ersten Wuerfeln
+    if B.db().ampelErklaert and not zeigen then return end
+    B.db().ampelErklaert = true
+    if not legende then
+        legende = CreateFrame("Button", nil, UIParent); legende:SetFrameStrata("DIALOG"); legende.breit = 0
+        local h = legende:CreateTexture(nil, "BACKGROUND"); h:SetTexture("Interface\\Buttons\\WHITE8X8"); h:SetVertexColor(0.03, 0.03, 0.04, 0.92); h:SetAllPoints()
+        local function zeile(y, x, wort, c) local z = legende:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); z:SetPoint("TOPLEFT", x, y); z:SetText(wort); if c then z:SetTextColor(c[1], c[2], c[3]) end legende.breit = math.max(legende.breit, x + (tonumber(z:GetStringWidth()) or 300)) end
+        zeile(-8, 12, "So liest du die Ampel beim Würfeln", { 1, 0.82, 0 })
+        for i, e in ipairs(ERKLAERT) do
+            local b = legende:CreateTexture(nil, "ARTWORK"); b:SetSize(22, 22); b:SetPoint("TOPLEFT", 12, -2 - i * 26); b:SetTexture(bild(e[1])); zeile(-7 - i * 26, 42, e[2])
+        end
+        zeile(-112, 12, "Gewürfelt wird nie von selbst. Klick schließt diesen Hinweis.", { 0.7, 0.7, 0.7 })
+        legende:SetSize(legende.breit + 14, 134); legende:SetScript("OnClick", function() legende:Hide() end); B.legende = legende
+    end
+    legende:ClearAllPoints(); legende:SetPoint("BOTTOMLEFT", f, "TOPLEFT", 0, 90); legende:Show()
+    C_Timer.After(30, function() legende:Hide() end)
+end
+B.wuerfel = wuerfel
 local proben
 function B.ampelProbe()   -- zeigt die drei Farben zum Ansehen, ohne dass gewuerfelt wird
     if not proben then
         proben = {}
-        for i, e in ipairs({ { "bedarf", "Beispiel: besser für dich" }, { "gier", "Beispiel: nicht besser" }, { "passen", "Beispiel: passt zu jemand anderem" } }) do
+        for i, e in ipairs({ { "bedarf", "Beispiel: Macht dich stärker, etwa +6 %." }, { "gier", "Beispiel: Für dich keine Verbesserung." }, { "passen", "Beispiel: Lass es den anderen: Mia (Priesterin) kann es gebrauchen." } }) do
             local f = CreateFrame("Frame", nil, UIParent); f:SetSize(277, 67); f:SetPoint("CENTER", UIParent, "CENTER", 0, 210 - i * 105); f:SetFrameStrata("DIALOG"); f:EnableMouse(false)
             local h = f:CreateTexture(nil, "BACKGROUND"); h:SetAllPoints(); h:SetTexture("Interface\\LootFrame\\LootToast"); h:SetTexCoord(0.28222656, 0.55273438, 0.30859375, 0.5703125)
             f.LootButtonContainer = {}
@@ -528,6 +549,7 @@ function B.ampelProbe()   -- zeigt die drei Farben zum Ansehen, ohne dass gewuer
         end
     end
     for _, f in ipairs(proben) do f:Show(); wuerfel(f) end
+    B.ampelLegende(proben[1], true)
     C_Timer.After(12, function() for _, f in ipairs(proben) do f:Hide() end end)
 end
 local function beuteListe()   -- normales Beutefenster: nur der Farbpunkt am Symbol
@@ -537,8 +559,7 @@ local function beuteListe()   -- normales Beutefenster: nur der Farbpunkt am Sym
         if type(f.GetSlotIndex) ~= "function" then return end
         local k = f.Item or f
         local link = not aus() and text(hol(GetLootSlotLink, f:GetSlotIndex()))
-        local _, farb = nil, nil
-        if link then _, farb = B.beute(link) end
+        local farb = link and B.AMPELFARBE[B.ampel(link) or ""] or nil   -- dieselben drei Farben wie beim Wuerfeln
         if farb or marken[k] then male(marke(k, "TOPLEFT", -3, 3), farb) end
     end))
 end
